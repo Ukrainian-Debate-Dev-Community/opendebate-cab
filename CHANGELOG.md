@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.10.0 - 2026-11-28
+
+2 features, 1 fix; breaking: 0
+
+### Features
+
+- cab: check-in - the head marks who is here, the draw takes them (#107) by @merv1n34k
+- cab: cab speaks debating - spars, the draw, whips, results per format (#106) by @merv1n34k
+
+### Fixes
+
+- cab: a spar is ? in Ukrainian (#108) by @merv1n34k
+
+### Contributors
+
+- @merv1n34k: 3 commits
+
 ## v0.9.0 - 2026-11-26
 
 11 features, 2 fixes, 1 test, 4 chore; breaking: 0
