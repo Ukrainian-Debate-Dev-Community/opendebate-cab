@@ -56,11 +56,19 @@ defmodule Ui.TenantStaticTest do
     assert get("/tenant/theme.css").resp_body =~ "--brand"
   end
 
+  test "an icon.svg is the tenant's tab icon, versioned the same way", %{tenant: tenant} do
+    assert TenantStatic.icon_href() == nil
+
+    File.write!(Path.join(tenant, "static/icon.svg"), "<svg/>")
+    assert TenantStatic.icon_href() =~ ~r{^/tenant/icon\.svg\?v=\d+$}
+  end
+
   test "without a tenant folder nothing is served and there is no theme" do
     Application.put_env(:ui, :tenant_dir, nil)
 
     refute get("/tenant/fonts/brand.woff2").halted
     assert TenantStatic.theme_href() == nil
+    assert TenantStatic.icon_href() == nil
     assert theme() == ""
   end
 end

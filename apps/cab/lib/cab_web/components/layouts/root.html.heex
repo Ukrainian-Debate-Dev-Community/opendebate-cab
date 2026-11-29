@@ -16,6 +16,9 @@
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
       } catch (_e) {}
     </script>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href={~p"/icon.svg"} />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <Ui.Components.tenant_theme />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>

@@ -41,6 +41,7 @@ defmodule CabWeb.Router do
   # the container health check: no pipeline, so no session or cookie
   scope "/", CabWeb do
     get "/healthz", HealthController, :show
+    get "/icon.svg", IconController, :svg
   end
 
   # Global pages. Navigation lives in the sidenav, every page's chrome
