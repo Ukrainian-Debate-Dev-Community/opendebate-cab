@@ -42,6 +42,7 @@ defmodule CabWeb.Router do
   scope "/", CabWeb do
     get "/healthz", HealthController, :show
     get "/icon.svg", IconController, :svg
+    get "/icon-live.svg", IconController, :live
   end
 
   # Global pages. Navigation lives in the sidenav, every page's chrome

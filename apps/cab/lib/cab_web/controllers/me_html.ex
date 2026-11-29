@@ -17,6 +17,35 @@ defmodule CabWeb.MeHTML do
 
   embed_templates "me_html/*"
 
+  @doc """
+  The tab's live dot (the TabDot hook): `due` while the user owes their
+  room something - a chair the motion, then the ballot; a team its
+  feedback - and `news`, the names of what appeared (a seat, a speaker's
+  published motion), which dot a hidden tab until it is looked at.
+  """
+  def tab_dot(seats) do
+    %{
+      due: Enum.any?(seats, &due?/1),
+      news: seats |> Enum.flat_map(&news/1) |> Enum.join(" ")
+    }
+  end
+
+  defp due?(%{role: :chair, room: room}), do: not ballot_in?(room)
+  defp due?(%{role: :speaker, feedback: :open}), do: true
+  defp due?(_seat), do: false
+
+  defp news(%{session: session, room: room} = seat) do
+    seat_name = "seat-#{session.uuid}-#{room["id"]}"
+
+    case {seat.role, room["Motion"]} do
+      {:speaker, %{"motion_text" => text}} ->
+        [seat_name, "motion-#{room["id"]}-#{:erlang.phash2(text)}"]
+
+      _ ->
+        [seat_name]
+    end
+  end
+
   # the user's part in a seat: the chair, or their side and roles in
   # speaking order (an iron's several)
   defp seat_words(%{role: :chair}, _user), do: gettext("You adjudicate this room.")

@@ -3,6 +3,9 @@
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
+    <% dot = tab_dot(@seats) %>
+    <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
+    </div>
 
     <.page_head
       kicker={if @guest, do: gettext("Personal link"), else: gettext("My page")}
