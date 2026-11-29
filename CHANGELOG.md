@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.10.1 - 2026-11-29
+
+2 features; breaking: 0
+
+### Features
+
+- live dot on my page tab while something waits (#110) by @merv1n34k
+- tab icons - script c for cab, tenant monogram for public (#109) by @merv1n34k
+
+### Contributors
+
+- @merv1n34k: 2 commits
+
 ## v0.10.0 - 2026-11-28
 
 2 features, 1 fix; breaking: 0
