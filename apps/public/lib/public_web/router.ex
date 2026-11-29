@@ -37,6 +37,7 @@ defmodule PublicWeb.Router do
   scope "/", PublicWeb do
     # the container health check
     get "/healthz", HealthController, :show
+    get "/icon.svg", IconController, :svg
     get "/calendar.ics", CalendarController, :ics
     get "/calendar/:id/ics", CalendarController, :event_ics
     # the language menu: sets its own cookie, never the session

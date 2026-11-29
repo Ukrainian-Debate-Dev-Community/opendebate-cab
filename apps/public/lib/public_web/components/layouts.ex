@@ -19,6 +19,7 @@ defmodule PublicWeb.Layouts do
             if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
           } catch (_e) {}
         </script>
+        <link rel="icon" type="image/svg+xml" href={Ui.TenantStatic.icon_href() || ~p"/icon.svg"} />
         <link rel="stylesheet" href={~p"/assets/css/app.css"} />
         <Ui.Components.tenant_theme />
         <script defer src={~p"/assets/js/site.js"}>

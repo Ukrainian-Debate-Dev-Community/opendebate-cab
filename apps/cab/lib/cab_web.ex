@@ -17,7 +17,7 @@ defmodule CabWeb do
   those modules here.
   """
 
-  def static_paths, do: ~w(assets vendor apidocs favicon.ico robots.txt)
+  def static_paths, do: ~w(assets vendor apidocs favicon.ico apple-touch-icon.png robots.txt)
 
   def router do
     quote do
