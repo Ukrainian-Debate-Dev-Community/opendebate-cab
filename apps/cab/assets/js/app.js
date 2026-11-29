@@ -588,7 +588,46 @@ const CopyLinks = {
   },
 }
 
-const Hooks = {BallotMath, PrepClock, Allocator, ShareCard, CopyLinks, PhoneField}
+// My page's tab icon: the gold dot while the user owes their room
+// something (data-due), or after something new (data-news, names) came
+// while the tab was hidden - until it is looked at. Live pages only: the
+// tour draws My page too, without a dot.
+const TabDot = {
+  mounted() {
+    if (!this.el.closest("[data-phx-session]")) return
+    // the page's own icon kept on the link, so a remount finds it under a dot
+    this.icons = [...document.querySelectorAll("link[rel=icon]")]
+    for (const link of this.icons) link.dataset.href ??= link.getAttribute("href")
+    this.seen = new Set(this.news())
+    this.unseen = false
+    this.onVisible = () => {
+      if (document.hidden) return
+      this.seen = new Set(this.news())
+      this.unseen = false
+      this.paint()
+    }
+    document.addEventListener("visibilitychange", this.onVisible)
+    this.paint()
+  },
+  updated() {
+    if (!this.icons) return
+    const news = this.news()
+    if (!document.hidden) this.seen = new Set(news)
+    else if (news.some(name => !this.seen.has(name))) this.unseen = true
+    this.paint()
+  },
+  destroyed() {
+    if (!this.icons) return
+    document.removeEventListener("visibilitychange", this.onVisible)
+    this.paint(false)
+  },
+  news() { return (this.el.dataset.news || "").split(" ").filter(Boolean) },
+  paint(on = this.el.dataset.due === "true" || this.unseen) {
+    for (const link of this.icons) link.setAttribute("href", on ? "/icon-live.svg" : link.dataset.href)
+  },
+}
+
+const Hooks = {BallotMath, PrepClock, Allocator, ShareCard, CopyLinks, PhoneField, TabDot}
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {

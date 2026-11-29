@@ -17,6 +17,7 @@ defmodule Ui.Monogram do
 
   @violet "#5e2a84"
   @violet_dark "#7a3fa8"
+  @dot ~s|<circle cx="52" cy="12" r="12" fill="#e2a23a" stroke="#fff" stroke-width="4"/>|
 
   @glyphs %{
     "A" =>
@@ -210,9 +211,10 @@ defmodule Ui.Monogram do
   @doc """
   The SVG for `text`'s letters, e.g. `svg("c")`, `svg("UA")`: as many of
   the letters as the script has, fitted inside the square; with none of
-  them, the first two characters in a plain face.
+  them, the first two characters in a plain face. `dot: true` adds the
+  gold "live" dot in the corner (something waits for the user).
   """
-  def svg(text) when is_binary(text) do
+  def svg(text, opts \\ []) when is_binary(text) do
     letters = String.graphemes(text)
 
     body =
@@ -223,7 +225,7 @@ defmodule Ui.Monogram do
     ~s|<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">| <>
       ~s|<style>@media (prefers-color-scheme: dark){.bg{fill:#{@violet_dark}}}</style>| <>
       ~s|<rect class="bg" width="64" height="64" rx="14" fill="#{@violet}"/>| <>
-      body <> "</svg>"
+      body <> if(opts[:dot], do: @dot, else: "") <> "</svg>"
   end
 
   @doc ~S"""

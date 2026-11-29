@@ -200,6 +200,9 @@ defmodule CabWeb.MeLiveTest do
     assert html =~ ~s(phx-hook="PrepClock")
     # only the chair gets the form
     refute html =~ ~s(phx-submit="publish_motion")
+    # the tab: nothing owed, the seat and the motion are news
+    assert tab_dot(html) =~ ~s(data-due="false")
+    assert tab_dot(html) =~ ~r/data-news="seat-[\w-]+-71 motion-71-\d+"/
   end
 
   test "the chair publishes the motion on My page; prep starts", %{conn: conn} do
@@ -212,6 +215,8 @@ defmodule CabWeb.MeLiveTest do
     {:ok, view, html} = conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/me")
     assert html =~ "You adjudicate this room."
     assert html =~ "Publish motion"
+    # the tab dots until the ballot is in; the chair's own motion is no news
+    assert tab_dot(html) =~ ~s(data-due="true")
 
     html =
       view
@@ -222,6 +227,8 @@ defmodule CabWeb.MeLiveTest do
     assert_received :prep
     assert html =~ "Motion published."
     assert html =~ "Update motion"
+    assert tab_dot(html) =~ ~s(data-due="true")
+    refute tab_dot(html) =~ "motion-71"
   end
 
   test "the chair fills the ballot on My page; a tie comes back with the scores kept", %{
@@ -374,6 +381,7 @@ defmodule CabWeb.MeLiveTest do
     {:ok, view, html} = conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/me")
     assert html =~ ~s(id="now-feedback-71")
     assert html =~ "Feedback on Judy"
+    assert tab_dot(html) =~ ~s(data-due="true")
 
     fields = fn accuracy ->
       %{"accuracy" => accuracy, "reasoning" => "7", "discussion" => "Clear call."}
@@ -396,6 +404,7 @@ defmodule CabWeb.MeLiveTest do
     assert html =~ "Feedback sent."
     assert html =~ "Your team sent feedback:"
     refute html =~ ~s(id="now-feedback-71")
+    assert tab_dot(html) =~ ~s(data-due="false")
   end
 
   test "a guest chair works on their link's hub: the seat, then the motion", %{conn: conn} do
@@ -432,4 +441,7 @@ defmodule CabWeb.MeLiveTest do
     assert {:error, {:redirect, %{to: "/signin"}}} =
              conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/me")
   end
+
+  # My page's live tab dot element (the TabDot hook)
+  defp tab_dot(html), do: ~r/<div id="tab-dot"[^>]*>/ |> Regex.run(html) |> hd()
 end

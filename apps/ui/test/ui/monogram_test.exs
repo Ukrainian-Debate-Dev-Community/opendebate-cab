@@ -13,6 +13,12 @@ defmodule Ui.MonogramTest do
     refute svg =~ "<text"
 
     assert length(Regex.scan(~r/<path /, Monogram.svg("UA"))) == 2
+    refute svg =~ "<circle"
+  end
+
+  test "the live version carries the gold dot over the letters" do
+    svg = Monogram.svg("c", dot: true)
+    assert svg =~ ~r{</g><circle [^>]*fill="#e2a23a"[^>]*/></svg>$}
   end
 
   test "letters fit inside the square" do

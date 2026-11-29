@@ -10,6 +10,12 @@ defmodule CabWeb.IconTest do
     assert get_resp_header(conn, "set-cookie") == []
   end
 
+  test "GET /icon-live.svg is the c with the live dot", %{conn: conn} do
+    conn = get(conn, "/icon-live.svg")
+    assert response(conn, 200) == Ui.Monogram.svg("c", dot: true)
+    assert response_content_type(conn, :svg) =~ "image/svg+xml"
+  end
+
   test "the ico and the home-screen png are served", %{conn: conn} do
     assert <<0, 0, 1, 0, _::binary>> = conn |> get("/favicon.ico") |> response(200)
     assert <<137, "PNG", _::binary>> = conn |> get("/apple-touch-icon.png") |> response(200)
