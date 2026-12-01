@@ -85,10 +85,10 @@ defmodule CabWeb.CheckInTest do
     end)
   end
 
-  defp head_page(conn, head, club, session, stage \\ "registration") do
+  defp head_page(conn, head, _club, session, stage \\ "registration") do
     conn
     |> init_test_session(%{user_id: head.id})
-    |> live(~p"/c/#{club.uuid}/owner/s/#{session.uuid}?#{[stage: stage]}")
+    |> live(~p"/spars/#{session.uuid}/run?#{[stage: stage]}")
   end
 
   test "the head checks people in one by one, the picked ones, then everyone",

@@ -232,7 +232,7 @@ defmodule CabWeb.CabinetHomeTest do
     assert html =~ "speaker"
     assert html =~ "won"
     # the session row links to its page
-    assert html =~ ~s(href="/c/#{club.uuid}/s/#{session.uuid}")
+    assert html =~ ~s(href="/spars/#{session.uuid}")
   end
 
   defp stub_empty_schedule do
@@ -314,8 +314,8 @@ defmodule CabWeb.CabinetHomeTest do
 
     assert html =~ ~s(id="my-schedule")
     # one row per signup, across clubs - membership not required
-    assert html =~ ~s(href="/c/#{club_a.uuid}/s/#{s1.uuid}")
-    assert html =~ ~s(href="/c/#{club_b.uuid}/s/#{s2.uuid}")
+    assert html =~ ~s(href="/spars/#{s1.uuid}")
+    assert html =~ ~s(href="/spars/#{s2.uuid}")
     # registration carries no role, so the schedule shows none
     refute html =~ "Signed up as"
   end

@@ -20,6 +20,48 @@ defmodule CabWeb.Ui do
     router: CabWeb.Router,
     statics: CabWeb.static_paths()
 
+  import CabWeb.SparPaths
+
+  @doc """
+  A spar's tabs, under its chrome: Spar (everyone), You (the viewer
+  takes part: registered or seated) and Run (the club's head). Shown
+  only when the viewer has more than the spar itself.
+  """
+  attr :spar, :any, required: true, doc: "the session (or its uuid)"
+  attr :active, :atom, required: true, values: [:spar, :you, :run]
+  attr :you, :boolean, default: false
+  attr :run, :boolean, default: false
+
+  def spar_tabs(assigns) do
+    ~H"""
+    <nav :if={@you or @run} class="spar-tabs" aria-label={gettext("Spar sections")}>
+      <.link
+        navigate={spar_path(@spar)}
+        aria-current={@active == :spar && "page"}
+        id="spar-tab-spar"
+      >
+        {gettext("Spar")}
+      </.link>
+      <.link
+        :if={@you}
+        navigate={spar_you_path(@spar)}
+        aria-current={@active == :you && "page"}
+        id="spar-tab-you"
+      >
+        {gettext("You")}
+      </.link>
+      <.link
+        :if={@run}
+        navigate={spar_run_path(@spar)}
+        aria-current={@active == :run && "page"}
+        id="spar-tab-run"
+      >
+        {gettext("Run")}
+      </.link>
+    </nav>
+    """
+  end
+
   @doc """
   The left sidenav - ONLY navigation: brand script cap -> home, plain
   place-name items for the current context (global: Clubs / Standings
@@ -156,7 +198,7 @@ defmodule CabWeb.Ui do
   # a finished session's results are on its session page, for everyone
   # the head's session page: the club's current session, else the
   # club's edit view, which opens new sessions
-  defp sessions_href(club, %{uuid: uuid}), do: ~p"/c/#{club.uuid}/owner/s/#{uuid}"
+  defp sessions_href(_club, %{uuid: uuid}), do: spar_run_path(uuid)
   defp sessions_href(club, nil), do: ~p"/c/#{club.uuid}/owner"
 
   defp members_href(club, role) when role in [:owner, :admin],

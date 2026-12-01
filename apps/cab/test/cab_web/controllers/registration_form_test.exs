@@ -93,7 +93,7 @@ defmodule CabWeb.RegistrationFormTest do
       session_page =
         conn
         |> log_in(head)
-        |> get(~p"/c/#{club.uuid}/owner/s/#{session.uuid}")
+        |> get(~p"/spars/#{session.uuid}/run")
         |> html_response(200)
 
       assert session_page =~ ~s(href="/c/#{club.uuid}/owner/form")
@@ -659,7 +659,7 @@ defmodule CabWeb.RegistrationFormTest do
       html =
         conn
         |> log_in(head)
-        |> get(~p"/c/#{club.uuid}/owner/s/#{session.uuid}")
+        |> get(~p"/spars/#{session.uuid}/run")
         |> html_response(200)
 
       assert html =~ "greta@example.com"
@@ -702,7 +702,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "members, the public and the guest never see them",
          %{conn: conn, club: club, session: session, member: member, link: link} do
       pages = [
-        ~p"/c/#{club.uuid}/s/#{session.uuid}",
+        ~p"/spars/#{session.uuid}",
         ~p"/c/#{club.uuid}"
       ]
 
@@ -715,7 +715,7 @@ defmodule CabWeb.RegistrationFormTest do
 
       # the guest's own session page through their personal link
       guest_conn = get(conn, ~p"/l/#{link.code}")
-      own = guest_conn |> get(~p"/c/#{club.uuid}/s/#{session.uuid}") |> html_response(200)
+      own = guest_conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
       refute own =~ "greta@example.com"
 
       for path <- [

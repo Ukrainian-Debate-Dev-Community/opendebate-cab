@@ -1,0 +1,224 @@
+<%!-- one seat in a running spar - the room, the draw, the motion and
+     its prep, the chair's motion and ballot, the team's feedback; My page
+     and a spar's You show it --%>
+<.section
+  id={"now-#{@seat.session.uuid}-#{@seat.room["id"]}"}
+  title={
+    gettext("Now: %{room}, %{session}",
+      room: room_label(@seat.room),
+      session: @seat.session.name || @seat.club.name
+    )
+  }
+>
+  <div class="pad">
+    <p>
+      <b>{seat_words(@seat, @current_user)}</b>
+      <span class="mut">
+        · {@seat.club.name} · {format_name(Cab.Format.of(@seat.session).key)}
+      </span>
+    </p>
+  </div>
+  <.table id={"now-draw-#{@seat.room["id"]}"} rows={sorted_teams(@seat.room)}>
+    <:col :let={room_team} label={gettext("Side")} code>
+      {side_code(room_team["position"], Cab.Format.of(@seat.session))}
+    </:col>
+    <:col :let={room_team} label={gettext("Speakers")}>
+      <%= if @seat.room_team && room_team["id"] == @seat.room_team["id"] do %>
+        <b>{speaker_names(room_team)}</b>
+        <.sub>{gettext("your team")}</.sub>
+      <% else %>
+        {speaker_names(room_team)}
+      <% end %>
+    </:col>
+  </.table>
+  <div id={"now-motion-box-#{@seat.room["id"]}"} class="pad">
+    <p>{gettext("Adjudicator:")} <b>{judge_name(@seat.room, @seat.state.signups)}</b></p>
+    <%= if motion = @seat.room["Motion"] do %>
+      <p class="kicker">{gettext("Motion")}</p>
+      <p><b>{motion["motion_text"]}</b></p>
+      <p :if={motion["infoslide"]}>{motion["infoslide"]}</p>
+      <p :if={@seat.room["prep_until"]} class="mut">
+        <span
+          id={"prep-#{@seat.room["id"]}"}
+          phx-hook="PrepClock"
+          data-prep-deadline={@seat.room["prep_until"]}
+        >
+          {gettext("prep")}
+        </span>
+      </p>
+    <% else %>
+      <p :if={@seat.role == :speaker} class="mut">
+        {gettext("The motion shows here the moment the adjudicator publishes it.")}
+      </p>
+    <% end %>
+  </div>
+  <%!-- the chair's motion, while the room has no ballot yet; once it
+       is out the form folds into "Edit motion", so the ballot leads --%>
+  <details
+    :if={@seat.role == :chair and @seat.room["status"] in ["pending", "judging"]}
+    id={"now-motion-edit-#{@seat.room["id"]}"}
+    class="motion-edit"
+    open={is_nil(@seat.room["Motion"])}
+  >
+    <summary class="pad">
+      {if @seat.room["Motion"], do: gettext("Edit motion"), else: gettext("Publish the motion")}
+    </summary>
+    <form
+      id={"now-motion-#{@seat.room["id"]}"}
+      class="form"
+      phx-submit="publish_motion"
+    >
+      <input type="hidden" name="session" value={@seat.session.uuid} />
+      <input type="hidden" name="room" value={@seat.room["id"]} />
+      <div class="f-block">
+        <label class="q" for={"now-motion-text-#{@seat.room["id"]}"}>
+          {gettext("Motion")} <span class="req">*</span>
+        </label>
+        <input
+          id={"now-motion-text-#{@seat.room["id"]}"}
+          type="text"
+          name="motion_text"
+          required
+          maxlength={Cab.Sessions.max_lengths().motion_text}
+          value={get_in(@seat.room, ["Motion", "motion_text"])}
+        />
+      </div>
+      <div class="f-block">
+        <label class="q" for={"now-infoslide-#{@seat.room["id"]}"}>{gettext("Infoslide")}</label>
+        <textarea
+          id={"now-infoslide-#{@seat.room["id"]}"}
+          name="infoslide"
+          maxlength={Cab.Sessions.max_lengths().infoslide}
+        >{get_in(@seat.room, ["Motion", "infoslide"])}</textarea>
+      </div>
+      <div class="f-block">
+        <label class="q" for={"now-keyword-#{@seat.room["id"]}"}>{gettext("Keyword")}</label>
+        <input
+          id={"now-keyword-#{@seat.room["id"]}"}
+          type="text"
+          name="keyword"
+          maxlength={Cab.Sessions.max_lengths().keyword}
+          value={get_in(@seat.room, ["Motion", "keyword"])}
+        />
+      </div>
+      <div class="f-submit">
+        <button type="submit" class="btn-go">
+          {if @seat.room["Motion"],
+            do: gettext("Update motion"),
+            else: gettext("Publish motion")}
+        </button>
+        <span :if={!@seat.room["Motion"]} class="note">
+          {gettext("Publishing shows it to the room and starts 15 minutes of prep.")}
+        </span>
+      </div>
+    </form>
+  </details>
+  <%!-- the chair's ballot, once the motion is out and until it is in --%>
+  <%= if @seat.role == :chair and @seat.room["Motion"] && @seat.room["status"] in ["pending", "judging"] do %>
+    <% {typed, error} = Map.get(@ballot_drafts, @seat.room["id"], {nil, nil}) %>
+    <div class="pad">
+      <p class="kicker">{gettext("Ballot")}</p>
+    </div>
+    <CabWeb.Ui.ballot
+      id={"now-ballot-#{@seat.room["id"]}"}
+      room={room_label(@seat.room)}
+      motion={@seat.room["Motion"]["motion_text"]}
+      teams={CabWeb.BallotForm.teams(@seat.room, Cab.Format.of(@seat.session), typed)}
+      format={Cab.Format.of(@seat.session)}
+      error={error}
+      submit="submit_ballot"
+      fields={%{"session" => @seat.session.uuid, "room" => @seat.room["id"]}}
+    />
+    <div class="pad">
+      <button type="submit" form={"now-ballot-#{@seat.room["id"]}"} class="btn-go">
+        {gettext("Submit ballot")}
+      </button>
+    </div>
+  <% end %>
+  <%!-- the ballot is in: the result, as the room's draw reads it --%>
+  <div
+    :if={@seat.room["status"] in ["completed", "confirmed"]}
+    id={"now-result-#{@seat.room["id"]}"}
+    class="pad"
+  >
+    <p class="kicker">{gettext("Result")}</p>
+    <p :for={room_team <- Enum.sort_by(sorted_teams(@seat.room), &(&1["rank"] || 9))}>
+      <b>
+        {if room_team["rank"],
+          do: place_words(room_team["rank"], Cab.Format.of(@seat.session)),
+          else: "—"}
+      </b>
+      {side_code(room_team["position"], Cab.Format.of(@seat.session))} · {speaker_names(room_team)} · {points_words(
+        team_points(room_team)
+      )}
+    </p>
+  </div>
+  <%!-- the ballot is in: the speaker's team gives feedback on the
+       adjudicator before the head finishes; one per team --%>
+  <%= case @seat.feedback do %>
+    <% {:sent, entry} -> %>
+      <div id={"now-feedback-sent-#{@seat.room["id"]}"} class="pad">
+        <p class="kicker">{gettext("Feedback on the adjudicator")}</p>
+        <p>
+          {gettext("Your team sent feedback:")}
+          <b>{entry.accuracy} · {entry.reasoning}</b>
+          <span class="mut">· {entry.discussion}</span>
+        </p>
+        <p class="mut">
+          {gettext(
+            "%{adjudicator} sees it, without your team's name, once the spar is finished.",
+            adjudicator: judge_name(@seat.room, @seat.state.signups)
+          )}
+        </p>
+      </div>
+    <% :open -> %>
+      <% {typed, errors} = Map.get(@feedback_drafts, @seat.room["id"], {%{}, %{}}) %>
+      <.form_for
+        id={"now-feedback-#{@seat.room["id"]}"}
+        action={
+          ~p"/c/#{@seat.club.uuid}/s/#{@seat.session.uuid}/rooms/#{@seat.room["id"]}/feedback"
+        }
+        submit_event="send_feedback"
+        hidden={[{"session", @seat.session.uuid}, {"room", @seat.room["id"]}]}
+        title={gettext("Feedback on %{name}", name: judge_name(@seat.room, @seat.state.signups))}
+        description={
+          gettext(
+            "One feedback per team, before the club head finishes the spar; the first one sent stays. The adjudicator sees it without your team's name once the spar is finished."
+          )
+        }
+        errors={errors}
+      >
+        <:block
+          name={:accuracy}
+          type={:int}
+          label={Cab.Feedback.question_label("accuracy")}
+          hint={gettext("A whole number from 1 to 10.")}
+          min={1}
+          max={10}
+          required
+          value={typed["accuracy"]}
+        />
+        <:block
+          name={:reasoning}
+          type={:int}
+          label={Cab.Feedback.question_label("reasoning")}
+          hint={gettext("A whole number from 1 to 10.")}
+          min={1}
+          max={10}
+          required
+          value={typed["reasoning"]}
+        />
+        <:block
+          name={:discussion}
+          type={:longtext}
+          label={gettext("Discussion")}
+          maxlength={Cab.Feedback.discussion_max()}
+          hint={gettext("Explain your feedback.")}
+          required
+          value={typed["discussion"]}
+        />
+        <:submit>{gettext("Send feedback")}</:submit>
+      </.form_for>
+    <% nil -> %>
+  <% end %>
+</.section>

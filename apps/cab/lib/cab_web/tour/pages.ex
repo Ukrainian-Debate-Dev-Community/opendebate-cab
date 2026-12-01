@@ -154,8 +154,9 @@ defmodule CabWeb.Tour.Pages do
        my_average: nil,
        my_signup: nil,
        guest: false,
-       hub: nil,
        my_room_id: nil,
+       you: false,
+       run: false,
        short_url: short_url(),
        page_title: "#{Demo.club().name} — #{state.event["name"]}"
      })}

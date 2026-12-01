@@ -264,7 +264,7 @@ defmodule Cab.InvitationsTest do
     {:ok, view, _html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/c/#{club.uuid}/owner/s/#{session.uuid}")
+      |> live(~p"/spars/#{session.uuid}/run")
 
     html = view |> form("#add-person-form", %{q: "an"}) |> render_change()
     assert html =~ "<span>member</span>"
@@ -341,7 +341,7 @@ defmodule Cab.InvitationsTest do
   test "when the e-mail cannot be sent, the guest is still added and the head is told", %{
     conn: conn,
     head: head,
-    club: club,
+    club: _club,
     session: session
   } do
     mailer = Application.get_env(:core, Core.Mailer)
@@ -351,7 +351,7 @@ defmodule Cab.InvitationsTest do
     {:ok, view, _html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/c/#{club.uuid}/owner/s/#{session.uuid}")
+      |> live(~p"/spars/#{session.uuid}/run")
 
     view |> form("#add-person-form", %{q: "nova@example.com"}) |> render_change()
 

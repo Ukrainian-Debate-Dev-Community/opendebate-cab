@@ -3,8 +3,7 @@ defmodule CabWeb.RoomLive do
   `/c/:club_uuid/s/:session_uuid/rooms/:id` - the club head's room
   page, live: the draw, the motion the moment it is published (with
   the prep clock), the ballot state, the motion form and the ballot
-  link. Anyone else works on My page, a guest on their link page
-  (`CabWeb.Hub`). The motion and the ballot stay REST posts to their
+  link. Anyone else works on the spar's You (`CabWeb.Hub`). The motion and the ballot stay REST posts to their
   routes.
   """
   use CabWeb, :live_view
@@ -13,14 +12,14 @@ defmodule CabWeb.RoomLive do
 
   @impl true
   def mount(%{"session_uuid" => session_uuid, "id" => id}, _session, socket) do
-    case CabWeb.Hub.away(socket.assigns.club_role, socket.assigns.current_user) do
+    case CabWeb.Hub.away(socket.assigns.club_role, session_uuid) do
       nil ->
         mount_room(session_uuid, id, socket)
 
       path ->
         {:ok,
          socket
-         |> put_flash(:info, CabWeb.Hub.notice(socket.assigns.current_user))
+         |> put_flash(:info, CabWeb.Hub.notice())
          |> redirect(to: path)}
     end
   end
@@ -79,11 +78,11 @@ defmodule CabWeb.RoomLive do
 
   # the room was rebuilt away (registration reopened) while open
   defp rooms_gone(socket) do
-    %{club: club, session: session} = socket.assigns
+    %{session: session} = socket.assigns
 
     socket
     |> put_flash(:info, gettext("The rooms were deleted. Back to the spar."))
-    |> redirect(to: ~p"/c/#{club.uuid}/s/#{session.uuid}")
+    |> redirect(to: spar_path(session.uuid))
   end
 
   # a confirmed ballot is the head's to edit (the chair's while open),

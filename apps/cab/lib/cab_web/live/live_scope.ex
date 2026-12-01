@@ -8,6 +8,7 @@ defmodule CabWeb.LiveScope do
       live_session :club, on_mount: [{CabWeb.LiveScope, :club}]
       live_session :owner, on_mount: [{CabWeb.LiveScope, :club}, {CabWeb.LiveScope, :owner}]
       live_session :guest_hub, on_mount: [{CabWeb.LiveScope, :guest_link}]
+      live_session :spar, on_mount: [{CabWeb.LiveScope, :spar}]
   """
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [put_flash: 3, redirect: 2]
@@ -34,6 +35,36 @@ defmodule CabWeb.LiveScope do
          |> assign(:club_role, Clubs.role_for(club, user))
          |> assign(:nav_session, Sessions.focus_for_club(club))}
     end
+  end
+
+  # a spar's pages, whatever club runs it: the spar, its club and the
+  # viewer's role there (anonymous may look; You and Run ask more)
+  def on_mount(:spar, %{"session_uuid" => uuid}, session, socket) do
+    user = session["user_id"] && Accounts.get_viewer(session["user_id"])
+
+    case Sessions.get_by_uuid(uuid) do
+      %{club: %{} = club} = spar
+      when is_nil(club.archived_at) or (user != nil and user.is_admin) ->
+        {:cont,
+         socket
+         |> assign(:current_user, user)
+         |> assign(:club, club)
+         |> assign(:club_role, Clubs.role_for(club, user))
+         |> assign(:nav_session, Sessions.focus_for_club(club))
+         |> assign(:spar, spar)}
+
+      _missing ->
+        raise CabWeb.NotFoundError
+    end
+  end
+
+  # someone signed in, an account or a guest's link (a spar's You)
+  def on_mount(:signed_in, _params, _session, socket) do
+    if socket.assigns.current_user,
+      do: {:cont, socket},
+      else:
+        {:halt,
+         socket |> put_flash(:error, gettext("Please sign in.")) |> redirect(to: "/signin")}
   end
 
   # an account's own pages (My page): signed in, not a guest's link

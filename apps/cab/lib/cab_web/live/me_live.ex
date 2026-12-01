@@ -51,7 +51,7 @@ defmodule CabWeb.MeLive do
        registering: nil,
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("My page"))
      )
-     |> load_seats()
+     |> CabWeb.Seats.load()
      |> load_open_sessions()}
   end
 
@@ -73,81 +73,19 @@ defmodule CabWeb.MeLive do
   # ballot in): read where the user sits again
   @impl true
   def handle_info({:session_state, _uuid, _state}, socket),
-    do: {:noreply, socket |> load_seats() |> load_open_sessions()}
+    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_sessions()}
 
   def handle_info({:session_changed, _uuid}, socket),
-    do: {:noreply, socket |> load_seats() |> load_open_sessions()}
+    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_sessions()}
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  # the chair publishes (or updates) their room's motion; a first
-  # publish starts 15 minutes of prep
+  # a seat's actions - the chair's motion and ballot, the team's
+  # feedback - are CabWeb.Seats', shared with a spar's You
   @impl true
-  def handle_event("publish_motion", %{"session" => uuid, "room" => room} = params, socket) do
-    with {room_id, ""} <- Integer.parse(room),
-         %{} = seat <- chair_seat(socket.assigns.seats, uuid, room_id),
-         {:ok, _} <-
-           Sessions.set_room_motion(
-             socket.assigns.current_user,
-             seat.session,
-             room_id,
-             params["motion_text"],
-             motion_attrs(params)
-           ) do
-      first? = is_nil(seat.room["Motion"])
-
-      if first?,
-        do:
-          Sessions.set_prep_until(
-            seat.session,
-            room_id,
-            DateTime.add(DateTime.utc_now(), 15, :minute)
-          )
-
-      {:noreply,
-       socket
-       |> put_flash(
-         :info,
-         if(first?, do: gettext("Motion published."), else: gettext("Motion updated."))
-       )
-       |> load_seats()}
-    else
-      {:error, message} when is_binary(message) -> {:noreply, put_flash(socket, :error, message)}
-      _other -> {:noreply, put_flash(socket, :error, gettext("that did not work — try again"))}
-    end
-  end
-
-  # the chair's ballot, inline: ranks derive from the totals; a refused
-  # one keeps what was typed, with the message
-  def handle_event("submit_ballot", %{"session" => uuid, "room" => room} = params, socket) do
-    with {room_id, ""} <- Integer.parse(room),
-         %{} = seat <- chair_seat(socket.assigns.seats, uuid, room_id) do
-      scores = CabWeb.BallotForm.scores_from_params(params["ballot"], Cab.Format.of(seat.session))
-
-      case Sessions.submit_ballot(socket.assigns.current_user, seat.session, room_id, scores) do
-        :ok ->
-          {:noreply,
-           socket
-           |> update(:ballot_drafts, &Map.delete(&1, room_id))
-           |> put_flash(:info, gettext("Ballot submitted."))
-           |> load_seats()}
-
-        {:error, :forbidden} ->
-          {:noreply,
-           put_flash(socket, :error, gettext("This ballot is the club head's to edit now."))}
-
-        {:error, %{scores: message}} ->
-          {:noreply,
-           update(socket, :ballot_drafts, &Map.put(&1, room_id, {params["ballot"], message}))}
-
-        {:error, message} when is_binary(message) ->
-          {:noreply,
-           update(socket, :ballot_drafts, &Map.put(&1, room_id, {params["ballot"], message}))}
-      end
-    else
-      _ -> {:noreply, put_flash(socket, :error, gettext("that did not work — try again"))}
-    end
-  end
+  def handle_event(event, params, socket)
+      when event in ~w(publish_motion submit_ballot send_feedback),
+      do: CabWeb.Seats.handle_event(event, params, socket)
 
   # Register: the club's questions open inline (prefilled with the
   # member's saved answers); a club that asks none registers at once
@@ -206,39 +144,6 @@ defmodule CabWeb.MeLive do
     else
       {:error, message} when is_binary(message) -> {:noreply, put_flash(socket, :error, message)}
       _other -> {:noreply, put_flash(socket, :error, gettext("that did not work — try again"))}
-    end
-  end
-
-  # a speaker's team sends its feedback on the room's adjudicator, once
-  # the ballot is in; a refused one keeps what was typed
-  def handle_event("send_feedback", %{"session" => uuid, "room" => room} = params, socket) do
-    with {room_id, ""} <- Integer.parse(room),
-         %{} = seat <- speaker_seat(socket.assigns.seats, uuid, room_id) do
-      attrs = Map.take(params, ~w(accuracy reasoning discussion))
-
-      case Cab.Feedback.submit(socket.assigns.current_user, seat.session, room_id, attrs) do
-        :ok ->
-          {:noreply,
-           socket
-           |> update(:feedback_drafts, &Map.delete(&1, room_id))
-           |> put_flash(:info, gettext("Feedback sent."))
-           |> load_seats()}
-
-        {:error, %{} = errors} ->
-          {:noreply,
-           update(socket, :feedback_drafts, &Map.put(&1, room_id, {attrs, field_errors(errors)}))}
-
-        {:error, :conflict, message} ->
-          {:noreply, socket |> put_flash(:error, message) |> load_seats()}
-
-        {:error, message} when is_binary(message) ->
-          {:noreply, put_flash(socket, :error, message)}
-
-        _other ->
-          {:noreply, put_flash(socket, :error, gettext("that did not work — try again"))}
-      end
-    else
-      _ -> {:noreply, put_flash(socket, :error, gettext("that did not work — try again"))}
     end
   end
 
@@ -324,63 +229,6 @@ defmodule CabWeb.MeLive do
       _error ->
         false
     end
-  end
-
-  # each seat with its feedback: nil (not a speaker, or not open yet),
-  # :open, or {:sent, entry}; the engine is read once per session
-  defp load_seats(socket) do
-    seats = Sessions.user_seats(socket.assigns.current_user)
-
-    sent =
-      seats
-      |> Enum.filter(&(&1.role == :speaker and Cab.Feedback.open?(&1.session, &1.room)))
-      |> Enum.uniq_by(& &1.session.id)
-      |> Map.new(&{&1.session.id, Cab.Feedback.all(&1.session)})
-
-    assign(socket, :seats, Enum.map(seats, &Map.put(&1, :feedback, seat_feedback(&1, sent))))
-  end
-
-  defp seat_feedback(%{role: :speaker} = seat, sent) do
-    case Map.fetch(sent, seat.session.id) do
-      {:ok, feedback} ->
-        case Cab.Feedback.sent_by(feedback, seat.room, seat.room_team) do
-          nil -> :open
-          entry -> {:sent, entry}
-        end
-
-      :error ->
-        nil
-    end
-  end
-
-  defp seat_feedback(_seat, _sent), do: nil
-
-  defp speaker_seat(seats, uuid, room_id) do
-    Enum.find(
-      seats,
-      &(&1.role == :speaker and &1.session.uuid == uuid and &1.room["id"] == room_id)
-    )
-  end
-
-  defp field_errors(errors) do
-    for {key, message} <- errors, key in ~w(accuracy reasoning discussion), into: %{} do
-      {String.to_existing_atom(key), message}
-    end
-  end
-
-  defp chair_seat(seats, uuid, room_id) do
-    Enum.find(
-      seats,
-      &(&1.role == :chair and &1.session.uuid == uuid and &1.room["id"] == room_id)
-    )
-  end
-
-  defp motion_attrs(params) do
-    for key <- ~w(infoslide keyword),
-        value = String.trim(params[key] || ""),
-        value != "",
-        into: %{},
-        do: {String.to_existing_atom(key), value}
   end
 
   # a guest who adjudicated: the feedback on them in their finished

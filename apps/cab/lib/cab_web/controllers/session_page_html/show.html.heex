@@ -17,14 +17,15 @@
     >
       {gettext("Register")}
     </:seg>
-    <%!-- a participant works on their hub: My page, a guest's link page --%>
-    <:seg :if={@hub && @my_signup && @state.stage != :done} href={@hub} primary>
-      {if @guest, do: gettext("Personal link"), else: gettext("My page")}
+    <%!-- a participant works on their part of the spar: You --%>
+    <:seg :if={@you && @state.stage != :done} href={spar_you_path(@session)} primary>
+      {gettext("Your part")}
     </:seg>
   </.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
+    <Ui.spar_tabs spar={@session} active={:spar} you={@you} run={@run} />
 
     <.page_head kicker={gettext("Spar")} title={@state.event["name"]}>
       <:meta>
@@ -43,12 +44,8 @@
 
     <.banner :if={@state.stage != :done && @my_signup} kind={:good}>
       {gettext("You are registered for this spar.")}
-      <span :if={@hub}>
-        {gettext("Your seat, the motion, the ballot and feedback are on")}
-        <.link href={@hub}>
-          {if @guest, do: gettext("your personal link page"), else: gettext("My page")}
-        </.link>.
-      </span>
+      {gettext("Your seat, the motion, the ballot and feedback are under")}
+      <.link navigate={spar_you_path(@session)}>{gettext("You")}</.link>.
     </.banner>
     <.banner :if={@state.stage in [:closed, :running]} kind={:info}>
       {gettext("Registration is closed for this spar.")}

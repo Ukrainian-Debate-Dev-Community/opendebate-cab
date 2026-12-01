@@ -27,7 +27,7 @@ defmodule CabWeb.InvitationController do
               club: session.club.name
             )
           )
-          |> redirect(to: ~p"/c/#{session.club.uuid}/s/#{session.uuid}")
+          |> redirect(to: spar_path(session.uuid))
 
         {:error, message} ->
           conn |> put_flash(:error, message) |> redirect(to: ~p"/me")

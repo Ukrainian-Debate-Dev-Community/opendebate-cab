@@ -10,11 +10,11 @@
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
       {gettext("Club"), ~p"/c/#{@club.uuid}/owner"},
-      {@name || gettext("Spar"), ~p"/c/#{@club.uuid}/owner/s/#{@current.uuid}"}
+      {@name || gettext("Spar"), spar_run_path(@current.uuid)}
     ]}
     here={gettext("Delete spar")}
   >
-    <:seg href={~p"/c/#{@club.uuid}/owner/s/#{@current.uuid}"}>
+    <:seg href={spar_run_path(@current.uuid)}>
       {gettext("Keep the spar")}
     </:seg>
   </.chrome>

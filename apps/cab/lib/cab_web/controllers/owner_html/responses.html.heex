@@ -10,7 +10,7 @@
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
       {gettext("Club"), ~p"/c/#{@club.uuid}/owner"},
-      {@current.name || gettext("Spar"), ~p"/c/#{@club.uuid}/owner/s/#{@current.uuid}"}
+      {@current.name || gettext("Spar"), spar_run_path(@current.uuid)}
     ]}
     here={gettext("Responses")}
   >

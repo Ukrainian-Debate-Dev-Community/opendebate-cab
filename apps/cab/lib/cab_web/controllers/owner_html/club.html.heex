@@ -27,7 +27,7 @@
     <.banner
       :if={@live}
       kind={:info}
-      href={~p"/c/#{@club.uuid}/owner/s/#{@live.uuid}"}
+      href={spar_run_path(@live.uuid)}
       link={gettext("Open")}
     >
       {gettext("The current spar lives under Spars.")}

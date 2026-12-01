@@ -352,19 +352,20 @@ defmodule CabWeb.FeedbackTest do
     test "the old feedback address leads each viewer to where feedback is given now",
          %{conn: conn, club: club, session: session, anna: anna, greta: greta, head: head} do
       path = ~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/feedback"
-      code = greta |> Cab.Links.active_for_user() |> hd() |> Map.fetch!(:code)
+      you = "/spars/#{session.uuid}/you"
 
-      assert conn |> log_in(anna) |> get(path) |> redirected_to() == "/me"
-      assert conn |> log_in(greta) |> get(path) |> redirected_to() == "/l/#{code}/hub"
-      assert conn |> get(path) |> redirected_to() == "/signin?return_to=%2Fme"
+      # a team gives feedback on the spar's You, an account or a guest alike
+      assert conn |> log_in(anna) |> get(path) |> redirected_to() == you
+      assert conn |> log_in(greta) |> get(path) |> redirected_to() == you
+      assert conn |> get(path) |> redirected_to() == you
       # the head reads every team's feedback on the session's page
       assert conn |> log_in(head) |> get(path) |> redirected_to() ==
-               "/c/#{club.uuid}/owner/s/#{session.uuid}"
+               "/spars/#{session.uuid}/run"
     end
 
-    test "the spar page points a team member to their hub, not to a form",
-         %{conn: conn, club: club, session: session, anna: anna, greta: greta} do
-      page = ~p"/c/#{club.uuid}/s/#{session.uuid}"
+    test "the spar page points a team member to their You, not to a form",
+         %{conn: conn, club: _club, session: session, anna: anna, greta: greta} do
+      page = ~p"/spars/#{session.uuid}"
 
       for viewer <- [anna, greta] do
         html = conn |> log_in(viewer) |> get(page) |> html_response(200)
@@ -376,9 +377,9 @@ defmodule CabWeb.FeedbackTest do
     end
 
     test "the finished session page shows the adjudicator their feedback without teams",
-         %{conn: conn, club: club, session: session, anna: anna, judge: judge, engine: engine} do
+         %{conn: conn, club: _club, session: session, anna: anna, judge: judge, engine: engine} do
       :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
-      page = ~p"/c/#{club.uuid}/s/#{session.uuid}"
+      page = ~p"/spars/#{session.uuid}"
 
       before = conn |> log_in(judge) |> get(page) |> html_response(200)
       refute before =~ "Feedback on your adjudication"
@@ -399,13 +400,13 @@ defmodule CabWeb.FeedbackTest do
     end
 
     test "the head's Rooms page shows progress and every feedback with its team",
-         %{conn: conn, club: club, session: session, head: head, anna: anna} do
+         %{conn: conn, club: _club, session: session, head: head, anna: anna} do
       :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
 
       html =
         conn
         |> log_in(head)
-        |> get(~p"/c/#{club.uuid}/owner/s/#{session.uuid}?stage=debates")
+        |> get(~p"/spars/#{session.uuid}/run?stage=debates")
         |> html_response(200)
 
       assert html =~ "1 of 4 teams"

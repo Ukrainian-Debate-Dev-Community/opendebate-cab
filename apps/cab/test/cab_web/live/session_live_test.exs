@@ -45,7 +45,7 @@ defmodule CabWeb.SessionLiveTest do
 
     agent = stub_engine([%{"id" => 41, "role" => "speaker", "display_name" => "Anna"}])
 
-    {:ok, view, html} = live(conn, ~p"/c/#{club.uuid}/s/#{session.uuid}")
+    {:ok, view, html} = live(conn, ~p"/spars/#{session.uuid}")
     assert html =~ "Anna"
     refute html =~ "Bohdan"
 
@@ -70,7 +70,7 @@ defmodule CabWeb.SessionLiveTest do
     stub_engine([])
 
     {:ok, view, _html} =
-      conn |> put_req_cookie("cab_locale", "uk") |> live(~p"/c/#{club.uuid}/s/#{session.uuid}")
+      conn |> put_req_cookie("cab_locale", "uk") |> live(~p"/spars/#{session.uuid}")
 
     # rendered in the LiveView's own process: the locale the plug put in
     # the session, set again on mount
@@ -101,7 +101,8 @@ defmodule CabWeb.SessionLiveTest do
     assert render(view) =~ "THW go live"
   end
 
-  test "a confirmed ballot is the head's to edit; the chair is sent to My page", %{conn: conn} do
+  test "a confirmed ballot is the head's to edit; the chair is sent to the spar's You",
+       %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
     session = session_fixture(club, engine_event_id: 11)
@@ -123,8 +124,10 @@ defmodule CabWeb.SessionLiveTest do
     {:ok, _view, head_html} = live(init_test_session(conn, %{user_id: head.id}), path)
     assert head_html =~ "Edit ballot"
 
-    # the chair is not on this page at all: they work on My page
-    assert {:error, {:redirect, %{to: "/me"}}} =
+    # the chair is not on this page at all: they work on the spar's You
+    you = "/spars/#{session.uuid}/you"
+
+    assert {:error, {:redirect, %{to: ^you}}} =
              live(init_test_session(conn, %{user_id: chair.id}), path)
   end
 
@@ -163,7 +166,7 @@ defmodule CabWeb.SessionLiveTest do
     {:ok, view, html} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/c/#{club.uuid}/owner/s/#{session.uuid}?stage=rooms"
+        ~p"/spars/#{session.uuid}/run?stage=rooms"
       )
 
     assert html =~ ~s(phx-hook="Allocator")
@@ -204,7 +207,7 @@ defmodule CabWeb.SessionLiveTest do
     {:ok, view, html} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/c/#{club.uuid}/owner/s/#{session.uuid}?stage=rooms"
+        ~p"/spars/#{session.uuid}/run?stage=rooms"
       )
 
     # nine people: one room, automatic, and - cannot go below one
@@ -225,7 +228,7 @@ defmodule CabWeb.SessionLiveTest do
     {:ok, _view, reloaded} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/c/#{club.uuid}/owner/s/#{session.uuid}?stage=rooms"
+        ~p"/spars/#{session.uuid}/run?stage=rooms"
       )
 
     assert reloaded =~ "2 room(s), count set by hand"

@@ -442,6 +442,94 @@ defmodule CabWeb.MeLiveTest do
              conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/me")
   end
 
+  describe "a spar's You" do
+    test "a speaker sees their seat and the motion; the tabs show Spar and You", %{conn: conn} do
+      head = user_fixture(%{node_user_id: 9})
+      club = club_fixture(head, %{engine_organisation_id: 3})
+      session = running_session(club)
+      anna = user_fixture(%{node_user_id: 55})
+      stub_engine(self(), %{"motion_text" => "THW ban homework"})
+
+      {:ok, _view, html} =
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{session.uuid}/you")
+
+      assert html =~ "You speak for Opp: DLO."
+      assert html =~ "THW ban homework"
+      assert html =~ ~s(phx-hook="PrepClock")
+      assert html =~ ~s(id="spar-tab-you")
+
+      assert html =~
+               ~r/id="spar-tab-you"[^>]*aria-current="page"|aria-current="page"[^>]*id="spar-tab-you"/
+
+      refute html =~ ~s(id="spar-tab-run")
+      assert tab_dot(html) =~ ~s(data-due="false")
+    end
+
+    test "the chair publishes the motion on the spar's You", %{conn: conn} do
+      head = user_fixture(%{node_user_id: 9})
+      club = club_fixture(head, %{engine_organisation_id: 3})
+      session = running_session(club)
+      judy = user_fixture(%{node_user_id: 66})
+      stub_engine(self())
+
+      {:ok, view, html} =
+        conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/spars/#{session.uuid}/you")
+
+      assert html =~ "You adjudicate this room."
+      assert tab_dot(html) =~ ~s(data-due="true")
+
+      html =
+        view
+        |> form("#now-motion-71", %{motion_text: "THW ban homework", keyword: "school"})
+        |> render_submit()
+
+      assert_received {:motion, %{"motion_text" => "THW ban homework"}}
+      assert_received :prep
+      assert html =~ "Motion published."
+    end
+
+    test "someone not in the spar is told so; anonymous signs in first", %{conn: conn} do
+      head = user_fixture(%{node_user_id: 9})
+      club = club_fixture(head, %{engine_organisation_id: 3})
+      session = running_session(club)
+      outsider = user_fixture(%{node_user_id: 77})
+      stub_engine(self())
+
+      {:ok, _view, html} =
+        conn |> init_test_session(%{user_id: outsider.id}) |> live(~p"/spars/#{session.uuid}/you")
+
+      assert html =~ ~s(id="you-not-registered")
+      refute html =~ "Now: R"
+
+      assert {:error, {:redirect, %{to: "/signin"}}} = live(conn, ~p"/spars/#{session.uuid}/you")
+    end
+
+    test "the spar page offers You to a participant and Run to the head only", %{conn: conn} do
+      head = user_fixture(%{node_user_id: 9})
+      club = club_fixture(head, %{engine_organisation_id: 3})
+      session = running_session(club)
+      anna = user_fixture(%{node_user_id: 55})
+      stub_engine(self())
+
+      {:ok, _view, anna_html} =
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{session.uuid}")
+
+      assert anna_html =~ ~s(id="spar-tab-you")
+      refute anna_html =~ ~s(id="spar-tab-run")
+
+      {:ok, _view, head_html} =
+        conn |> init_test_session(%{user_id: head.id}) |> live(~p"/spars/#{session.uuid}")
+
+      assert head_html =~ ~s(id="spar-tab-run")
+      refute head_html =~ ~s(id="spar-tab-you")
+
+      # Run is the head's: a participant gets 403
+      assert_raise CabWeb.ForbiddenError, fn ->
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{session.uuid}/run")
+      end
+    end
+  end
+
   # My page's live tab dot element (the TabDot hook)
   defp tab_dot(html), do: ~r/<div id="tab-dot"[^>]*>/ |> Regex.run(html) |> hd()
 end

@@ -2,9 +2,9 @@ defmodule CabWeb.PrivacyMatrixTest do
   @moduledoc """
   The privacy matrix: every page and API read against every kind of
   viewer, for a public and a private club. Each cell is the expected
-  outcome - 200, :signin (sent to /signin), :head_view (a head sent
-  to the head's session page), :my_page (a participant sent to their
-  hub: My page, a guest's link page), 401, 403 or 404. A private
+  outcome - 200, :signin (sent to /signin), :you (sent to the spar's
+  You, /spars/:uuid/you), 301 (an old address that moved), 401, 403
+  or 404. A private
   club differs from a public one only where a row says so.
 
   Set PRIVACY_MATRIX_OUT=path to also write the observed outcomes as
@@ -29,20 +29,21 @@ defmodule CabWeb.PrivacyMatrixTest do
     {"Club roster", "/c/:club/members", List.duplicate(200, 7),
      [:signin, 403, 403, 403, 200, 200, 200]},
     {"Join request form", "/c/:club/join", [:signin, 200, :signin, :signin, 200, 200, 200], nil},
-    {"Session page (live)", "/c/:club/s/:live",
-     List.duplicate(200, 5) ++ [:head_view, :head_view], nil},
-    # the head's; everyone else works on their hub
-    {"Room page (live)", "/c/:club/s/:live/rooms/72",
-     [:signin, :my_page, :my_page, :my_page, :my_page, 200, 200], nil},
+    {"Spar page", "/spars/:live", List.duplicate(200, 7), nil},
+    {"Spar: You", "/spars/:live/you", [:signin, 200, 200, 200, 200, 200, 200], nil},
+    {"Spar: Run", "/spars/:live/run", [:signin, 403, 403, 403, 403, 200, 200], nil},
+    {"Old spar address", "/c/:club/s/:live", List.duplicate(301, 7), nil},
+    {"Old head's spar address", "/c/:club/owner/s/:live", List.duplicate(301, 7), nil},
+    # the head's; everyone else works on the spar's You
+    {"Room page (live)", "/c/:club/s/:live/rooms/72", [:you, :you, :you, :you, :you, 200, 200],
+     nil},
     {"Ballot page (member chairs the room)", "/c/:club/s/:live/rooms/72/ballot",
-     [:signin, :my_page, :my_page, :my_page, :my_page, 200, 200], nil},
+     [:you, :you, :you, :you, :you, 200, 200], nil},
     {"My page", "/me", [:signin, 200, :signin, :signin, 200, 200, 200], nil},
     {"Account", "/account", [:signin, 200, :signin, :signin, 200, 200, 200], nil},
     {"Owner: club edit", "/c/:club/owner", [:signin, 403, 403, 403, 403, 200, 200], nil},
     {"Owner: members and requests", "/c/:club/owner/members",
      [:signin, 403, 403, 403, 403, 200, 200], nil},
-    {"Owner: live session", "/c/:club/owner/s/:live", [:signin, 403, 403, 403, 403, 200, 200],
-     nil},
     {"Owner: form responses", "/c/:club/owner/sessions/:live/responses",
      [:signin, 403, 403, 403, 403, 200, 200], nil},
     {"Owner: form responses CSV", "/c/:club/owner/sessions/:live/responses/csv",
@@ -205,9 +206,7 @@ defmodule CabWeb.PrivacyMatrixTest do
 
       case {result.status, Plug.Conn.get_resp_header(result, "location")} do
         {302, ["/signin" <> _]} -> :signin
-        {302, ["/me"]} -> :my_page
-        {302, ["/l/" <> hub]} -> if(String.ends_with?(hub, "/hub"), do: :my_page, else: 302)
-        {302, [to]} -> if(to =~ "/owner/s/", do: :head_view, else: 302)
+        {302, [to]} -> if(String.ends_with?(to, "/you"), do: :you, else: 302)
         {status, _} -> status
       end
     rescue

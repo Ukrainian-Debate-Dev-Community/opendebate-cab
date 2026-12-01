@@ -37,6 +37,7 @@ defmodule CabWeb do
       use Gettext, backend: CabWeb.Gettext
 
       import Plug.Conn
+      import CabWeb.SparPaths
 
       unquote(verified_routes())
     end
@@ -76,6 +77,8 @@ defmodule CabWeb do
       import CabWeb.Ui
       # The one source of session/room words
       import CabWeb.SessionFormat
+      # a spar's pages: the spar, You, Run
+      import CabWeb.SparPaths
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS
