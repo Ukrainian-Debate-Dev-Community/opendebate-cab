@@ -133,20 +133,20 @@ assert s1 GET "/api/cab/v1/clubs/$CLUB/members" 200 '.members | length' 10
 # ----------------------------------------------------------------
 say "head opens a session"
 # ----------------------------------------------------------------
-assert s1 POST "/api/cab/v1/clubs/$CLUB/sessions" 403 '.error' forbidden '{"name":"nope"}'
-assert head POST "/api/cab/v1/clubs/$CLUB/sessions" 201 '.uuid | length' 36 \
+assert s1 POST "/api/cab/v1/clubs/$CLUB/events" 403 '.error' forbidden '{"name":"nope"}'
+assert head POST "/api/cab/v1/clubs/$CLUB/events" 201 '.uuid | length' 36 \
   "{\"name\":\"Walkthrough night $RUN\",\"date\":\"2026-10-09\",\"time\":\"18:30\"}"
-SESSION=$(jq -r '.uuid' "$BODY")
-assert s1 GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' signup
-assert s1 GET "/api/cab/v1/sessions/$SESSION" 200 '.scheduled_at' "2026-10-09T18:30:00Z"
+EVENT=$(jq -r '.uuid' "$BODY")
+assert s1 GET "/api/cab/v1/events/$EVENT" 200 '.stage' signup
+assert s1 GET "/api/cab/v1/events/$EVENT" 200 '.scheduled_at' "2026-10-09T18:30:00Z"
 
 # ----------------------------------------------------------------
 say "signups: 8 speakers + 1 judge"
 # ----------------------------------------------------------------
 for u in s1 s2 s3 s4 s5 s6 s7 s8; do
-  assert "$u" POST "/api/cab/v1/sessions/$SESSION/signups" 201 '.participant_id | type' number '{}'
+  assert "$u" POST "/api/cab/v1/events/$EVENT/signups" 201 '.participant_id | type' number '{}'
 done
-assert j1 POST "/api/cab/v1/sessions/$SESSION/signups" 201 '.participant_id | type' number '{}'
+assert j1 POST "/api/cab/v1/events/$EVENT/signups" 201 '.participant_id | type' number '{}'
 
 # ----------------------------------------------------------------
 say "signups on behalf + removal (head full control)"
@@ -157,70 +157,70 @@ X1_REQ=$(jq -r '.id' "$BODY")
 assert head PATCH "/api/cab/v1/join-requests/$X1_REQ" 200 '.status' approved '{"action":"approve"}'
 
 # only the head signs up others; the head may remove anyone
-assert s1 POST "/api/cab/v1/sessions/$SESSION/signups" 403 '.error' forbidden \
+assert s1 POST "/api/cab/v1/events/$EVENT/signups" 403 '.error' forbidden \
   "{\"username\":\"wt-$RUN-x1\"}"
-assert head POST "/api/cab/v1/sessions/$SESSION/signups" 201 '.username' "wt-$RUN-x1" \
+assert head POST "/api/cab/v1/events/$EVENT/signups" 201 '.username' "wt-$RUN-x1" \
   "{\"username\":\"wt-$RUN-x1\"}"
 X1_PID=$(jq -r '.participant_id' "$BODY")
-assert s1 DELETE "/api/cab/v1/sessions/$SESSION/signups/$X1_PID" 403 '.error' forbidden
-assert head DELETE "/api/cab/v1/sessions/$SESSION/signups/$X1_PID" 200 '.status' removed
+assert s1 DELETE "/api/cab/v1/events/$EVENT/signups/$X1_PID" 403 '.error' forbidden
+assert head DELETE "/api/cab/v1/events/$EVENT/signups/$X1_PID" 200 '.status' removed
 
 # self-removal: s8 steps out and back in
-assert s8 GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' signup
+assert s8 GET "/api/cab/v1/events/$EVENT" 200 '.stage' signup
 S8_PID=$(jq -r --arg name "wt-$RUN-s8" \
   '.signups[] | select(.name == $name) | .id' "$BODY")
-assert s8 DELETE "/api/cab/v1/sessions/$SESSION/signups/$S8_PID" 200 '.status' removed
-assert s8 POST "/api/cab/v1/sessions/$SESSION/signups" 201 '.participant_id | type' number '{}'
+assert s8 DELETE "/api/cab/v1/events/$EVENT/signups/$S8_PID" 200 '.status' removed
+assert s8 POST "/api/cab/v1/events/$EVENT/signups" 201 '.participant_id | type' number '{}'
 
 # ----------------------------------------------------------------
 say "the close-signups gate (rooms are made after registration closes)"
 # ----------------------------------------------------------------
 # no rooms while sign-ups are open (and never without a spec)
-assert head POST "/api/cab/v1/sessions/$SESSION/rooms" 422 \
+assert head POST "/api/cab/v1/events/$EVENT/rooms" 422 \
   '.details.rooms | contains("nothing is allocated automatically")' true
-assert head POST "/api/cab/v1/sessions/$SESSION/reopen-signups" 409 \
+assert head POST "/api/cab/v1/events/$EVENT/reopen-signups" 409 \
   '.error | contains("while it is closed")' true
 
 say "head closes sign-ups (member cannot)"
-assert s1 POST "/api/cab/v1/sessions/$SESSION/close-signups" 403 '.error' forbidden
-assert head POST "/api/cab/v1/sessions/$SESSION/close-signups" 200 '.stage' closed
-assert head GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' closed
+assert s1 POST "/api/cab/v1/events/$EVENT/close-signups" 403 '.error' forbidden
+assert head POST "/api/cab/v1/events/$EVENT/close-signups" 200 '.stage' closed
+assert head GET "/api/cab/v1/events/$EVENT" 200 '.stage' closed
 
 say "signups after close -> 409; closing twice -> 409"
-assert x1 POST "/api/cab/v1/sessions/$SESSION/signups" 409 \
+assert x1 POST "/api/cab/v1/events/$EVENT/signups" 409 \
   '.error | contains("Registration is not open")' true '{}'
-assert head POST "/api/cab/v1/sessions/$SESSION/close-signups" 409 \
+assert head POST "/api/cab/v1/events/$EVENT/close-signups" 409 \
   '.error | contains("only be closed while it is open")' true
 
 say "reopen, sign-ups live again, re-close"
-assert head POST "/api/cab/v1/sessions/$SESSION/reopen-signups" 200 '.stage' signup
-assert head GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' signup
-assert head POST "/api/cab/v1/sessions/$SESSION/close-signups" 200 '.stage' closed
+assert head POST "/api/cab/v1/events/$EVENT/reopen-signups" 200 '.stage' signup
+assert head GET "/api/cab/v1/events/$EVENT" 200 '.stage' signup
+assert head POST "/api/cab/v1/events/$EVENT/close-signups" 200 '.stage' closed
 
 # ----------------------------------------------------------------
 say "explicit composition (the head places everyone), rebuild"
 # ----------------------------------------------------------------
-assert head GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' closed
+assert head GET "/api/cab/v1/events/$EVENT" 200 '.stage' closed
 # registration carries no role: the head decides j1 chairs, s1-s8 speak
 COMPOSE=$(jq -c '{rooms: [{
   adjudicator_participant_id: ([.signups[] | select(.name | endswith("-j1")) | .id][0]),
   teams: ([.signups[] | select(.name | test("-s[1-8]$")) | .id][0:8]
           | [.[0:2], .[2:4], .[4:6], .[6:8]])}]}' "$BODY")
 
-assert s1 POST "/api/cab/v1/sessions/$SESSION/rooms" 403 '.error' forbidden "$COMPOSE"
-assert head POST "/api/cab/v1/sessions/$SESSION/rooms" 201 '.rooms_created' 1 "$COMPOSE"
-assert head GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' running
+assert s1 POST "/api/cab/v1/events/$EVENT/rooms" 403 '.error' forbidden "$COMPOSE"
+assert head POST "/api/cab/v1/events/$EVENT/rooms" 201 '.rooms_created' 1 "$COMPOSE"
+assert head GET "/api/cab/v1/events/$EVENT" 200 '.stage' running
 
 say "rooms rebuild: delete pending rooms, session back to :closed"
-assert s1 DELETE "/api/cab/v1/sessions/$SESSION/rooms" 403 '.error' forbidden
-assert head DELETE "/api/cab/v1/sessions/$SESSION/rooms" 200 '.rooms_deleted' 1
-assert head GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' closed
+assert s1 DELETE "/api/cab/v1/events/$EVENT/rooms" 403 '.error' forbidden
+assert head DELETE "/api/cab/v1/events/$EVENT/rooms" 200 '.rooms_deleted' 1
+assert head GET "/api/cab/v1/events/$EVENT" 200 '.stage' closed
 
 # ----------------------------------------------------------------
 say "head composes the rooms again"
 # ----------------------------------------------------------------
-assert head POST "/api/cab/v1/sessions/$SESSION/rooms" 201 '.rooms_created' 1 "$COMPOSE"
-assert j1 GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' running
+assert head POST "/api/cab/v1/events/$EVENT/rooms" 201 '.rooms_created' 1 "$COMPOSE"
+assert j1 GET "/api/cab/v1/events/$EVENT" 200 '.stage' running
 ROOM=$(jq -r '.rooms[0].id' "$BODY")
 # the ballot speaks in room order: og/oo/cg/co, speakers from dropdowns
 WINNER_NAME=$(jq -r '.rooms[0].teams[1].name' "$BODY")
@@ -244,73 +244,73 @@ say "the judge posts the motion, then the scored ballot"
 # ----------------------------------------------------------------
 assert j1 POST "/api/cab/v1/rooms/$ROOM/motion" 200 '.motion.text' \
   "THW walk through REST $RUN" \
-  "{\"session_uuid\":\"$SESSION\",\"motion_text\":\"THW walk through REST $RUN\"}"
+  "{\"session_uuid\":\"$EVENT\",\"motion_text\":\"THW walk through REST $RUN\"}"
 
 say "ballot permissions and tie rejection"
 assert s1 POST "/api/cab/v1/rooms/$ROOM/ballot" 403 '.error' forbidden \
-  "{\"session_uuid\":\"$SESSION\",\"scores\":$SCORES}"
+  "{\"session_uuid\":\"$EVENT\",\"scores\":$SCORES}"
 assert j1 POST "/api/cab/v1/rooms/$ROOM/ballot" 422 \
   '.details.scores | contains("151")' true \
-  "{\"session_uuid\":\"$SESSION\",\"scores\":$TIE_SCORES}"
+  "{\"session_uuid\":\"$EVENT\",\"scores\":$TIE_SCORES}"
 
 say "the judge submits 8 speaks; ranks derive, the room confirms"
 assert j1 POST "/api/cab/v1/rooms/$ROOM/ballot" 200 '.status' confirmed \
-  "{\"session_uuid\":\"$SESSION\",\"scores\":$SCORES}"
+  "{\"session_uuid\":\"$EVENT\",\"scores\":$SCORES}"
 
 # ----------------------------------------------------------------
 say "ballot correction: only the head edits a confirmed ballot"
 # ----------------------------------------------------------------
 assert j1 POST "/api/cab/v1/rooms/$ROOM/ballot" 403 '.error' forbidden \
-  "{\"session_uuid\":\"$SESSION\",\"scores\":$SCORES}"
+  "{\"session_uuid\":\"$EVENT\",\"scores\":$SCORES}"
 assert head POST "/api/cab/v1/rooms/$ROOM/ballot" 200 '.status' confirmed \
-  "{\"session_uuid\":\"$SESSION\",\"scores\":$SCORES}"
+  "{\"session_uuid\":\"$EVENT\",\"scores\":$SCORES}"
 
 # ----------------------------------------------------------------
 say "feedback: one per team on its adjudicator, hidden from them until finish"
 # ----------------------------------------------------------------
 assert s1 POST "/api/cab/v1/rooms/$ROOM/feedback" 422 'has("error")' true \
-  "{\"session_uuid\":\"$SESSION\",\"accuracy\":7,\"reasoning\":8,\"discussion\":\"\"}"
+  "{\"session_uuid\":\"$EVENT\",\"accuracy\":7,\"reasoning\":8,\"discussion\":\"\"}"
 assert s1 POST "/api/cab/v1/rooms/$ROOM/feedback" 201 '.status' sent \
-  "{\"session_uuid\":\"$SESSION\",\"accuracy\":7,\"reasoning\":8,\"discussion\":\"Clear call, thin weighing $RUN\"}"
+  "{\"session_uuid\":\"$EVENT\",\"accuracy\":7,\"reasoning\":8,\"discussion\":\"Clear call, thin weighing $RUN\"}"
 assert s2 POST "/api/cab/v1/rooms/$ROOM/feedback" 409 'has("error")' true \
-  "{\"session_uuid\":\"$SESSION\",\"accuracy\":3,\"reasoning\":3,\"discussion\":\"second try\"}"
-assert s1 GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.feedback[0].score' 7.5
-assert j1 GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.on_your_adjudication | length' 0
-assert head GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.feedback[0].team | type' string
-assert head GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.progress[0].sent' 1
+  "{\"session_uuid\":\"$EVENT\",\"accuracy\":3,\"reasoning\":3,\"discussion\":\"second try\"}"
+assert s1 GET "/api/cab/v1/events/$EVENT/feedback" 200 '.feedback[0].score' 7.5
+assert j1 GET "/api/cab/v1/events/$EVENT/feedback" 200 '.on_your_adjudication | length' 0
+assert head GET "/api/cab/v1/events/$EVENT/feedback" 200 '.feedback[0].team | type' string
+assert head GET "/api/cab/v1/events/$EVENT/feedback" 200 '.progress[0].sent' 1
 
 # ----------------------------------------------------------------
 say "head finishes; history shows the winner"
 # ----------------------------------------------------------------
-assert head POST "/api/cab/v1/sessions/$SESSION/finish" 200 '.status' completed
+assert head POST "/api/cab/v1/events/$EVENT/finish" 200 '.status' completed
 # the adjudicator now reads it: anonymous, base 5 counting as one vote
-assert j1 GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.on_your_adjudication | length' 1
-assert j1 GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.on_your_adjudication[0] | has("team")' false
-assert j1 GET "/api/cab/v1/sessions/$SESSION/feedback" 200 '.your_average' 6.25
+assert j1 GET "/api/cab/v1/events/$EVENT/feedback" 200 '.on_your_adjudication | length' 1
+assert j1 GET "/api/cab/v1/events/$EVENT/feedback" 200 '.on_your_adjudication[0] | has("team")' false
+assert j1 GET "/api/cab/v1/events/$EVENT/feedback" 200 '.your_average' 6.25
 assert s3 POST "/api/cab/v1/rooms/$ROOM/feedback" 409 'has("error")' true \
-  "{\"session_uuid\":\"$SESSION\",\"accuracy\":6,\"reasoning\":6,\"discussion\":\"too late\"}"
-assert j1 GET "/api/cab/v1/sessions/$SESSION" 200 '.stage' done
+  "{\"session_uuid\":\"$EVENT\",\"accuracy\":6,\"reasoning\":6,\"discussion\":\"too late\"}"
+assert j1 GET "/api/cab/v1/events/$EVENT" 200 '.stage' done
 assert head GET "/api/cab/v1/clubs/$CLUB" 200 \
-  ".history | map(select(.session_uuid == \"$SESSION\")) | .[0].winner" "$WINNER_NAME"
+  ".history | map(select(.session_uuid == \"$EVENT\")) | .[0].winner" "$WINNER_NAME"
 
 # ----------------------------------------------------------------
 say "session detail: API twin + the public HTML page"
 # ----------------------------------------------------------------
-assert j1 GET "/api/cab/v1/sessions/$SESSION" 200 '.winner' "$WINNER_NAME"
-assert j1 GET "/api/cab/v1/sessions/$SESSION" 200 '.name' "Walkthrough night $RUN"
-assert j1 GET "/api/cab/v1/sessions/$SESSION" 200 \
+assert j1 GET "/api/cab/v1/events/$EVENT" 200 '.winner' "$WINNER_NAME"
+assert j1 GET "/api/cab/v1/events/$EVENT" 200 '.name' "Walkthrough night $RUN"
+assert j1 GET "/api/cab/v1/events/$EVENT" 200 \
   '.rooms[0].teams | map(select(.rank == 1)) | length' 1
 
 # the public P6 page needs no identity at all ("&" arrives HTML-escaped)
 : > "$JARS/anon"
 WINNER_HTML=$(printf '%s' "$WINNER_NAME" | sed 's/&/\&amp;/g')
-req anon GET "/c/$CLUB/s/$SESSION"
-[ "$STATUS" = "200" ] || fail "GET /c/$CLUB/s/$SESSION anonymous: status $STATUS, want 200"
+req anon GET "/c/$CLUB/s/$EVENT"
+[ "$STATUS" = "200" ] || fail "GET /c/$CLUB/s/$EVENT anonymous: status $STATUS, want 200"
 grep -q "Walkthrough night $RUN" "$BODY" || fail "session detail page misses the session name"
 grep -q "$WINNER_HTML" "$BODY" || fail "session detail page misses the winner"
 grep -q "THW walk through REST $RUN" "$BODY" || fail "session detail page misses the motion"
 STEP=$((STEP + 1))
-printf 'ok %2d  %-5s %-55s %s  %s\n' "$STEP" GET "/c/$CLUB/s/$SESSION" 200 "name+winner+motion"
+printf 'ok %2d  %-5s %-55s %s  %s\n' "$STEP" GET "/c/$CLUB/s/$EVENT" 200 "name+winner+motion"
 
 # ----------------------------------------------------------------
 say "M8a pages: /signin, the auth walls, the sidenav shell, standings rule 0"
@@ -383,42 +383,42 @@ html_ok "front page directory + sidenav" GET "/" 200
 # ----------------------------------------------------------------
 say "iron run: 9 speakers, one 1-speaker team, iron ballot, winner"
 # ----------------------------------------------------------------
-assert head POST "/api/cab/v1/clubs/$CLUB/sessions" 201 '.uuid | length' 36 \
+assert head POST "/api/cab/v1/clubs/$CLUB/events" 201 '.uuid | length' 36 \
   "{\"name\":\"Iron night $RUN\"}"
 IRON_SESSION=$(jq -r '.uuid' "$BODY")
 
 for u in s1 s2 s3 s4 s5 s6 s7 s8 x1; do
-  assert "$u" POST "/api/cab/v1/sessions/$IRON_SESSION/signups" 201 '.participant_id | type' number '{}'
+  assert "$u" POST "/api/cab/v1/events/$IRON_SESSION/signups" 201 '.participant_id | type' number '{}'
 done
-assert j1 POST "/api/cab/v1/sessions/$IRON_SESSION/signups" 201 '.participant_id | type' number '{}'
-assert head POST "/api/cab/v1/sessions/$IRON_SESSION/close-signups" 200 '.stage' closed
+assert j1 POST "/api/cab/v1/events/$IRON_SESSION/signups" 201 '.participant_id | type' number '{}'
+assert head POST "/api/cab/v1/events/$IRON_SESSION/close-signups" 200 '.stage' closed
 
 # compose explicitly: 3 pairs + ONE 1-speaker team (iron), 2 sit out
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 '.signups | length' 10
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 '.signups | length' 10
 IRON_COMPOSE=$(jq -c '
   ([.signups[] | select(.name | test("-s[1-8]$")) | .id] | sort) as $s
   | (.signups[] | select(.name | endswith("-j1")) | .id) as $j
   | {rooms: [{adjudicator_participant_id: $j,
               teams: [[$s[0], $s[1]], [$s[2], $s[3]], [$s[4], $s[5]], [$s[6]]]}]}' "$BODY")
-assert head POST "/api/cab/v1/sessions/$IRON_SESSION/rooms" 201 '.rooms_created' 1 "$IRON_COMPOSE"
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 '.stage' running
+assert head POST "/api/cab/v1/events/$IRON_SESSION/rooms" 201 '.rooms_created' 1 "$IRON_COMPOSE"
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 '.stage' running
 
 # the iron team occupies BOTH engine speaker slots with one person
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 \
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 \
   '.rooms[0].teams[3].speakers | map(.id) | unique | length' 1
 IRON_ROOM=$(jq -r '.rooms[0].id' "$BODY")
 
 say "the seat decides the role; only the waitlist can be removed"
 # j1 registered without a role; sitting in the chair made them the adjudicator
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 \
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 \
   '.signups | map(select(.name | endswith("-j1"))) | .[0].role' adjudicator
 SEATED_PID=$(jq -r '[.signups[] | select(.name | endswith("-s1")) | .id][0]' "$BODY")
 WAITING_PID=$(jq -r '[.signups[] | select(.name | endswith("-x1")) | .id][0]' "$BODY")
-assert head DELETE "/api/cab/v1/sessions/$IRON_SESSION/signups/$SEATED_PID" 409 \
+assert head DELETE "/api/cab/v1/events/$IRON_SESSION/signups/$SEATED_PID" 409 \
   '.error | contains("seated in a room")' true
-assert head DELETE "/api/cab/v1/sessions/$IRON_SESSION/signups/$WAITING_PID" 200 '.status' removed
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 '.signups | length' 9
-req head GET "/api/cab/v1/sessions/$IRON_SESSION"
+assert head DELETE "/api/cab/v1/events/$IRON_SESSION/signups/$WAITING_PID" 200 '.status' removed
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 '.signups | length' 9
+req head GET "/api/cab/v1/events/$IRON_SESSION"
 IRON_WINNER=$(jq -r '.rooms[0].teams[3].name' "$BODY")
 echo "iron room: $IRON_ROOM, the iron team ($IRON_WINNER) takes rank 1"
 
@@ -436,7 +436,7 @@ assert j1 POST "/api/cab/v1/rooms/$IRON_ROOM/motion" 200 '.motion.text' \
   "THW iron solo $RUN" \
   "{\"session_uuid\":\"$IRON_SESSION\",\"motion_text\":\"THW iron solo $RUN\"}"
 # publishing starts 15 minutes of prep
-assert j1 GET "/api/cab/v1/sessions/$IRON_SESSION" 200 '.rooms[0].motion.prep_until | type' string
+assert j1 GET "/api/cab/v1/events/$IRON_SESSION" 200 '.rooms[0].motion.prep_until | type' string
 # the room page is the head's; anyone else is sent to My page
 req head GET "/c/$CLUB/s/$IRON_SESSION/rooms/$IRON_ROOM"
 grep -q 'data-prep-deadline=' "$BODY" || fail "room page misses the prep clock"
@@ -448,9 +448,9 @@ html_ok "a speaker's room link goes to My page" GET "/c/.../s/.../rooms/$IRON_RO
 assert j1 POST "/api/cab/v1/rooms/$IRON_ROOM/ballot" 200 '.status' confirmed \
   "{\"session_uuid\":\"$IRON_SESSION\",\"scores\":$IRON_SCORES}"
 
-assert head POST "/api/cab/v1/sessions/$IRON_SESSION/finish" 200 '.status' completed
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 '.stage' done
-assert head GET "/api/cab/v1/sessions/$IRON_SESSION" 200 '.winner' "$IRON_WINNER"
+assert head POST "/api/cab/v1/events/$IRON_SESSION/finish" 200 '.status' completed
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 '.stage' done
+assert head GET "/api/cab/v1/events/$IRON_SESSION" 200 '.winner' "$IRON_WINNER"
 # history lists events in creation order - the iron night is last
 assert head GET "/api/cab/v1/clubs/$CLUB" 200 \
   ".history | map(select(.session_uuid == \"$IRON_SESSION\")) | .[0].winner" "$IRON_WINNER"
@@ -471,13 +471,13 @@ html_ok "judge's My page history" GET "/me" 200
 # ----------------------------------------------------------------
 say "M6 guest access: shared registration URL + personal links"
 # ----------------------------------------------------------------
-assert head POST "/api/cab/v1/clubs/$CLUB/sessions" 201 '.uuid | length' 36 \
+assert head POST "/api/cab/v1/clubs/$CLUB/events" 201 '.uuid | length' 36 \
   "{\"name\":\"Guest night $RUN\"}"
 GSESSION=$(jq -r '.uuid' "$BODY")
 
 # 6 member speakers leave two speaker seats for the guests
 for u in s1 s2 s3 s4 s5 s6; do
-  assert "$u" POST "/api/cab/v1/sessions/$GSESSION/signups" 201 '.participant_id | type' number '{}'
+  assert "$u" POST "/api/cab/v1/events/$GSESSION/signups" 201 '.participant_id | type' number '{}'
 done
 
 # the head's session page: registration (shared URL, people), then
@@ -551,12 +551,12 @@ req late GET "$G1_LINK/hub"
 html_ok "hub without the identity -> the link" GET "/l/<g1>/hub" 302
 
 say "head lists the links; a guest link opens NOTHING beyond its scope"
-assert head GET "/api/cab/v1/sessions/$GSESSION/links" 200 '.links | length' 2
+assert head GET "/api/cab/v1/events/$GSESSION/links" 200 '.links | length' 2
 
 # visiting the personal link signs the browser session in as the guest
 reqc g1 GET "$G1_LINK"
 [ "$STATUS" = "302" ] || fail "GET $G1_LINK (g1): status $STATUS, want 302 to the hub"
-assert g1 GET "/api/cab/v1/sessions/$GSESSION/links" 403 '.error' forbidden
+assert g1 GET "/api/cab/v1/events/$GSESSION/links" 403 '.error' forbidden
 req g1 GET "/c/$CLUB/owner"
 [ "$STATUS" = "403" ] || fail "GET /c/$CLUB/owner as guest: status $STATUS, want 403"
 html_ok "guest on owner tree -> 403" GET "/c/.../owner" 403
@@ -570,28 +570,28 @@ req g2 GET "/c/$CLUB/s/$GSESSION/rooms/$IRON_ROOM/ballot"
 html_ok "ballot page as a guest -> hub" GET "/c/.../s/<guest>/rooms/<iron>/ballot" 302
 
 say "a guest added by hand leaves: one remove, link 404, no name kept"
-assert head POST "/api/cab/v1/sessions/$GSESSION/links" 201 '.url | contains("/l/")' true \
+assert head POST "/api/cab/v1/events/$GSESSION/links" 201 '.url | contains("/l/")' true \
   '{"name":"Leaving Lev"}'
 LEV_LINK=$(jq -r '.url' "$BODY" | sed 's#^https*://[^/]*##')
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 \
+assert head GET "/api/cab/v1/events/$GSESSION" 200 \
   '.signups | map(select(.name == "Leaving Lev")) | length' 1
 LEV_PID=$(jq -r '.signups[] | select(.name == "Leaving Lev") | .id' "$BODY")
-assert s1 DELETE "/api/cab/v1/sessions/$GSESSION/signups/$LEV_PID" 403 '.error' forbidden
-assert head DELETE "/api/cab/v1/sessions/$GSESSION/signups/$LEV_PID" 200 '.status' removed
+assert s1 DELETE "/api/cab/v1/events/$GSESSION/signups/$LEV_PID" 403 '.error' forbidden
+assert head DELETE "/api/cab/v1/events/$GSESSION/signups/$LEV_PID" 200 '.status' removed
 req anon2 GET "$LEV_LINK"
 [ "$STATUS" = "404" ] || fail "removed guest's $LEV_LINK: status $STATUS, want 404"
 html_ok "removed guest's link -> 404" GET "/l/<lev>" 404
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 \
+assert head GET "/api/cab/v1/events/$GSESSION" 200 \
   '.signups | map(select(.name == "Leaving Lev")) | length' 0
-assert head POST "/api/cab/v1/sessions/$GSESSION/links" 201 '.url | contains("/l/")' true \
+assert head POST "/api/cab/v1/events/$GSESSION/links" 201 '.url | contains("/l/")' true \
   '{"name":"Handed Hanna"}'
-assert head GET "/api/cab/v1/sessions/$GSESSION/links" 200 '.links | length' 3
+assert head GET "/api/cab/v1/events/$GSESSION/links" 200 '.links | length' 3
 
 say "close sign-ups: the form is gone and a late post is turned away"
 : > "$JARS/late"
 reqc late GET "$REGISTER"
 LATE_TOK=$(csrf)
-assert head POST "/api/cab/v1/sessions/$GSESSION/close-signups" 200 '.stage' closed
+assert head POST "/api/cab/v1/events/$GSESSION/close-signups" 200 '.stage' closed
 req anon2 GET "$REGISTER"
 [ "$STATUS" = "200" ] || fail "GET $REGISTER after close: status $STATUS, want 200"
 grep -q 'id="guest-register-form"' "$BODY" && fail "the club page still offers the closed session"
@@ -601,17 +601,17 @@ STATUS=$(curl -s -o "$BODY" -w '%{http_code}' -b "$JARS/late" -c "$JARS/late" \
   --data-urlencode "name=Late Larry" "$BASE/c/$CLUB/register")
 [ "$STATUS" = "302" ] || fail "POST register after close: status $STATUS, want 302"
 html_ok "registration after close -> turned away" POST "/c/<club>/register" 302
-assert head GET "/api/cab/v1/sessions/$GSESSION/links" 200 '.links | length' 3
+assert head GET "/api/cab/v1/events/$GSESSION/links" 200 '.links | length' 3
 
 say "compose including guests; the guest judge chairs the room"
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 '.signups | length' 9
+assert head GET "/api/cab/v1/events/$GSESSION" 200 '.signups | length' 9
 GCOMPOSE=$(jq -c '
   ([.signups[] | select(.name != "Guest Judy") | .id] | sort) as $s
   | (.signups[] | select(.name == "Guest Judy") | .id) as $j
   | {rooms: [{adjudicator_participant_id: $j,
               teams: [$s[0:2], $s[2:4], $s[4:6], $s[6:8]]}]}' "$BODY")
-assert head POST "/api/cab/v1/sessions/$GSESSION/rooms" 201 '.rooms_created' 1 "$GCOMPOSE"
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 '.stage' running
+assert head POST "/api/cab/v1/events/$GSESSION/rooms" 201 '.rooms_created' 1 "$GCOMPOSE"
+assert head GET "/api/cab/v1/events/$GSESSION" 200 '.stage' running
 GROOM=$(jq -r '.rooms[0].id' "$BODY")
 # speakers in table order og1 og2 oo1 oo2 cg1 cg2 co1 co2
 GPIDS=$(jq -r '.rooms[0].teams[].speakers[].id' "$BODY")
@@ -652,12 +652,12 @@ STATUS=$(curl -s -o "$BODY" -w '%{http_code}' -b "$JARS/g2" -c "$JARS/g2" \
   "$BASE/c/$CLUB/s/$GSESSION/rooms/$GROOM/ballot")
 [ "$STATUS" = "302" ] || fail "guest ballot POST: status $STATUS, want 302"
 html_ok "guest ballot submitted (the form's twin)" POST "/c/.../s/.../rooms/$GROOM/ballot" 302
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 '.rooms[0].status' confirmed
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 '.winner' "$GWINNER"
+assert head GET "/api/cab/v1/events/$GSESSION" 200 '.rooms[0].status' confirmed
+assert head GET "/api/cab/v1/events/$GSESSION" 200 '.winner' "$GWINNER"
 
 say "finish; the public history shows the guests by display name"
-assert head POST "/api/cab/v1/sessions/$GSESSION/finish" 200 '.status' completed
-assert head GET "/api/cab/v1/sessions/$GSESSION" 200 '.stage' done
+assert head POST "/api/cab/v1/events/$GSESSION/finish" 200 '.status' completed
+assert head GET "/api/cab/v1/events/$GSESSION" 200 '.stage' done
 req anon2 GET "/c/$CLUB/s/$GSESSION"
 [ "$STATUS" = "200" ] || fail "GET /c/$CLUB/s/$GSESSION: status $STATUS, want 200"
 grep -q "Guest Greta" "$BODY" || fail "guest night page misses Guest Greta"
@@ -694,17 +694,17 @@ say "the head adds a registered non-member at once; they accept later"
 code=$(curl -s -o /dev/null -w '%{http_code}' -c "$JARS/inv" \
   "$BASE/dev/switch-user?username=wt-$RUN-inv")
 [ "$code" = "302" ] || fail "switch-user inv: status $code, want 302"
-assert head POST "/api/cab/v1/clubs/$CLUB/sessions" 201 '.uuid | length' 36 \
+assert head POST "/api/cab/v1/clubs/$CLUB/events" 201 '.uuid | length' 36 \
   "{\"name\":\"Invite night $RUN\"}"
 ISESSION=$(jq -r '.uuid' "$BODY")
-assert head GET "/api/cab/v1/sessions/$ISESSION/people?q=wt-$RUN-inv" 200 '.users[0].username' "wt-$RUN-inv"
-assert s1 POST "/api/cab/v1/sessions/$ISESSION/invitations" 403 '.error' forbidden "{\"user\":\"wt-$RUN-inv\"}"
-assert head POST "/api/cab/v1/sessions/$ISESSION/invitations" 201 '.username' "wt-$RUN-inv" \
+assert head GET "/api/cab/v1/events/$ISESSION/people?q=wt-$RUN-inv" 200 '.users[0].username' "wt-$RUN-inv"
+assert s1 POST "/api/cab/v1/events/$ISESSION/invitations" 403 '.error' forbidden "{\"user\":\"wt-$RUN-inv\"}"
+assert head POST "/api/cab/v1/events/$ISESSION/invitations" 201 '.username' "wt-$RUN-inv" \
   "{\"user\":\"wt-$RUN-inv\"}"
 # seated by name before accepting: the place is not theirs yet
-assert head GET "/api/cab/v1/sessions/$ISESSION" 200 \
+assert head GET "/api/cab/v1/events/$ISESSION" 200 \
   ".signups | map(select(.name == \"wt-$RUN-inv\")) | length" 1
-assert inv GET "/api/cab/v1/sessions/$ISESSION" 200 '.signups | map(select(.id)) | length' 0
+assert inv GET "/api/cab/v1/events/$ISESSION" 200 '.signups | map(select(.id)) | length' 0
 reqc inv GET "/me"
 ACCEPT=$(grep -o '/invitations/[0-9]*/accept' "$BODY" | head -1)
 [ -n "$ACCEPT" ] || fail "My page misses the invitation"
@@ -714,18 +714,18 @@ STATUS=$(curl -s -o "$BODY" -w '%{http_code}' -b "$JARS/inv" -c "$JARS/inv" \
   --data-urlencode "_csrf_token=$INV_TOK" "$BASE$ACCEPT")
 [ "$STATUS" = "302" ] || fail "POST $ACCEPT: status $STATUS, want 302"
 html_ok "invitation accepted (engine claim token)" POST "$ACCEPT" 302
-assert inv GET "/api/cab/v1/sessions/$ISESSION" 200 '.signups | map(select(.id)) | length' 1
+assert inv GET "/api/cab/v1/events/$ISESSION" 200 '.signups | map(select(.id)) | length' 1
 req inv GET "/c/$CLUB/s/$ISESSION"
 grep -q "registered for this session" "$BODY" || fail "the accepted place is not theirs on the session page"
 html_ok "accepted place is theirs" GET "/c/.../s/<invite-night>" 200
 # only a session nobody signed up for can be deleted: the head removes
 # the accepted place first
-assert head DELETE "/api/cab/v1/sessions/$ISESSION" 409 \
+assert head DELETE "/api/cab/v1/events/$ISESSION" 409 \
   '.error | contains("People signed up")' true
-assert head GET "/api/cab/v1/sessions/$ISESSION" 200 '.signups | length' 1
+assert head GET "/api/cab/v1/events/$ISESSION" 200 '.signups | length' 1
 INV_PID=$(jq -r '.signups[0].id' "$BODY")
-assert head DELETE "/api/cab/v1/sessions/$ISESSION/signups/$INV_PID" 200 '.status' removed
-assert head DELETE "/api/cab/v1/sessions/$ISESSION" 200 '.status' cancelled
+assert head DELETE "/api/cab/v1/events/$ISESSION/signups/$INV_PID" 200 '.status' removed
+assert head DELETE "/api/cab/v1/events/$ISESSION" 200 '.status' cancelled
 
 # ----------------------------------------------------------------
 say "club management: profile PATCH (incl. the M8a profile columns) + member removal"
@@ -758,11 +758,11 @@ assert head DELETE "/api/cab/v1/clubs/$CLUB/members/$HEAD_UID" 422 \
 # ----------------------------------------------------------------
 say "session delete on a throwaway second session (nobody signed up)"
 # ----------------------------------------------------------------
-assert head POST "/api/cab/v1/clubs/$CLUB/sessions" 201 '.uuid | length' 36 \
+assert head POST "/api/cab/v1/clubs/$CLUB/events" 201 '.uuid | length' 36 \
   "{\"name\":\"Throwaway $RUN\"}"
 SESSION2=$(jq -r '.uuid' "$BODY")
-assert s1 DELETE "/api/cab/v1/sessions/$SESSION2" 403 '.error' forbidden
-assert head DELETE "/api/cab/v1/sessions/$SESSION2" 200 '.status' cancelled
-assert head GET "/api/cab/v1/sessions/$SESSION2" 404 '.error' "not found"
+assert s1 DELETE "/api/cab/v1/events/$SESSION2" 403 '.error' forbidden
+assert head DELETE "/api/cab/v1/events/$SESSION2" 200 '.status' cancelled
+assert head GET "/api/cab/v1/events/$SESSION2" 404 '.error' "not found"
 
 printf '\nWALKTHROUGH GREEN: %s steps, club %s\n' "$STEP" "$CLUB"

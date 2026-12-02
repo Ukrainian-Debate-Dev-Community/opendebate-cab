@@ -505,7 +505,7 @@ defmodule CabWeb.GuestLinksTest do
       assert conn |> get(~p"/c/#{club.uuid}/owner") |> response(403)
       assert_error_sent 403, fn -> get(conn, ~p"/spars/#{event.uuid}/run") end
 
-      denied = get(conn, ~p"/api/cab/v1/sessions/#{event.uuid}/links")
+      denied = get(conn, ~p"/api/cab/v1/events/#{event.uuid}/links")
       assert json_response(denied, 403)["error"] == "forbidden"
     end
 
@@ -892,7 +892,7 @@ defmodule CabWeb.GuestLinksTest do
       stub_stage([guest_signup(41, nil)])
 
       assert conn
-             |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
+             |> get(~p"/api/cab/v1/events/#{event.uuid}/links")
              |> json_response(401)
 
       member = user_fixture()
@@ -900,13 +900,13 @@ defmodule CabWeb.GuestLinksTest do
 
       assert conn
              |> log_in(member)
-             |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
+             |> get(~p"/api/cab/v1/events/#{event.uuid}/links")
              |> json_response(403)
 
       body =
         conn
         |> log_in(head)
-        |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
+        |> get(~p"/api/cab/v1/events/#{event.uuid}/links")
         |> json_response(200)
 
       assert [entry] = body["links"]
@@ -935,13 +935,13 @@ defmodule CabWeb.GuestLinksTest do
 
       assert conn
              |> log_in(member)
-             |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: "X"})
+             |> post(~p"/api/cab/v1/events/#{event.uuid}/links", %{name: "X"})
              |> json_response(403)
 
       body =
         conn
         |> log_in(head)
-        |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: "Api Anna"})
+        |> post(~p"/api/cab/v1/events/#{event.uuid}/links", %{name: "Api Anna"})
         |> json_response(201)
 
       assert body["name"] == "Api Anna"
@@ -956,13 +956,13 @@ defmodule CabWeb.GuestLinksTest do
 
       assert conn
              |> log_in(head)
-             |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: ""})
+             |> post(~p"/api/cab/v1/events/#{event.uuid}/links", %{name: ""})
              |> json_response(422)
 
       conflict =
         conn
         |> log_in(head)
-        |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: "Late"})
+        |> post(~p"/api/cab/v1/events/#{event.uuid}/links", %{name: "Late"})
         |> json_response(409)
 
       assert conflict["error"] =~ "Registration is not open"
@@ -990,7 +990,7 @@ defmodule CabWeb.GuestLinksTest do
       body =
         conn
         |> log_in(head)
-        |> delete(~p"/api/cab/v1/sessions/#{event.uuid}/signups/41")
+        |> delete(~p"/api/cab/v1/events/#{event.uuid}/signups/41")
         |> json_response(200)
 
       assert body["status"] == "removed"

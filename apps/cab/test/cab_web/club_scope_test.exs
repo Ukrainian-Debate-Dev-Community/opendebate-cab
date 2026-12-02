@@ -108,7 +108,7 @@ defmodule CabWeb.ClubScopeTest do
       member = user_fixture()
       membership_fixture(member, club)
 
-      conn = conn |> log_in(member) |> post(~p"/api/cab/v1/clubs/#{club.uuid}/sessions", %{})
+      conn = conn |> log_in(member) |> post(~p"/api/cab/v1/clubs/#{club.uuid}/events", %{})
       assert json_response(conn, 403)["error"] == "forbidden"
     end
 
@@ -136,7 +136,8 @@ defmodule CabWeb.ClubScopeTest do
         conn
         |> log_in(stranger)
         |> post(~p"/api/cab/v1/rooms/71/motion", %{
-          event_uuid: event.uuid,
+          # the body field's old name still resolves the event
+          session_uuid: event.uuid,
           motion_text: "THW"
         })
 

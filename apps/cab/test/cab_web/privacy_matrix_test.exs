@@ -52,10 +52,10 @@ defmodule CabWeb.PrivacyMatrixTest do
     {"API: club profile", "/api/cab/v1/clubs/:club", List.duplicate(200, 7), nil},
     {"API: club roster", "/api/cab/v1/clubs/:club/members", List.duplicate(200, 7),
      [401, 403, 403, 403, 200, 200, 200]},
-    {"API: event state", "/api/cab/v1/sessions/:live", List.duplicate(200, 7), nil},
-    {"API: guest links", "/api/cab/v1/sessions/:live/links", [401, 403, 403, 403, 403, 200, 200],
+    {"API: event state", "/api/cab/v1/events/:live", List.duplicate(200, 7), nil},
+    {"API: guest links", "/api/cab/v1/events/:live/links", [401, 403, 403, 403, 403, 200, 200],
      nil},
-    {"API: form responses", "/api/cab/v1/sessions/:live/responses",
+    {"API: form responses", "/api/cab/v1/events/:live/responses",
      [401, 403, 403, 403, 403, 200, 200], nil}
   ]
 

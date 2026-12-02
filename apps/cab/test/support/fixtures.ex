@@ -77,7 +77,8 @@ defmodule Cab.Fixtures do
       signups_closed_at: Keyword.get(opts, :signups_closed_at),
       max_participants: Keyword.get(opts, :max_participants),
       signups_count: Keyword.get(opts, :signups_count, 0),
-      format: Keyword.get(opts, :format, "bp")
+      format: Keyword.get(opts, :format, "bp"),
+      kind: Keyword.get(opts, :kind, "spar")
     }
     |> Event.changeset()
     |> Repo.insert!()

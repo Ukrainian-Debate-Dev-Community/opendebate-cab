@@ -36,6 +36,9 @@ defmodule Cab.Events do
   defdelegate short_url(event), to: Query
   defdelegate short_url(event, room_no), to: Query
   defdelegate get_by_uuid(uuid), to: Query
+  defdelegate list(viewer), to: Query
+  defdelegate list(viewer, filters), to: Query
+  defdelegate status(event), to: Query
   defdelegate list_for_club(club), to: Query
   defdelegate open_for_club(club), to: Query
   defdelegate focus_for_club(club), to: Query

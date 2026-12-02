@@ -14,7 +14,7 @@ defmodule CabWeb.Api.PeopleController do
 
   plug ClubScope, source: :event, require: :owner
 
-  # GET /api/cab/v1/sessions/:uuid/people?q= - names and usernames only;
+  # GET /api/cab/v1/events/:uuid/people?q= - names and usernames only;
   # emails never leave the server
   def search(conn, params) do
     with {:ok, state} <- Events.state(conn.assigns.event) do
@@ -29,7 +29,7 @@ defmodule CabWeb.Api.PeopleController do
     end
   end
 
-  # POST /api/cab/v1/sessions/:uuid/invitations {"user": exact username or email}
+  # POST /api/cab/v1/events/:uuid/invitations {"user": exact username or email}
   def invite(conn, params) do
     event = conn.assigns.event
 

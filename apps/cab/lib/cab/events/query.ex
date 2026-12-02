@@ -7,9 +7,19 @@ defmodule Cab.Events.Query do
 
   import Ecto.Query
 
-  alias Cab.Clubs.Club
+  use Gettext, backend: CabWeb.Gettext
+
+  alias Cab.Accounts.User
+  alias Cab.Clubs.{Club, Membership}
   alias Cab.Repo
   alias Cab.Events.{Event, Live, People}
+  alias Cab.Invitations.Invitation
+  alias Cab.Links.Link
+  alias Cab.Registrations.Registration
+
+  @statuses ~w(open full closed running finished)
+  @limit 50
+  @limit_max 200
 
   @doc "The event's short link, e.g. https://cab.example.org/k7m2q9 (room n appended)."
   def short_url(%Event{} = event, room_no \\ nil),
@@ -135,13 +145,7 @@ defmodule Cab.Events.Query do
         event_uuid: event.uuid,
         name: event.name,
         date: event.scheduled_at || event.inserted_at,
-        status:
-          case Live.stage_of(event) do
-            :signup -> if People.full?(event), do: :full, else: :open
-            :closed -> :closed
-            :running -> :running
-            :done -> :finished
-          end,
+        status: status(event),
         winner: event.winner_name
       }
     end
@@ -166,5 +170,187 @@ defmodule Cab.Events.Query do
         winner: event.winner_name
       }
     end)
+  end
+
+  @doc """
+  Events across clubs as `viewer` may see them (anonymous: nil) - a
+  public club's events, and a private club's for its members (an admin
+  sees all) - latest date first, each with its club and `status`.
+  Filters, all optional: `kind` (spar | tournament), `club` (a club
+  uuid), `status` (open | full | closed | running | finished, as
+  `stage_of/1` and `full?/1` read the row), `mine` (true: events the
+  viewer attends - registered, invited, on a personal link - or runs,
+  as an approved head of the club), `limit` (1-#{@limit_max}, default
+  #{@limit}). Reads cab's rows only, never the engine. `{:error,
+  message}` for a filter it does not know.
+  """
+  def list(viewer, filters \\ %{}) do
+    with {:ok, query} <- filter(visible(viewer), Map.new(filters), viewer) do
+      events =
+        query
+        |> order_by([e], desc: coalesce(e.scheduled_at, e.inserted_at), desc: e.id)
+        |> limit(^limit(filters))
+        |> preload(:club)
+        |> Repo.all()
+
+      {:ok, Enum.map(events, &Map.put(&1, :status, status(&1)))}
+    end
+  end
+
+  @doc "An event's status as lists show it: open | full | closed | running | finished."
+  def status(%Event{} = event) do
+    case Live.stage_of(event) do
+      :signup -> if People.full?(event), do: :full, else: :open
+      :closed -> :closed
+      :running -> :running
+      :done -> :finished
+    end
+  end
+
+  defp visible(%User{is_admin: true}),
+    do:
+      from(e in Event,
+        as: :event,
+        join: c in assoc(e, :club),
+        as: :club,
+        where: is_nil(c.archived_at)
+      )
+
+  defp visible(viewer) do
+    member_of = member_club_ids(viewer)
+
+    from e in Event,
+      as: :event,
+      join: c in assoc(e, :club),
+      as: :club,
+      where: is_nil(c.archived_at) and (not c.is_private or c.id in ^member_of)
+  end
+
+  defp member_club_ids(%User{id: id}),
+    do:
+      Repo.all(
+        from m in Membership,
+          where: m.user_id == ^id and m.status == "approved",
+          select: m.club_id
+      )
+
+  defp member_club_ids(_viewer), do: []
+
+  defp filter(query, filters, viewer) do
+    Enum.reduce_while(filters, {:ok, query}, fn {key, value}, {:ok, query} ->
+      case narrow(query, to_string(key), value, viewer) do
+        {:ok, query} -> {:cont, {:ok, query}}
+        {:error, _} = error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp narrow(query, _key, value, _viewer) when value in [nil, ""], do: {:ok, query}
+
+  defp narrow(query, "kind", kind, _viewer) do
+    if kind in Event.kinds(),
+      do: {:ok, where(query, [event: e], e.kind == ^kind)},
+      else: {:error, dgettext("errors", "Unknown kind: spar or tournament.")}
+  end
+
+  defp narrow(query, "club", uuid, _viewer) do
+    case Ecto.UUID.cast(uuid) do
+      {:ok, uuid} -> {:ok, where(query, [club: c], c.uuid == ^uuid)}
+      :error -> {:error, dgettext("errors", "Unknown club.")}
+    end
+  end
+
+  defp narrow(query, "status", status, _viewer) when status in @statuses,
+    do: {:ok, where_status(query, status)}
+
+  defp narrow(_query, "status", _status, _viewer),
+    do: {:error, dgettext("errors", "Unknown status: open, full, closed, running or finished.")}
+
+  defp narrow(query, "mine", mine, viewer) when mine in [true, "true"] do
+    case viewer do
+      %User{id: id} ->
+        {:ok,
+         where(
+           query,
+           [event: e, club: c],
+           e.id in subquery(attending(id)) or c.id in subquery(heading(id))
+         )}
+
+      _anonymous ->
+        {:ok, where(query, false)}
+    end
+  end
+
+  defp narrow(query, "mine", mine, _viewer) when mine in [false, "false"], do: {:ok, query}
+
+  defp narrow(_query, "mine", _mine, _viewer),
+    do: {:error, dgettext("errors", "mine is true or false.")}
+
+  defp narrow(query, "limit", _limit, _viewer), do: {:ok, query}
+
+  defp narrow(_query, key, _value, _viewer),
+    do: {:error, dgettext("errors", "Unknown filter: %{key}.", key: key)}
+
+  # the same reading as status/1, in SQL, so limit counts the right rows
+  defp where_status(query, "finished"), do: where(query, [event: e], not is_nil(e.finished_at))
+
+  defp where_status(query, "running"),
+    do: where(query, [event: e], not is_nil(e.started_at) and is_nil(e.finished_at))
+
+  defp where_status(query, "closed"),
+    do:
+      where(
+        query,
+        [event: e],
+        not is_nil(e.signups_closed_at) and is_nil(e.started_at) and is_nil(e.finished_at)
+      )
+
+  defp where_status(query, open_or_full) do
+    signup =
+      where(
+        query,
+        [event: e],
+        is_nil(e.signups_closed_at) and is_nil(e.started_at) and is_nil(e.finished_at)
+      )
+
+    if open_or_full == "full",
+      do:
+        where(
+          signup,
+          [event: e],
+          not is_nil(e.max_participants) and e.signups_count >= e.max_participants
+        ),
+      else:
+        where(
+          signup,
+          [event: e],
+          is_nil(e.max_participants) or e.signups_count < e.max_participants
+        )
+  end
+
+  defp attending(user_id) do
+    registered = from r in Registration, where: r.user_id == ^user_id, select: r.event_id
+    invited = from i in Invitation, where: i.user_id == ^user_id, select: i.event_id
+
+    linked =
+      from l in Link,
+        where: l.user_id == ^user_id and is_nil(l.revoked_at) and not is_nil(l.event_id),
+        select: l.event_id
+
+    registered |> union(^invited) |> union(^linked)
+  end
+
+  defp heading(user_id),
+    do:
+      from(m in Membership,
+        where: m.user_id == ^user_id and m.role == "head" and m.status == "approved",
+        select: m.club_id
+      )
+
+  defp limit(filters) do
+    case Integer.parse(to_string(filters[:limit] || filters["limit"] || "")) do
+      {n, ""} when n >= 1 -> min(n, @limit_max)
+      _ -> @limit
+    end
   end
 end

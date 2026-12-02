@@ -3,7 +3,7 @@
   "info": {
     "title": "cab API",
     "version": "1",
-    "description": "The JSON API of cab, debate clubs and their sessions. Every page action has an API twin with the same access rules. Signed-in calls use the cab session cookie: sign in on cab in the same browser. Public calls need nothing. Errors are JSON with an `error` text (and `details` per field on validation failures). Rate limits: 60 requests a minute per signed-in account (bursts of up to 20) and 20 a minute per anonymous IP; over the limit the answer is 429 with Retry-After, and every answer carries RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset.",
+    "description": "The JSON API of cab, debate clubs and their events (spars now, tournaments to come). Every page action has an API twin with the same access rules. Signed-in calls use the cab session cookie: sign in on cab in the same browser. Public calls need nothing. Errors are JSON with an `error` text (and `details` per field on validation failures). Rate limits: 60 requests a minute per signed-in account (bursts of up to 20) and 20 a minute per anonymous IP; over the limit the answer is 429 with Retry-After, and every answer carries RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset. The `/sessions` paths and `session_uuid` fields are the old names of `/events` and `event_uuid`: still answered (marked deprecated, with a `Deprecation` header) until the release after next.",
     "license": {
       "name": "MIT"
     }
@@ -18,7 +18,7 @@
       "name": "Clubs"
     },
     {
-      "name": "Sessions"
+      "name": "Events"
     },
     {
       "name": "Registration"
@@ -31,6 +31,9 @@
     },
     {
       "name": "People"
+    },
+    {
+      "name": "Deprecated"
     }
   ],
   "paths": {
@@ -73,7 +76,7 @@
           "Clubs"
         ],
         "summary": "A club",
-        "description": "The public profile and the club's finished sessions with their winners.",
+        "description": "The public profile and the club's finished events with their winners.",
         "parameters": [
           {
             "name": "uuid",
@@ -332,7 +335,7 @@
           "Clubs"
         ],
         "summary": "The guest registration form",
-        "description": "The fields guests answer after their name when they register for any session of the club on the shared registration URL (the /r page; it has no API twin), in form order. Every club's form starts with the locked built-in e-mail field (id \"email\", label \"Your e-mail\", required by default), the address the guest's personal link is sent to; the guest's name is asked before the form and is not part of it. Signed-in members are never asked. Club head and cab admins only.",
+        "description": "The fields guests answer after their name when they register for any event of the club on the shared registration URL (the /r page; it has no API twin), in form order. Every club's form starts with the locked built-in e-mail field (id \"email\", label \"Your e-mail\", required by default), the address the guest's personal link is sent to; the guest's name is asked before the form and is not part of it. Signed-in members are never asked. Club head and cab admins only.",
         "parameters": [
           {
             "name": "uuid",
@@ -702,13 +705,13 @@
         "x-access": "club head"
       }
     },
-    "/clubs/{uuid}/sessions": {
+    "/clubs/{uuid}/events": {
       "post": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
-        "summary": "Open a session",
-        "description": "The head opens a club session; registration starts open.",
+        "summary": "Open an event",
+        "description": "The head opens a club event; registration starts open.",
         "parameters": [
           {
             "name": "uuid",
@@ -747,7 +750,7 @@
         },
         "responses": {
           "201": {
-            "description": "The session",
+            "description": "The event",
             "content": {
               "application/json": {
                 "schema": {
@@ -793,19 +796,19 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}": {
+    "/events/{uuid}": {
       "get": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
-        "summary": "A session",
-        "description": "The session as anyone may read it. The head also gets every room's and person's id; a room's chair gets them for the room they chair; everyone gets the id of their own registration.",
+        "summary": "An event",
+        "description": "The event as anyone may read it. The head also gets every room's and person's id; a room's chair gets them for the room they chair; everyone gets the id of their own registration.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -814,11 +817,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The session",
+            "description": "The event",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Session"
+                  "$ref": "#/components/schemas/Event"
                 }
               }
             }
@@ -834,16 +837,16 @@
       },
       "delete": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
-        "summary": "Delete a session nobody signed up for",
-        "description": "The head deletes a session that has no sign-ups, no rooms and no ballots: the session is removed (its event is archived in the engine). A session with sign-ups, rooms or ballots is refused (409) - remove the people first; a finished session cannot be deleted either (409).",
+        "summary": "Delete an event nobody signed up for",
+        "description": "The head deletes an event that has no sign-ups, no rooms and no ballots: the event is removed (its event is archived in the engine). An event with sign-ups, rooms or ballots is refused (409) - remove the people first; a finished event cannot be deleted either (409).",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -883,7 +886,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The session has sign-ups, rooms or ballots, or is finished",
+            "description": "The event has sign-ups, rooms or ballots, or is finished",
             "content": {
               "application/json": {
                 "schema": {
@@ -907,19 +910,19 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/start": {
+    "/events/{uuid}/start": {
       "post": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
-        "summary": "Start the session",
+        "summary": "Start the event",
         "description": "Closes registration and creates the rooms from the head's composition. The spec is required; nobody is placed automatically.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1000,10 +1003,10 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/close-signups": {
+    "/events/{uuid}/close-signups": {
       "post": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
         "summary": "Close registration",
         "description": "409 unless registration is open.",
@@ -1012,7 +1015,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1066,10 +1069,10 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/reopen-signups": {
+    "/events/{uuid}/reopen-signups": {
       "post": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
         "summary": "Reopen registration",
         "description": "409 unless registration is closed.",
@@ -1078,7 +1081,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1132,10 +1135,10 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/reopen-registration": {
+    "/events/{uuid}/reopen-registration": {
       "post": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
         "summary": "Reopen registration after rooms were made",
         "description": "Pending rooms are removed and registration opens again.",
@@ -1144,7 +1147,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1201,10 +1204,10 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/room-count": {
+    "/events/{uuid}/room-count": {
       "put": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
         "summary": "Set the number of rooms",
         "description": "The allocator's room count, set by hand (1 to 20) or automatic again (the count then follows the sign-ups: a room seats nine). People placed in rooms past the new count go back to the tray. Only before the rooms are made (409 afterwards).",
@@ -1213,7 +1216,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1306,19 +1309,19 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/finish": {
+    "/events/{uuid}/finish": {
       "post": {
         "tags": [
-          "Sessions"
+          "Events"
         ],
-        "summary": "Finish the session",
-        "description": "Ends the session; feedback on adjudicators becomes visible to them.",
+        "summary": "Finish the event",
+        "description": "Ends the event; feedback on adjudicators becomes visible to them.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1375,7 +1378,7 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/signups": {
+    "/events/{uuid}/signups": {
       "post": {
         "tags": [
           "Registration"
@@ -1387,7 +1390,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1462,19 +1465,19 @@
         "x-access": "club member"
       }
     },
-    "/sessions/{uuid}/signups/remove": {
+    "/events/{uuid}/signups/remove": {
       "post": {
         "tags": [
           "Registration"
         ],
         "summary": "Remove several registrations",
-        "description": "The head removes up to 200 people at once. Each goes through the single removal's rules: everyone who can go is removed, the rest are refused with the reason (seated in a room, not in this session, the session is finished).",
+        "description": "The head removes up to 200 people at once. Each goes through the single removal's rules: everyone who can go is removed, the rest are refused with the reason (seated in a room, not in this event, the event is finished).",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1562,7 +1565,7 @@
         "x-access": "club head (cab admins as head)"
       }
     },
-    "/sessions/{uuid}/signups/{participant_id}": {
+    "/events/{uuid}/signups/{participant_id}": {
       "delete": {
         "tags": [
           "Registration"
@@ -1574,7 +1577,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1638,7 +1641,7 @@
         "x-access": "club member"
       }
     },
-    "/sessions/{uuid}/rooms": {
+    "/events/{uuid}/rooms": {
       "post": {
         "tags": [
           "Rooms"
@@ -1650,7 +1653,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1731,7 +1734,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1793,7 +1796,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "The room's id (from GET /sessions/{uuid}, given to the head and the room's chair)",
+            "description": "The room's id (from GET /events/{uuid}, given to the head and the room's chair)",
             "schema": {
               "type": "integer"
             }
@@ -1821,7 +1824,7 @@
                   }
                 },
                 "required": [
-                  "session_uuid",
+                  "event_uuid",
                   "motion_text"
                 ]
               }
@@ -1900,7 +1903,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "The room's id (from GET /sessions/{uuid}, given to the head and the room's chair)",
+            "description": "The room's id (from GET /events/{uuid}, given to the head and the room's chair)",
             "schema": {
               "type": "integer"
             }
@@ -1927,7 +1930,7 @@
                   }
                 },
                 "required": [
-                  "session_uuid",
+                  "event_uuid",
                   "scores"
                 ]
               }
@@ -1992,7 +1995,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "The room's id (from GET /sessions/{uuid}, given to the head and the room's chair)",
+            "description": "The room's id (from GET /events/{uuid}, given to the head and the room's chair)",
             "schema": {
               "type": "integer"
             }
@@ -2024,7 +2027,7 @@
                   }
                 },
                 "required": [
-                  "session_uuid",
+                  "event_uuid",
                   "accuracy",
                   "reasoning",
                   "discussion"
@@ -2082,19 +2085,19 @@
         "x-access": "a member of one of the room's teams"
       }
     },
-    "/sessions/{uuid}/feedback": {
+    "/events/{uuid}/feedback": {
       "get": {
         "tags": [
           "Feedback"
         ],
         "summary": "Feedback you may see",
-        "description": "The head gets every entry with the team and the progress per room; a team gets its own; an adjudicator gets theirs without the team, once the session is finished.",
+        "description": "The head gets every entry with the team and the progress per room; a team gets its own; an adjudicator gets theirs without the team, once the event is finished.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2172,19 +2175,19 @@
         "x-access": "signed in"
       }
     },
-    "/sessions/{uuid}/people": {
+    "/events/{uuid}/people": {
       "get": {
         "tags": [
           "People"
         ],
         "summary": "Search people to add",
-        "description": "What a typed value matches: members not yet in the session, registered users, or a guest name. Names and usernames only; e-mails never leave the server.",
+        "description": "What a typed value matches: members not yet in the event, registered users, or a guest name. Names and usernames only; e-mails never leave the server.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2251,7 +2254,7 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/invitations": {
+    "/events/{uuid}/invitations": {
       "post": {
         "tags": [
           "People"
@@ -2263,7 +2266,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2335,19 +2338,19 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/links": {
+    "/events/{uuid}/links": {
       "get": {
         "tags": [
           "People"
         ],
         "summary": "Guest links",
-        "description": "The session's guest links with each guest's name, role and answers to the club's registration form. The answers are for the club head only and appear in no other response.",
+        "description": "The event's guest links with each guest's name, role and answers to the club's registration form. The answers are for the club head only and appear in no other response.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2404,7 +2407,7 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2467,19 +2470,19 @@
         "x-access": "club head"
       }
     },
-    "/sessions/{uuid}/responses": {
+    "/events/{uuid}/responses": {
       "get": {
         "tags": [
           "People"
         ],
         "summary": "Form responses",
-        "description": "The guests' answers to the club's registration form, one entry per guest with a personal link for the session, oldest first: the rows of the session's Responses page. Answers go by the label they were given under (answers keep a copy), so they stay readable after the form changed: columns are the form's labels in form order, then labels only older answers carry. For the club head only.",
+        "description": "The guests' answers to the club's registration form, one entry per guest with a personal link for the event, oldest first: the rows of the event's Responses page. Answers go by the label they were given under (answers keep a copy), so they stay readable after the form changed: columns are the form's labels in form order, then labels only older answers carry. For the club head only.",
         "parameters": [
           {
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "The session's uuid",
+            "description": "The event's uuid",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2558,6 +2561,1683 @@
           }
         ],
         "x-access": "club head"
+      }
+    },
+    "/events": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "List events",
+        "description": "Events across clubs as the caller may see them: a public club's events, and a members-only club's for its members (anonymous callers see public clubs only). Latest date first. Reads cab's own records, never the engine; the Spars and Tournaments lists use it.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "spar",
+                "tournament"
+              ]
+            },
+            "description": "Only spars or only tournaments."
+          },
+          {
+            "name": "club",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only this club's events."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "full",
+                "closed",
+                "running",
+                "finished"
+              ]
+            },
+            "description": "open and full take sign-ups (full: the limit is reached); closed: sign-ups closed, not started; running: rooms made; finished."
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: events the caller attends (registered, invited, on a personal link) or runs (an approved head of the club). Anonymous: none."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EventListItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter value it does not know (other query parameters are ignored)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clubs/{uuid}/sessions": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Open an event",
+        "description": "Old path of `POST /clubs/{uuid}/events`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The club's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD",
+                    "format": "date"
+                  },
+                  "time": {
+                    "type": "string",
+                    "description": "HH:MM"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "scheduled_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}": {
+      "get": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) An event",
+        "description": "Old path of `GET /events/{uuid}`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Event"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [],
+        "deprecated": true
+      },
+      "delete": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Delete an event nobody signed up for",
+        "description": "Old path of `DELETE /events/{uuid}`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "cancelled"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The event has sign-ups, rooms or ballots, or is finished",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/start": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Start the event",
+        "description": "Old path of `POST /events/{uuid}/start`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RoomSpec"
+                    }
+                  }
+                },
+                "required": [
+                  "rooms"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "running"
+                      ]
+                    },
+                    "rooms_created": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/close-signups": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Close registration",
+        "description": "Old path of `POST /events/{uuid}/close-signups`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "closed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/reopen-signups": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Reopen registration",
+        "description": "Old path of `POST /events/{uuid}/reopen-signups`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reopened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "signup"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/reopen-registration": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Reopen registration after rooms were made",
+        "description": "Old path of `POST /events/{uuid}/reopen-registration`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reopened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "signup"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/room-count": {
+      "put": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Set the number of rooms",
+        "description": "Old path of `PUT /events/{uuid}/room-count`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rooms"
+                ],
+                "properties": {
+                  "rooms": {
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automatic"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A number of rooms, or \"automatic\" (null works too)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The room count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "rooms": {
+                      "type": "integer",
+                      "description": "The number of rooms the allocator shows now"
+                    },
+                    "automatic": {
+                      "type": "boolean",
+                      "description": "Whether the count follows the sign-ups"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/finish": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Finish the event",
+        "description": "Old path of `POST /events/{uuid}/finish`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Finished",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "completed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/signups": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Register",
+        "description": "Old path of `POST /events/{uuid}/signups`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "Head only: the member to register"
+                  },
+                  "answers": {
+                    "type": "object",
+                    "description": "Self sign-up: the club form's questions for you, field id => value (as on the club page); missing required answers are refused with 422",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "participant_id": {
+                      "type": "integer"
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "Only when the head registered someone by username"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club member",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/signups/remove": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Remove several registrations",
+        "description": "Old path of `POST /events/{uuid}/signups/remove`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "participant_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "required": [
+                  "participant_ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Removed whoever could go; the rest with their reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "refused": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "participant_id": {
+                            "type": "integer"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head (cab admins as head)",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/signups/{participant_id}": {
+      "delete": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Leave or remove a registration",
+        "description": "Old path of `DELETE /events/{uuid}/signups/{participant_id}`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "participant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "participant_id": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "removed"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club member",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/rooms": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Make the rooms",
+        "description": "Old path of `POST /events/{uuid}/rooms`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rooms": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RoomSpec"
+                    }
+                  }
+                },
+                "required": [
+                  "rooms"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rooms made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rooms_created": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      },
+      "delete": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Remove the pending rooms",
+        "description": "Old path of `DELETE /events/{uuid}/rooms`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rooms_deleted": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/feedback": {
+      "get": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Feedback you may see",
+        "description": "Old path of `GET /events/{uuid}/feedback`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feedback",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "feedback": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FeedbackEntry"
+                      }
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "room": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sent": {
+                            "type": "integer"
+                          },
+                          "teams": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "on_your_adjudication": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FeedbackEntry"
+                      }
+                    },
+                    "your_average": {
+                      "type": [
+                        "number",
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  },
+                  "description": "progress only for the head; on_your_adjudication and your_average only for others"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "signed in",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/people": {
+      "get": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Search people to add",
+        "description": "Old path of `GET /events/{uuid}/people`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Person"
+                      }
+                    },
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Person"
+                      }
+                    },
+                    "guest": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/invitations": {
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Invite a registered user",
+        "description": "Old path of `POST /events/{uuid}/invitations`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user": {
+                    "type": "string",
+                    "description": "Exact username or e-mail"
+                  }
+                },
+                "required": [
+                  "user"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "participant_id": {
+                      "type": "integer"
+                    },
+                    "username": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/links": {
+      "get": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Guest links",
+        "description": "Old path of `GET /events/{uuid}/links`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Link"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      },
+      "post": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Add a guest",
+        "description": "Old path of `POST /events/{uuid}/links`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The guest's link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Link"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
+      }
+    },
+    "/sessions/{uuid}/responses": {
+      "get": {
+        "tags": [
+          "Deprecated"
+        ],
+        "summary": "(Deprecated) Form responses",
+        "description": "Old path of `GET /events/{uuid}/responses`: answers the same, with a `Deprecation: true` header and a `Link` to the successor. It goes in the release after next.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The event's uuid",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The responses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Field labels, in column order"
+                    },
+                    "responses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "registered_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "answers": {
+                            "type": "object",
+                            "description": "Label => value (a string, a list of strings for multiple choice, true or false for yes/no); an unanswered field is left out",
+                            "additionalProperties": {
+                              "type": [
+                                "string",
+                                "array",
+                                "boolean"
+                              ],
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "cabSession": []
+          }
+        ],
+        "x-access": "club head",
+        "deprecated": true
       }
     }
   },
@@ -2897,7 +4577,7 @@
         "properties": {
           "no": {
             "type": "integer",
-            "description": "The room's number in the session (R1, R2...)"
+            "description": "The room's number in the event (R1, R2...)"
           },
           "status": {
             "type": "string",
@@ -2958,12 +4638,20 @@
           }
         }
       },
-      "Session": {
+      "Event": {
         "type": "object",
         "properties": {
           "uuid": {
             "type": "string",
             "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "spar",
+              "tournament"
+            ],
+            "description": "spar: a club's practice night, one round; tournament: several rounds."
           },
           "club_uuid": {
             "type": "string",
@@ -3038,7 +4726,7 @@
             }
           }
         },
-        "description": "The session as anyone may read it: names, stage, rooms, motions and results; no engine ids or accounts except the ids a caller's own actions need"
+        "description": "The event as anyone may read it: names, stage, rooms, motions and results; no engine ids or accounts except the ids a caller's own actions need"
       },
       "RoomSpec": {
         "type": "object",
@@ -3335,6 +5023,91 @@
             }
           }
         }
+      },
+      "EventListItem": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "spar",
+              "tournament"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "description": "bp | aus"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "full",
+              "closed",
+              "running",
+              "finished"
+            ]
+          },
+          "club": {
+            "type": "object",
+            "properties": {
+              "uuid": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "signups_count": {
+            "type": "integer"
+          },
+          "max_participants": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "winner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The winning team, once finished"
+          }
+        }
       }
     },
     "responses": {
@@ -3359,7 +5132,7 @@
         }
       },
       "NotFound": {
-        "description": "No such club, session, room or request",
+        "description": "No such club, event, room or request",
         "content": {
           "application/json": {
             "schema": {
@@ -3369,7 +5142,7 @@
         }
       },
       "Conflict": {
-        "description": "Not in this stage of the session",
+        "description": "Not in this stage of the event",
         "content": {
           "application/json": {
             "schema": {

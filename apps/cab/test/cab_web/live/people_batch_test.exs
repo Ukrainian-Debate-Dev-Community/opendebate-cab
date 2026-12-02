@@ -261,7 +261,7 @@ defmodule CabWeb.PeopleBatchTest do
     end
   end
 
-  describe "POST /api/cab/v1/sessions/:uuid/signups/remove" do
+  describe "POST /api/cab/v1/events/:uuid/signups/remove" do
     test "the head removes several; the seated one is refused with the reason",
          %{conn: conn, head: head, event: event, signups: signups} do
       agent = stub_engine(signups, [seated(42)])
@@ -269,7 +269,7 @@ defmodule CabWeb.PeopleBatchTest do
       body =
         conn
         |> log_in(head)
-        |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove", %{
+        |> post(~p"/api/cab/v1/events/#{event.uuid}/signups/remove", %{
           "participant_ids" => [41, 42, 43, 99]
         })
         |> json_response(200)
@@ -291,7 +291,7 @@ defmodule CabWeb.PeopleBatchTest do
       assert %{"removed" => [41, 42, 43], "refused" => []} =
                conn
                |> log_in(head)
-               |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove", %{
+               |> post(~p"/api/cab/v1/events/#{event.uuid}/signups/remove", %{
                  "participant_ids" => [41, 42, 43]
                })
                |> json_response(200)
@@ -301,7 +301,7 @@ defmodule CabWeb.PeopleBatchTest do
          %{conn: conn, member: member, event: event, signups: signups} do
       agent = stub_engine(signups)
       body = %{"participant_ids" => [43]}
-      path = ~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove"
+      path = ~p"/api/cab/v1/events/#{event.uuid}/signups/remove"
 
       assert conn |> post(path, body) |> json_response(401)
       # a member, even for their own signup: the batch is the head's
@@ -312,7 +312,7 @@ defmodule CabWeb.PeopleBatchTest do
 
       assert conn
              |> log_in(member)
-             |> post(~p"/api/cab/v1/sessions/#{Ecto.UUID.generate()}/signups/remove", body)
+             |> post(~p"/api/cab/v1/events/#{Ecto.UUID.generate()}/signups/remove", body)
              |> json_response(404)
 
       assert Agent.get(agent, & &1.deleted) == []
@@ -320,7 +320,7 @@ defmodule CabWeb.PeopleBatchTest do
 
     test "a bad body is a 422", %{conn: conn, head: head, event: event, signups: signups} do
       agent = stub_engine(signups)
-      path = ~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove"
+      path = ~p"/api/cab/v1/events/#{event.uuid}/signups/remove"
       conn = log_in(conn, head)
 
       for body <- [
