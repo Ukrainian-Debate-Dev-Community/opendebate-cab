@@ -49,7 +49,7 @@ defmodule Cab.MixProject do
     [
       {:core, in_umbrella: true},
       {:ui, in_umbrella: true},
-      {:mdex, "~> 0.14.2"},
+      {:mdex, "~> 0.15.0"},
       {:phoenix, "~> 1.8.13"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},

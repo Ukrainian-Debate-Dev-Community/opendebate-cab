@@ -51,7 +51,7 @@ defmodule Public.MixProject do
       {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
       {:bandit, "~> 1.5"},
-      {:mdex, "~> 0.14.2"},
+      {:mdex, "~> 0.15.0"},
       {:html_sanitize_ex, "~> 1.5"},
       {:lazy_html, ">= 0.1.0", only: :test}
     ]
