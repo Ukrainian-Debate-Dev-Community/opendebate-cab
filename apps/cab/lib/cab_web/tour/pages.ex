@@ -11,9 +11,9 @@ defmodule CabWeb.Tour.Pages do
   alias CabWeb.Tour.Demo
 
   @frames ~w(clubs club-visitor join me-pending me-register me-register-form me-registered
-             me-now me-result me-feedback-sent me-figures me-chair me-ballot 
-             me-on-me guest-hub owner-club owner-members owner-form owner-registration
-             owner-rooms owner-debates owner-finished results)
+             me-now me-chair me-figures me-on-me guest-hub you-now you-chair you-ballot
+             you-result you-feedback-sent owner-club owner-members owner-form
+             owner-registration owner-rooms owner-debates owner-finished results)
 
   @doc "Every frame's key."
   def frames, do: @frames
@@ -81,15 +81,15 @@ defmodule CabWeb.Tour.Pages do
     do: me(Demo.speaker(), :signup, registered: false, registering: true)
 
   defp build("me-registered"), do: me(Demo.speaker(), :signup, registered: true)
+  # My page's Now lists the seat; the work is on the spar's You
   defp build("me-now"), do: me(Demo.speaker(), :running, room: :judging)
-  defp build("me-result"), do: me(Demo.speaker(), :running, room: :completed)
-
-  defp build("me-feedback-sent"),
-    do: me(Demo.speaker(), :running, room: :completed, feedback_sent: true)
-
-  defp build("me-figures"), do: me(Demo.speaker(), :none, figures: true)
   defp build("me-chair"), do: me(Demo.chair(), :running, room: :pending)
-  defp build("me-ballot"), do: me(Demo.chair(), :running, room: :judging)
+  defp build("me-figures"), do: me(Demo.speaker(), :none, figures: true)
+  defp build("you-now"), do: you(Demo.speaker(), room: :judging)
+  defp build("you-chair"), do: you(Demo.chair(), room: :pending)
+  defp build("you-ballot"), do: you(Demo.chair(), room: :judging)
+  defp build("you-result"), do: you(Demo.speaker(), room: :completed)
+  defp build("you-feedback-sent"), do: you(Demo.speaker(), room: :completed, feedback_sent: true)
   defp build("me-on-me"), do: me(Demo.chair(), :none, figures: true, on_me: true)
   defp build("guest-hub"), do: me(Demo.guest(), :running, room: :judging, guest: true)
 
@@ -276,12 +276,31 @@ defmodule CabWeb.Tour.Pages do
            else: Demo.history(if(user == Demo.chair(), do: "adjudicator", else: "speaker"))
          ),
        feedback_on_me: if(Keyword.get(opts, :on_me), do: on_me(), else: []),
-       ballot_drafts: %{},
-       feedback_drafts: %{},
        registering: registering,
        seats: seats,
+       # Now from the seats alone: the tour reads no database
+       inbox: Cab.Events.inbox(user, seats, heads?: false),
        open_events: open_events,
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("My page"))
+     })}
+  end
+
+  # a running spar's You tab for `user`, as CabWeb.SeatLive assigns it
+  defp you(user, opts) do
+    event = Demo.event(:running)
+    state = Demo.state(:running, Keyword.get(opts, :room, :judging))
+
+    {CabWeb.SeatHTML, :show,
+     base(user, event.club, :member, %{
+       event: event,
+       state: state,
+       my_signup: %{},
+       checked_in: true,
+       seats: seats(user, event, state, Keyword.get(opts, :feedback_sent, false)),
+       run: false,
+       ballot_drafts: %{},
+       feedback_drafts: %{},
+       page_title: "#{gettext("You")} - #{state.engine_event["name"]}"
      })}
   end
 

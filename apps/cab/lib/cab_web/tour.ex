@@ -45,6 +45,7 @@ defmodule CabWeb.Tour do
 
   @doc "Which page a frame is, as the tour names it beside whose screen it is."
   def where("me-" <> _rest), do: gettext("My page")
+  def where("you-" <> _rest), do: gettext("the spar's You tab")
   def where("guest-hub"), do: gettext("the personal link page")
   def where("owner-club"), do: gettext("the club settings")
   def where("owner-members"), do: gettext("the members page")
@@ -176,16 +177,25 @@ defmodule CabWeb.Tour do
         step(
           event,
           "me-now",
-          "[id^=now-draw-]",
-          gettext("Without a reload Anna's My page shows her room, her side and her partner."),
+          "#me-now",
+          gettext(
+            "Without a reload Anna's My page says it under Now: she debates in room 1. The line leads to the spar's You tab."
+          ),
           as: anna
         ),
         step(
           event,
-          "me-chair",
+          "you-now",
+          "[id^=now-draw-]",
+          gettext("There she finds her room, her side and her partner."),
+          as: anna
+        ),
+        step(
+          event,
+          "you-chair",
           "#now-motion-71",
           gettext(
-            "Petro's My page says he chairs room 1. He types the motion, an infoslide and a keyword, and publishes it."
+            "Petro's Now says he chairs room 1 and owes the motion. On the spar's You tab he types it, an infoslide and a keyword, and publishes it."
           ),
           as: petro,
           fill: [
@@ -198,7 +208,7 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-now",
+          "you-now",
           "#now-motion-box-71",
           gettext(
             "At once the motion is on Anna's page, and 15 minutes of prep count down for the whole room."
@@ -207,7 +217,7 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-ballot",
+          "you-ballot",
           "#now-ballot-71",
           gettext(
             "After the debate Petro fills the ballot: a score for each speaker; the places follow from the team totals."
@@ -217,7 +227,7 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-ballot",
+          "you-ballot",
           "#now-ballot-71",
           gettext(
             "Two teams on the same total: cab will not take a tie. Petro raises the leader's score, and the ballot is ready."
@@ -229,7 +239,7 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-result",
+          "you-result",
           "#now-result-71",
           gettext(
             "Anna sees the result straight away: her team is first, with its speaker points."
@@ -238,7 +248,7 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-result",
+          "you-result",
           "#now-feedback-71",
           gettext("Before the spar is finished, Anna's team rates the adjudicator."),
           as: anna,
@@ -252,7 +262,7 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-feedback-sent",
+          "you-feedback-sent",
           "#now-feedback-sent-71",
           gettext("Sent. Petro reads it, without the team's name, once the spar is over."),
           as: anna
@@ -367,9 +377,9 @@ defmodule CabWeb.Tour do
         step(
           more,
           "guest-hub",
-          "[id^=now-draw-]",
+          "#me-now",
           gettext(
-            "Guests need no account: a personal link opens the same page for their spar - the seat, the motion and, for a guest adjudicator, the ballot."
+            "Guests need no account: a personal link opens a page of their own with the same Now - and from it the spar's You tab: the seat, the motion and, for a guest adjudicator, the ballot."
           ),
           as: gettext("Greta, a guest")
         ),

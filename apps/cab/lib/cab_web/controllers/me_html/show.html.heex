@@ -3,7 +3,7 @@
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
-    <% dot = tab_dot(@seats) %>
+    <% dot = tab_dot(@seats, @inbox) %>
     <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
     </div>
 
@@ -20,14 +20,24 @@
       )}
     </.banner>
 
-    <%!-- NOW: where the user sits in a running spar (me_html/now) --%>
-    <.now
-      :for={seat <- @seats}
-      seat={seat}
-      current_user={@current_user}
-      ballot_drafts={@ballot_drafts}
-      feedback_drafts={@feedback_drafts}
-    />
+    <%!-- NOW: what the person must do across every event, each line a
+         link to the event's You or Run, where it is done --%>
+    <.section :if={@inbox != []} id="me-now" title={gettext("Now")}>
+      <ul class="inbox">
+        <li :for={item <- @inbox} id={inbox_id(item)} class={item.due && "due"}>
+          <span class="inbox-text">
+            <b>{inbox_text(item)}</b>
+            <span class="mut">{item.event.name || item.club.name} · {item.club.name}</span>
+          </span>
+          <.link
+            navigate={inbox_href(item)}
+            class={if(item.due, do: "btn-go btn-sm", else: "btn-quiet btn-sm")}
+          >
+            {gettext("Open")}
+          </.link>
+        </li>
+      </ul>
+    </.section>
 
     <%!-- registration: every event taking sign-ups in the user's
          clubs; registering (with the club's questions) and cancelling

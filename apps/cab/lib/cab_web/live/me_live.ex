@@ -1,16 +1,17 @@
 defmodule CabWeb.MeLive do
   @moduledoc """
-  `/me` - the participant's hub, live: where they sit now (the room,
-  their side and role, the motion and the prep clock; a chair publishes
-  the motion here, fills the ballot; a team gives feedback),
-  registration, invitations, my clubs and schedule, feedback on them,
-  the engine's figures per format (rule 0, verbatim) and the history.
-  The events on their schedule push changes, so a started event, a
-  published motion or a ballot shows without a reload.
+  `/me` - a person's page, live. Now first: what they must do across
+  every event (`Cab.Events.Inbox`) - publish a motion, submit a ballot,
+  give feedback, the room they debate in; as a club's head, the draw to
+  make, what the rooms still owe, a spar ready to finish - each a link
+  to the event's You or Run, where the work is done. Then registration,
+  invitations, clubs and schedule, feedback on them, the engine's
+  figures per format (rule 0, verbatim) and the history. The events they
+  sit in or run push changes, so Now follows without a reload.
 
   `/l/:code/hub` (`:guest`) is the same page for a personal-link guest:
-  their link's events - the seat, the motion, the ballot, feedback,
-  cancelling - without an account's clubs, figures or history.
+  their link's events, without an account's clubs, figures, history or
+  a head's work.
   """
   use CabWeb, :live_view
 
@@ -25,7 +26,9 @@ defmodule CabWeb.MeLive do
     schedule = Events.user_schedule(user)
 
     if connected?(socket) do
-      schedule |> Enum.uniq_by(& &1.event.id) |> Enum.each(&Events.subscribe(&1.event))
+      (Enum.map(schedule, & &1.event) ++ headed_events(memberships))
+      |> Enum.uniq_by(& &1.id)
+      |> Enum.each(&Events.subscribe/1)
     end
 
     {:ok,
@@ -43,15 +46,11 @@ defmodule CabWeb.MeLive do
            do: guest_feedback_on_me(user, schedule),
            else: Cab.Feedback.on_me_recent(user)
          ),
-       # a refused ballot's typed rows and message, per room id
-       ballot_drafts: %{},
-       # a refused feedback's typed values and errors, per room id
-       feedback_drafts: %{},
        # the registration form open on the page: %{event, kind, fields, values, errors}
        registering: nil,
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("My page"))
      )
-     |> CabWeb.Seats.load()
+     |> load_now()
      |> load_open_events()}
   end
 
@@ -73,22 +72,16 @@ defmodule CabWeb.MeLive do
   # ballot in): read where the user sits again
   @impl true
   def handle_info({:event_state, _uuid, _state}, socket),
-    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_events()}
+    do: {:noreply, socket |> load_now() |> load_open_events()}
 
   def handle_info({:event_changed, _uuid}, socket),
-    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_events()}
+    do: {:noreply, socket |> load_now() |> load_open_events()}
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  # a seat's actions - the chair's motion and ballot, the team's
-  # feedback - are CabWeb.Seats', shared with a spar's You
-  @impl true
-  def handle_event(name, params, socket)
-      when name in ~w(publish_motion submit_ballot send_feedback),
-      do: CabWeb.Seats.handle_event(name, params, socket)
-
   # Register: the club's questions open inline (prefilled with the
   # member's saved answers); a club that asks none registers at once
+  @impl true
   def handle_event("open_register", %{"event" => uuid}, socket) do
     case open_event(socket, uuid) do
       nil ->
@@ -270,5 +263,21 @@ defmodule CabWeb.MeLive do
   defp chosen_stats(by_format, asked) do
     Enum.find(by_format, fn {format, _stats} -> format.key == asked end) ||
       Enum.max_by(by_format, fn {_format, stats} -> stats["overview"]["total_debates_ranked"] end)
+  end
+
+  # Now: the seats (rooms they sit in, with feedback state) and what
+  # they make the person owe or follow; a guest's link has no head's work
+  defp load_now(socket) do
+    socket = CabWeb.Seats.load(socket)
+    %{current_user: user, seats: seats, guest: guest?} = socket.assigns
+    assign(socket, :inbox, Events.inbox(user, seats, heads?: not guest?))
+  end
+
+  # the unfinished events of the clubs the person heads (Now follows them)
+  defp headed_events(memberships) do
+    for %{role: "head", status: "approved", club: club} <- memberships,
+        event <- Events.list_for_club(club),
+        is_nil(event.finished_at),
+        do: event
   end
 end

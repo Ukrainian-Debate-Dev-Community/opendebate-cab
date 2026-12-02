@@ -655,7 +655,7 @@ defmodule CabWeb.GuestLinksTest do
       %{guest: guest, event: event, link: link}
     end
 
-    test "the chair guest fills the ballot on their hub; the form's post stays",
+    test "the chair guest's hub says the ballot is owed; it is on the spar's You; the form's post stays",
          %{conn: conn, club: club, event: event, link: link} do
       test_pid = self()
 
@@ -682,15 +682,20 @@ defmodule CabWeb.GuestLinksTest do
       |> Ecto.Changeset.change(started_at: DateTime.utc_now(:second))
       |> Cab.Repo.update!()
 
-      # the personal link lands on the hub, which carries the room's ballot
+      # the personal link lands on the hub, whose Now says the ballot is
+      # owed; the ballot itself is on the spar's You
       conn = get(conn, ~p"/l/#{link.code}")
       hub = "/l/#{link.code}/hub"
       assert redirected_to(conn) == hub
 
       html = conn |> get(hub) |> html_response(200)
-      assert html =~ "You adjudicate this room."
-      assert html =~ "THW trust guests"
-      assert html =~ ~s(id="now-ballot-71")
+      assert html =~ "Submit the ballot - R1"
+      assert html =~ ~s(href="/spars/#{event.uuid}/you")
+
+      you = conn |> get(~p"/spars/#{event.uuid}/you") |> html_response(200)
+      assert you =~ "You adjudicate this room."
+      assert you =~ "THW trust guests"
+      assert you =~ ~s(id="now-ballot-71")
 
       # the ballot page is the head's: the guest goes to the spar's You
       away = conn |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")

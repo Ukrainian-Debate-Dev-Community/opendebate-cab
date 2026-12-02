@@ -2,8 +2,9 @@ defmodule CabWeb.Seats do
   @moduledoc """
   A participant's seats in running spars and what they do there - the
   chair publishes the motion and submits the ballot, a speaker's team
-  sends feedback on the adjudicator. My page shows every seat; a spar's
-  You (`CabWeb.SeatLive`) only that spar's (`:seat_spar`, an event id).
+  sends feedback on the adjudicator. The work is done on a spar's You
+  (`CabWeb.SeatLive`: that spar's seats, `:seat_spar` its id); My page
+  reads every seat for its Now (`Cab.Events.Inbox`).
 
   The LiveView keeps `:seats`, `:ballot_drafts` (a refused ballot's
   typed rows and message, per room id) and `:feedback_drafts` (a refused

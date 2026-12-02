@@ -18,7 +18,7 @@
   <div class="pbody">
     <.flash_banners flash={@flash} />
     <.spar_tabs spar={@event} active={:you} you run={@run} />
-    <% dot = CabWeb.MeHTML.tab_dot(@seats) %>
+    <% dot = tab_dot(@seats) %>
     <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
     </div>
 
@@ -33,7 +33,7 @@
     </.page_head>
 
     <%!-- seated: the room, the motion, the ballot, feedback --%>
-    <CabWeb.MeHTML.now
+    <.now
       :for={seat <- @seats}
       seat={seat}
       current_user={@current_user}

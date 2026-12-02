@@ -18,12 +18,13 @@ defmodule Cab.Events do
     * `Cab.Events.Draw` - the allocator draft and making the rooms
     * `Cab.Events.Rooms` - motion, prep, ballot, chairs, winners
     * `Cab.Events.Seats` - one person's history, schedule and seats
+    * `Cab.Events.Inbox` - what one person must do now, across events
 
   `Cab.Events.Event` is the schema; `Cab.Events.Support` holds the
   helpers several of them share.
   """
 
-  alias Cab.Events.{Draw, Lifecycle, Live, People, Query, Rooms, Seats}
+  alias Cab.Events.{Draw, Inbox, Lifecycle, Live, People, Query, Rooms, Seats}
 
   # Live
   defdelegate subscribe(event), to: Live
@@ -118,4 +119,8 @@ defmodule Cab.Events do
   defdelegate user_history(user), to: Seats
   defdelegate user_schedule(user), to: Seats
   defdelegate user_seats(user), to: Seats
+
+  # Inbox
+  defdelegate inbox(user, seats), to: Inbox, as: :for_user
+  defdelegate inbox(user, seats, opts), to: Inbox, as: :for_user
 end
