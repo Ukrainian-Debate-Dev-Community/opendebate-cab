@@ -544,7 +544,7 @@ defmodule CabWeb.OwnerController do
               nil ->
                 render(conn, :delete_session,
                   current: session,
-                  name: session.name || state.event["name"],
+                  name: session.name || state.engine_event["name"],
                   page_title: gettext("%{club} - Delete spar", club: conn.assigns.club.name)
                 )
 

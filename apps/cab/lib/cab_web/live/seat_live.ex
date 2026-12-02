@@ -28,8 +28,8 @@ defmodule CabWeb.SeatLive do
   end
 
   @impl true
-  def handle_event(event, params, socket),
-    do: CabWeb.Seats.handle_event(event, params, socket)
+  def handle_event(name, params, socket),
+    do: CabWeb.Seats.handle_event(name, params, socket)
 
   @impl true
   def handle_info({:session_state, _uuid, _state}, socket), do: {:noreply, load(socket)}
@@ -55,7 +55,7 @@ defmodule CabWeb.SeatLive do
         |> assign(:my_signup, my_signup)
         |> assign(:checked_in, my_signup != nil and Sessions.checked_in?(my_signup))
         |> CabWeb.Seats.load()
-        |> assign(:page_title, "#{gettext("You")} — #{state.event["name"]}")
+        |> assign(:page_title, "#{gettext("You")} — #{state.engine_event["name"]}")
 
       {:error, _message} ->
         socket

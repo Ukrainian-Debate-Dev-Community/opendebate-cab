@@ -295,8 +295,8 @@ defmodule CabWeb.MeLiveTest do
     Req.Test.stub(Core.Engine, fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/users/schedule"} ->
-          event = if Agent.get(signed, & &1) == [], do: [], else: [%{"id" => 12}]
-          ok(conn, %{"as_adjudicator" => [], "as_player" => event})
+          played = if Agent.get(signed, & &1) == [], do: [], else: [%{"id" => 12}]
+          ok(conn, %{"as_adjudicator" => [], "as_player" => played})
 
         {"GET", "/api/users/history"} ->
           ok(conn, %{"as_adjudicator" => [], "as_player" => []})

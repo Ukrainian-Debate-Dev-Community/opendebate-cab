@@ -7,7 +7,10 @@
   active="club"
 >
   <.chrome
-    crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}, {@state.event["name"], spar_path(@session)}]}
+    crumbs={[
+      {@club.name, ~p"/c/#{@club.uuid}"},
+      {@state.engine_event["name"], spar_path(@session)}
+    ]}
     here={gettext("You")}
   >
   </.chrome>
@@ -19,7 +22,7 @@
     <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
     </div>
 
-    <.page_head kicker={gettext("Spar")} title={@state.event["name"]}>
+    <.page_head kicker={gettext("Spar")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time
           at={@session.scheduled_at || @session.inserted_at}

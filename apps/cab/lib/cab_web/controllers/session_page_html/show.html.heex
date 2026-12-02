@@ -8,7 +8,7 @@
 >
   <.chrome
     crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]}
-    here={"#{@state.event["name"]} — #{stage_words(@state.stage)}"}
+    here={"#{@state.engine_event["name"]} — #{stage_words(@state.stage)}"}
   >
     <:seg
       :if={@state.stage == :signup && is_nil(@my_signup)}
@@ -27,7 +27,7 @@
     <.flash_banners flash={@flash} />
     <Ui.spar_tabs spar={@session} active={:spar} you={@you} run={@run} />
 
-    <.page_head kicker={gettext("Spar")} title={@state.event["name"]}>
+    <.page_head kicker={gettext("Spar")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time
           at={@session.scheduled_at || @session.inserted_at}

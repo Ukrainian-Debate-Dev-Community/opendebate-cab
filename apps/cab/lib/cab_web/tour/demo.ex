@@ -341,7 +341,7 @@ defmodule CabWeb.Tour.Demo do
       end
 
     %{
-      event: %{
+      engine_event: %{
         "id" => -11,
         "name" => "Thursday night",
         "status" => if(stage == :done, do: "completed", else: "scheduled")

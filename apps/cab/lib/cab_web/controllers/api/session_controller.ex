@@ -56,7 +56,7 @@ defmodule CabWeb.Api.SessionController do
       json(conn, %{
         uuid: session.uuid,
         club_uuid: club.uuid,
-        name: state.event["name"],
+        name: state.engine_event["name"],
         format: session.format,
         stage: state.stage,
         scheduled_at: session.scheduled_at,

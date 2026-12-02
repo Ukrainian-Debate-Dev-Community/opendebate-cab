@@ -254,14 +254,14 @@ defmodule Cab.Sessions do
     with {:ok, name} <- check_name(name),
          name = name || "Club session #{Date.utc_today()}",
          {:ok, actor} <- owner_actor(head, club),
-         {:ok, event} <- EngineApi.create_event(actor, club.engine_organisation_id, name),
-         {:ok, round} <- EngineApi.create_round(actor, event["id"], "Club round", 1) do
+         {:ok, engine_event} <- EngineApi.create_event(actor, club.engine_organisation_id, name),
+         {:ok, round} <- EngineApi.create_round(actor, engine_event["id"], "Club round", 1) do
       %Session{
         club_id: club.id,
         opened_by_user_id: head.id,
-        engine_event_id: event["id"],
+        engine_event_id: engine_event["id"],
         engine_round_id: round["id"],
-        name: event["name"] || name,
+        name: engine_event["name"] || name,
         scheduled_at: scheduled_at,
         max_participants: max_participants,
         format: format
@@ -1114,7 +1114,7 @@ defmodule Cab.Sessions do
   @doc """
   The session as the pages and the JSON API see it, composed from
   engine state plus the gateway's registration window:
-  `%{event, round, signups, rooms, stage}` where stage is `:signup`
+  `%{engine_event, round, signups, rooms, stage}` where stage is `:signup`
   (no rooms, sign-ups open), `:closed` (no rooms, sign-ups closed),
   `:running` (rooms made) or `:done` (event completed). Reads run as
   the club head's node user.
@@ -1124,17 +1124,17 @@ defmodule Cab.Sessions do
 
     with {:ok, actor} <- Clubs.club_actor(club),
          [event_r, round_r, signups_r, rooms_r] <- state_reads(actor, session),
-         {:ok, event} <- event_r,
+         {:ok, engine_event} <- event_r,
          {:ok, round} <- round_r,
          {:ok, signups} <- signups_r,
          {:ok, rooms} <- rooms_r do
       {:ok,
        %{
-         event: event,
+         engine_event: engine_event,
          round: round,
          signups: signups,
          rooms: rooms |> number_rooms() |> attach_preps(session),
-         stage: stage(event, rooms, session)
+         stage: stage(engine_event, rooms, session)
        }}
     end
   end
@@ -1214,9 +1214,9 @@ defmodule Cab.Sessions do
   end
 
   defp stage(%{"status" => "completed"}, _rooms, _session), do: :done
-  defp stage(_event, [], %Session{signups_closed_at: nil}), do: :signup
-  defp stage(_event, [], %Session{}), do: :closed
-  defp stage(_event, _rooms, _session), do: :running
+  defp stage(_engine_event, [], %Session{signups_closed_at: nil}), do: :signup
+  defp stage(_engine_event, [], %Session{}), do: :closed
+  defp stage(_engine_event, _rooms, _session), do: :running
 
   # the lifecycle gates: sign-ups while :signup, composition while
   # :closed - anything else is a 409 for the API, a flash for HTML
@@ -1989,10 +1989,10 @@ defmodule Cab.Sessions do
   """
   def backfill(%Session{} = session) do
     with {:ok, state} <- state(session) do
-      done? = state.event["status"] == "completed"
+      done? = state.engine_event["status"] == "completed"
 
       record(session,
-        name: state.event["name"],
+        name: state.engine_event["name"],
         rooms_count: length(state.rooms),
         signups_count: length(state.signups),
         started_at:
@@ -2051,8 +2051,8 @@ defmodule Cab.Sessions do
   # Engine helpers
   # ---------------------------------------------------------------
 
-  def round_by_sequence(actor, event_id, sequence) do
-    with {:ok, rounds} <- EngineApi.list_rounds(actor, event_id) do
+  def round_by_sequence(actor, engine_event_id, sequence) do
+    with {:ok, rounds} <- EngineApi.list_rounds(actor, engine_event_id) do
       case Enum.find(rounds, &(&1["sequence"] == sequence)) do
         nil -> {:error, dgettext("errors", "Something went wrong, try again.")}
         round -> {:ok, round}
@@ -2113,21 +2113,23 @@ defmodule Cab.Sessions do
   def user_history(%User{node_user_id: node_user_id} = user) when is_integer(node_user_id) do
     with {:ok, actor} <- actor_for(user),
          {:ok, data} <- EngineApi.user_history(actor) do
-      by_event =
+      by_engine_event =
         Enum.flat_map([{"adjudicator", "as_adjudicator"}, {"speaker", "as_player"}], fn {role,
                                                                                          key} ->
-          for event <- data[key] || [], do: {event["id"], role}
+          for engine_event <- data[key] || [], do: {engine_event["id"], role}
         end)
 
       sessions =
         Repo.all(
           from s in Session,
-            where: s.engine_event_id in ^Enum.map(by_event, &elem(&1, 0)),
+            where: s.engine_event_id in ^Enum.map(by_engine_event, &elem(&1, 0)),
             preload: :club
         )
         |> Map.new(&{&1.engine_event_id, &1})
 
-      for {event_id, role} <- by_event, session = sessions[event_id], session != nil do
+      for {engine_event_id, role} <- by_engine_event,
+          session = sessions[engine_event_id],
+          session != nil do
         %{
           date: session.finished_at || session.inserted_at,
           club: session.club.name,
@@ -2158,7 +2160,7 @@ defmodule Cab.Sessions do
       by_role =
         Enum.flat_map([{"adjudicator", "as_adjudicator"}, {"speaker", "as_player"}], fn {role,
                                                                                          key} ->
-          for event <- data[key] || [], do: {event["id"], role}
+          for engine_event <- data[key] || [], do: {engine_event["id"], role}
         end)
 
       sessions =
@@ -2168,9 +2170,11 @@ defmodule Cab.Sessions do
             preload: :club
         )
 
-      by_event = Map.new(sessions, &{&1.engine_event_id, &1})
+      by_engine_event = Map.new(sessions, &{&1.engine_event_id, &1})
 
-      for {event_id, role} <- by_role, session = by_event[event_id], session != nil do
+      for {engine_event_id, role} <- by_role,
+          session = by_engine_event[engine_event_id],
+          session != nil do
         %{session: session, club: session.club, role: role}
       end
       |> Enum.sort_by(&(&1.session.scheduled_at || &1.session.inserted_at), DateTime)

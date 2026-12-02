@@ -126,7 +126,7 @@ defmodule CabWeb.ClubPublicController do
         nil
 
       address ->
-        case CabWeb.Emails.guest_registered(address, link, session, state.event["name"]) do
+        case CabWeb.Emails.guest_registered(address, link, session, state.engine_event["name"]) do
           :ok -> {:sent, address}
           {:error, _reason} -> {:failed, address}
         end

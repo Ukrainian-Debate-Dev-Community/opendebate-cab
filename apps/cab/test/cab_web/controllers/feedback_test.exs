@@ -36,7 +36,7 @@ defmodule CabWeb.FeedbackTest do
 
     {:ok, engine} =
       Agent.start_link(fn ->
-        %{status: "completed", event: "scheduled", questions: [], feedback: []}
+        %{status: "completed", engine_status: "scheduled", questions: [], feedback: []}
       end)
 
     stub_engine(engine)
@@ -105,7 +105,7 @@ defmodule CabWeb.FeedbackTest do
           ok.(%{
             "id" => 11,
             "name" => "Feedback night",
-            "status" => Agent.get(engine, & &1.event)
+            "status" => Agent.get(engine, & &1.engine_status)
           })
 
         {"GET", "/api/events/11/rounds"} ->
@@ -189,7 +189,7 @@ defmodule CabWeb.FeedbackTest do
 
   # the head finished: the engine's event is completed, cab's row has finished_at
   defp finish(session, engine) do
-    Agent.update(engine, &%{&1 | event: "completed"})
+    Agent.update(engine, &%{&1 | engine_status: "completed"})
 
     session
     |> Ecto.Changeset.change(finished_at: DateTime.utc_now(:second))

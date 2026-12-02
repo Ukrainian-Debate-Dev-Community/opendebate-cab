@@ -12,7 +12,7 @@
       {@club.name, ~p"/c/#{@club.uuid}"},
       {gettext("Club"), ~p"/c/#{@club.uuid}/owner"}
     ]}
-    here={"#{@state.event["name"]} — #{stage_words(@state.stage)}"}
+    here={"#{@state.engine_event["name"]} — #{stage_words(@state.stage)}"}
   >
     <:seg :if={@view == :registration} href={~p"/c/#{@club.uuid}/owner/form"}>
       {gettext("Registration form")}
@@ -101,7 +101,7 @@
     <.flash_banners flash={@flash} />
     <.spar_tabs :if={assigns[:you] != nil} spar={@current} active={:run} you={@you} run />
 
-    <.page_head kicker={gettext("Run the spar")} title={@state.event["name"]}>
+    <.page_head kicker={gettext("Run the spar")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time :if={@current.scheduled_at} at={@current.scheduled_at} as={:datetime} />
         <.tag kind={stage_kind(@state.stage)}>{stage_words(@state.stage)}</.tag>

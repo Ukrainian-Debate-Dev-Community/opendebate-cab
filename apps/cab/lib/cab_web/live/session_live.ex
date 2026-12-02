@@ -52,7 +52,7 @@ defmodule CabWeb.SessionLive do
     |> assign(:guest, user != nil and Map.get(user, :guest, false))
     |> assign(:my_room_id, my_room_id(state, user, my_signup))
     |> assign(:you, my_signup != nil or chairs?(state, user))
-    |> assign(:page_title, "#{club.name} — #{state.event["name"]}")
+    |> assign(:page_title, "#{club.name} — #{state.engine_event["name"]}")
   end
 
   # an adjudicator sees the feedback on them once the session is finished

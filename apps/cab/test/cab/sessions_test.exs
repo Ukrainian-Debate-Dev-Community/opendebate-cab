@@ -1360,13 +1360,13 @@ defmodule Cab.SessionsTest do
           ok(conn, [%{"id" => 71, "status" => "confirmed", "RoomTeams" => []}])
 
         {"PUT", "/api/events/11"} ->
-          send(test_pid, {:event, params})
+          send(test_pid, {:engine_event, params})
           ok(conn, %{"id" => 11})
       end
     end)
 
     assert :ok = Sessions.reopen_session(head, session)
-    assert_received {:event, %{"status" => "in_progress"}}
+    assert_received {:engine_event, %{"status" => "in_progress"}}
 
     reopened = Sessions.get_by_uuid(session.uuid)
 
@@ -1433,14 +1433,14 @@ defmodule Cab.SessionsTest do
           ok(conn, %{"id" => 21, "status" => "completed"})
 
         {"PUT", "/api/events/11"} ->
-          send(test_pid, {:event, params})
+          send(test_pid, {:engine_event, params})
           ok(conn, %{"id" => 11, "status" => "completed"})
       end
     end)
 
     assert :ok = Sessions.finish(head, session)
     assert_received {:round, %{"status" => "completed"}}
-    assert_received {:event, %{"status" => "completed"}}
+    assert_received {:engine_event, %{"status" => "completed"}}
 
     recorded = Sessions.get_by_uuid(session.uuid)
     assert %DateTime{} = recorded.finished_at

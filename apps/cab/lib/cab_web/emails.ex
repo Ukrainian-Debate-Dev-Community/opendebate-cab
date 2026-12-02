@@ -42,8 +42,13 @@ defmodule CabWeb.Emails do
   the address they gave on the club's form (kept on their link, seen
   by the club head only). In the request's language.
   """
-  def guest_registered(address, %Link{} = link, %Session{club: %Club{} = club} = session, event) do
-    name = presence(event) || session_name(session, club)
+  def guest_registered(
+        address,
+        %Link{} = link,
+        %Session{club: %Club{} = club} = session,
+        event_name
+      ) do
+    name = presence(event_name) || session_name(session, club)
 
     deliver(
       address,

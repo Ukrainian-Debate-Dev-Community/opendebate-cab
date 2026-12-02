@@ -70,7 +70,7 @@ defmodule CabWeb.SessionPageHTML do
     Jason.encode!(%{
       kind: "results",
       club: club.name,
-      session: state.event["name"],
+      session: state.engine_event["name"],
       date: DateTime.to_iso8601(session.scheduled_at || session.inserted_at),
       starts: session.scheduled_at && DateTime.to_iso8601(session.scheduled_at),
       link: link,
@@ -123,7 +123,7 @@ defmodule CabWeb.SessionPageHTML do
     Jason.encode!(%{
       kind: "room",
       club: club.name,
-      session: state.event["name"],
+      session: state.engine_event["name"],
       date: DateTime.to_iso8601(session.scheduled_at || session.inserted_at),
       # exact instants; the browser shows them in the viewer's timezone
       starts: session.scheduled_at && DateTime.to_iso8601(session.scheduled_at),

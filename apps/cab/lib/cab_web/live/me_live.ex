@@ -83,9 +83,9 @@ defmodule CabWeb.MeLive do
   # a seat's actions - the chair's motion and ballot, the team's
   # feedback - are CabWeb.Seats', shared with a spar's You
   @impl true
-  def handle_event(event, params, socket)
-      when event in ~w(publish_motion submit_ballot send_feedback),
-      do: CabWeb.Seats.handle_event(event, params, socket)
+  def handle_event(name, params, socket)
+      when name in ~w(publish_motion submit_ballot send_feedback),
+      do: CabWeb.Seats.handle_event(name, params, socket)
 
   # Register: the club's questions open inline (prefilled with the
   # member's saved answers); a club that asks none registers at once

@@ -382,7 +382,7 @@ defmodule CabWeb.OwnerSessionLive do
         :suggestions,
         Invitations.search(club, session, state.signups, socket.assigns.query)
       )
-      |> assign(:page_title, "#{club.name} — #{state.event["name"]}")
+      |> assign(:page_title, "#{club.name} — #{state.engine_event["name"]}")
       |> assign_view()
     else
       _ ->

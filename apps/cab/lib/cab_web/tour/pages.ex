@@ -158,7 +158,7 @@ defmodule CabWeb.Tour.Pages do
        you: false,
        run: false,
        short_url: short_url(),
-       page_title: "#{Demo.club().name} — #{state.event["name"]}"
+       page_title: "#{Demo.club().name} — #{state.engine_event["name"]}"
      })}
   end
 
@@ -374,7 +374,7 @@ defmodule CabWeb.Tour.Pages do
        feedback_progress: Cab.Feedback.progress(state, feedback),
        feedback_missing: Cab.Feedback.missing(state, feedback),
        suggestions: %{members: [], users: [], guest: nil},
-       page_title: "#{club.name} — #{state.event["name"]}"
+       page_title: "#{club.name} — #{state.engine_event["name"]}"
      })}
   end
 end
