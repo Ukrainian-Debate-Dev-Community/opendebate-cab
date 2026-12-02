@@ -118,7 +118,7 @@ defmodule CabWeb.ParticipantLimitTest do
       engine(4)
       conn = log_in(conn, head)
 
-      page = conn |> get(~p"/c/#{club.uuid}/owner/s/#{session.uuid}") |> html_response(200)
+      page = conn |> get(~p"/spars/#{session.uuid}/run") |> html_response(200)
       assert page =~ ~s(id="participant-limit-form")
 
       saved =

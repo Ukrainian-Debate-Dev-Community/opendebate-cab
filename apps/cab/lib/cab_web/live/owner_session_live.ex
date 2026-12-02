@@ -1,6 +1,6 @@
 defmodule CabWeb.OwnerSessionLive do
   @moduledoc """
-  `/c/:club_uuid/owner/s/:session_uuid` - the owner session page, live:
+  `/spars/:session_uuid/run` - a spar's Run tab, the club head's, live:
   signups appear as people register, and the allocator works on the
   SERVER-HELD draft (`Cab.Sessions.place/3`, `unplace/2`). A drop is one
   event; the server saves it and every open copy of the page re-renders
@@ -11,6 +11,9 @@ defmodule CabWeb.OwnerSessionLive do
   use CabWeb, :live_view
 
   alias Cab.{Accounts, Clubs, Invitations, Links, Sessions}
+
+  # the spar's scope (CabWeb.LiveScope :spar) found the club; Run is its head's
+  on_mount {CabWeb.LiveScope, :owner}
 
   @impl true
   def mount(%{"session_uuid" => session_uuid}, _session, socket) do
@@ -74,7 +77,7 @@ defmodule CabWeb.OwnerSessionLive do
         {:noreply, socket}
 
       session ->
-        {:noreply, push_navigate(socket, to: ~p"/c/#{club.uuid}/owner/s/#{session.uuid}")}
+        {:noreply, push_navigate(socket, to: spar_run_path(session.uuid))}
     end
   end
 
@@ -373,6 +376,7 @@ defmodule CabWeb.OwnerSessionLive do
       |> assign(:invitations, Invitations.for_session(session))
       |> assign(:members, Clubs.list_members(club))
       |> assign(:my_ballot_room, my_ballot_room(state, socket.assigns.current_user))
+      |> assign(:you, takes_part?(state, socket.assigns.current_user))
       |> assign_feedback(session, state)
       |> assign(
         :suggestions,
@@ -422,6 +426,12 @@ defmodule CabWeb.OwnerSessionLive do
   end
 
   defp my_ballot_room(_state, _user), do: nil
+
+  # the head debates in their own spar too: registered, or a room's chair
+  defp takes_part?(state, user) do
+    Enum.any?(state.signups, &Sessions.own_participant?(&1, user)) or
+      Enum.any?(state.rooms, &Sessions.room_chair?(&1, user))
+  end
 
   defp with_user(id, wrap) do
     case Accounts.get_user(to_int(id)) do

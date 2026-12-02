@@ -9,7 +9,7 @@
   <.chrome
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
-      {@state.event["name"], ~p"/c/#{@club.uuid}/s/#{@session.uuid}"}
+      {@state.event["name"], spar_path(@session.uuid)}
     ]}
     here={
       gettext("Room %{room} — %{status}",

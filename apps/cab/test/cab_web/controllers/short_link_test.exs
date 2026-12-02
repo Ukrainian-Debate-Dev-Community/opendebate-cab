@@ -50,7 +50,7 @@ defmodule CabWeb.ShortLinkTest do
     Cab.Repo.update!(Ecto.Changeset.change(session, started_at: ~U[2026-10-22 18:00:00Z]))
 
     assert redirected_to(get(conn, "/#{code(session)}")) ==
-             "/c/#{club.uuid}/s/#{session.uuid}"
+             "/spars/#{session.uuid}"
 
     # rooms are numbered in creation order: engine room 72 is R1
     assert redirected_to(get(conn, "/#{code(session)}/1")) ==
@@ -60,7 +60,7 @@ defmodule CabWeb.ShortLinkTest do
              "/c/#{club.uuid}/s/#{session.uuid}/rooms/90"
 
     missing = get(conn, "/#{code(session)}/7")
-    assert redirected_to(missing) == "/c/#{club.uuid}/s/#{session.uuid}"
+    assert redirected_to(missing) == "/spars/#{session.uuid}"
     assert Phoenix.Flash.get(missing.assigns.flash, :info) =~ "Room 7 is not open yet"
   end
 
@@ -70,8 +70,8 @@ defmodule CabWeb.ShortLinkTest do
     assert get(conn, "/signin") |> html_response(200)
   end
 
-  test "the spar page shows its short link", %{conn: conn, club: club, session: session} do
-    html = conn |> get(~p"/c/#{club.uuid}/s/#{session.uuid}") |> html_response(200)
+  test "the spar page shows its short link", %{conn: conn, club: _club, session: session} do
+    html = conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
     assert html =~ ~s(id="session-short-link")
     assert html =~ "/#{code(session)}"
   end

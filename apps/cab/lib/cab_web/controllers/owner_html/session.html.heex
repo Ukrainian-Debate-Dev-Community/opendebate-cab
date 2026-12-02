@@ -83,7 +83,7 @@
     </:seg>
     <:seg
       :if={@view == :finished and @state.stage == :done}
-      href={~p"/c/#{@club.uuid}/s/#{@current.uuid}"}
+      href={spar_path(@current.uuid)}
     >
       {gettext("Results")}
     </:seg>
@@ -99,6 +99,7 @@
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
+    <.spar_tabs :if={assigns[:you] != nil} spar={@current} active={:run} you={@you} run />
 
     <.page_head kicker={gettext("Run the spar")} title={@state.event["name"]}>
       <:meta>
@@ -131,7 +132,7 @@
       <:step
         :for={{step, name} <- step_names()}
         state={step_state(@state, step)}
-        patch={~p"/c/#{@club.uuid}/owner/s/#{@current.uuid}?#{[stage: step]}"}
+        patch={spar_run_path(@current.uuid, step)}
         open={@view == step}
       >
         {name}
@@ -181,7 +182,7 @@
         <.section title={gettext("Spar")} pad>
           <%= if @state.stage == :done do %>
             {gettext("This spar is finished — results live on the")}
-            <.link href={~p"/c/#{@club.uuid}/s/#{@current.uuid}"}>{gettext("spar page")}</.link>.
+            <.link href={spar_path(@current.uuid)}>{gettext("spar page")}</.link>.
             <p>
               {gettext(
                 "Reopen it to edit a ballot or finish again: the results stay, the winners are recorded anew."

@@ -127,12 +127,12 @@ defmodule CabWeb.EightPagesTest do
       %{conn: conn, head: head, club: club, session: session}
     end
 
-    test "signup: who's registered, public", %{conn: conn, club: club, session: session} do
+    test "signup: who's registered, public", %{conn: conn, club: _club, session: session} do
       stub_stage([
         %{"id" => 41, "user_id" => 144, "role" => "speaker", "display_name" => "Anna K"}
       ])
 
-      html = conn |> get(~p"/c/#{club.uuid}/s/#{session.uuid}") |> html_response(200)
+      html = conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
 
       # the stage is written out as words in the crumb - no pill
       assert html =~ "registration open"
@@ -143,7 +143,7 @@ defmodule CabWeb.EightPagesTest do
     end
 
     test "running: rooms with side-colored cells and status words, my row tinted, judge sees you",
-         %{conn: conn, club: club, session: session} do
+         %{conn: conn, club: _club, session: session} do
       viewer = user_fixture(%{node_user_id: 144})
 
       stub_stage(
@@ -157,7 +157,7 @@ defmodule CabWeb.EightPagesTest do
       html =
         conn
         |> log_in(viewer)
-        |> get(~p"/c/#{club.uuid}/s/#{session.uuid}")
+        |> get(~p"/spars/#{session.uuid}")
         |> html_response(200)
 
       assert html =~ "running"
@@ -177,20 +177,20 @@ defmodule CabWeb.EightPagesTest do
       judge_html =
         conn
         |> log_in(judge)
-        |> get(~p"/c/#{club.uuid}/s/#{session.uuid}")
+        |> get(~p"/spars/#{session.uuid}")
         |> html_response(200)
 
       assert judge_html =~ ">you</b>"
       refute judge_html =~ "Fill ballot"
       refute judge_html =~ "/rooms/71/ballot"
-      assert judge_html =~ ~s(href="/me")
-      assert judge_html =~ "Your seat, the motion, the ballot and feedback are on"
+      assert judge_html =~ ~s(href="/spars/#{session.uuid}/you")
+      assert judge_html =~ "Your seat, the motion, the ballot and feedback are under"
     end
 
-    test "done: results, ranks, winner", %{conn: conn, club: club, session: session} do
+    test "done: results, ranks, winner", %{conn: conn, club: _club, session: session} do
       stub_stage([], [room("confirmed", 199)], "completed")
 
-      html = conn |> get(~p"/c/#{club.uuid}/s/#{session.uuid}") |> html_response(200)
+      html = conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
 
       assert html =~ "finished"
       # the winners are the people who played; team names stay internal
@@ -222,10 +222,9 @@ defmodule CabWeb.EightPagesTest do
       assert html =~ "Team points"
     end
 
-    test "a foreign session uuid under this club is 404", %{conn: conn, club: club} do
-      other = club_fixture(user_fixture(%{node_user_id: 20}), %{engine_organisation_id: 4})
-      foreign = session_fixture(other, engine_event_id: 12)
-      assert_error_sent 404, fn -> get(conn, ~p"/c/#{club.uuid}/s/#{foreign.uuid}") end
+    test "an unknown spar is 404", %{conn: conn} do
+      assert_error_sent 404, fn -> get(conn, ~p"/spars/#{Ecto.UUID.generate()}") end
+      assert_error_sent 404, fn -> get(conn, ~p"/spars/not-a-uuid") end
     end
   end
 

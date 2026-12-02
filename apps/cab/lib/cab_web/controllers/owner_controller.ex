@@ -191,7 +191,7 @@ defmodule CabWeb.OwnerController do
            Sessions.open(head, conn.assigns.club, name, scheduled_at, limit, format) do
       conn
       |> put_flash(:info, gettext("Spar opened. Registration is open."))
-      |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}")
+      |> redirect(to: spar_run_path(session.uuid))
     else
       {:error, {:fields, errors}} ->
         conn
@@ -536,7 +536,7 @@ defmodule CabWeb.OwnerController do
   def confirm_delete(conn, %{"session_uuid" => session_uuid}) do
     case Sessions.get_for_club(conn.assigns.club, session_uuid) do
       %Session{} = session ->
-        back = ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}"
+        back = spar_run_path(session.uuid)
 
         case Sessions.state(%{session | club: conn.assigns.club}) do
           {:ok, state} ->
@@ -576,12 +576,12 @@ defmodule CabWeb.OwnerController do
           {:error, :conflict, message} ->
             conn
             |> put_flash(:error, message)
-            |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}")
+            |> redirect(to: spar_run_path(session.uuid))
 
           {:error, message} ->
             conn
             |> put_flash(:error, error_message(message))
-            |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}")
+            |> redirect(to: spar_run_path(session.uuid))
         end
 
       nil ->
@@ -638,7 +638,7 @@ defmodule CabWeb.OwnerController do
   def reopen_session(conn, %{"session_uuid" => session_uuid}) do
     case Sessions.get_for_club(conn.assigns.club, session_uuid) do
       %Session{} = session ->
-        back = ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}"
+        back = spar_run_path(session.uuid)
 
         case Sessions.reopen_session(conn.assigns.current_user, session) do
           :ok ->
@@ -665,17 +665,17 @@ defmodule CabWeb.OwnerController do
           :ok ->
             conn
             |> put_flash(:info, gettext("Spar finished."))
-            |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{session.uuid}")
+            |> redirect(to: spar_path(session.uuid))
 
           {:error, :conflict, message} ->
             conn
             |> put_flash(:error, message)
-            |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}")
+            |> redirect(to: spar_run_path(session.uuid))
 
           {:error, message} ->
             conn
             |> put_flash(:error, error_message(message))
-            |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}")
+            |> redirect(to: spar_run_path(session.uuid))
         end
 
       nil ->
@@ -701,7 +701,7 @@ defmodule CabWeb.OwnerController do
   defp with_session(conn, session_uuid, fun) do
     case Sessions.get_for_club(conn.assigns.club, session_uuid) do
       %Session{} = session ->
-        back = ~p"/c/#{conn.assigns.club.uuid}/owner/s/#{session.uuid}"
+        back = spar_run_path(session.uuid)
 
         case fun.(session) do
           {:ok, info} -> conn |> put_flash(:info, info) |> redirect(to: back)

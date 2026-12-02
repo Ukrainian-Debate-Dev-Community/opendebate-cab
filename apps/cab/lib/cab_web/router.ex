@@ -65,6 +65,15 @@ defmodule CabWeb.Router do
       live "/me", MeLive, :show
     end
 
+    # a spar's own pages, whatever club runs it: the spar (everyone),
+    # You (a participant's seat, motion, ballot, feedback) and Run (the
+    # club head's stages) - one place per event, sections by role
+    live_session :spar, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :spar}] do
+      live "/spars/:session_uuid", SessionLive, :show
+      live "/spars/:session_uuid/you", SeatLive, :show
+      live "/spars/:session_uuid/run", OwnerSessionLive, :show
+    end
+
     # a member's saved answers for one club (My clubs -> Edit)
     get "/me/clubs/:club_uuid/answers", MeController, :edit_answers
     post "/me/clubs/:club_uuid/answers", MeController, :update_answers
@@ -121,13 +130,11 @@ defmodule CabWeb.Router do
     # the club page's registration section (#register) posts here
     post "/register", ClubPublicController, :register
 
-    # THE session page, public and stage-aware (reached via the
-    # sidenav Rooms item). Its actions are identity-gated, not
-    # tree-gated: a member judge, the head and a guest judge (session
-    # identity from /l/:code) all ballot here; anyone cancels only
-    # their OWN registration.
+    # the spar page moved to /spars/:uuid; old links and QR codes land there
+    get "/s/:session_uuid", SparRedirectController, :spar
+
+    # a room's page, the head's (anyone else goes to their You)
     live_session :club_public, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :club}] do
-      live "/s/:session_uuid", SessionLive, :show
       live "/s/:session_uuid/rooms/:id", RoomLive, :show
     end
 
@@ -167,10 +174,8 @@ defmodule CabWeb.Router do
     post "/owner/join-requests/:id/decline", OwnerController, :decline
     post "/owner/members/:user_id/remove", OwnerController, :remove_member
 
-    live_session :club_owner,
-      on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :club}, {CabWeb.LiveScope, :owner}] do
-      live "/owner/s/:session_uuid", OwnerSessionLive, :show
-    end
+    # the head's spar console moved to /spars/:uuid/run
+    get "/owner/s/:session_uuid", SparRedirectController, :run
 
     post "/owner/sessions/:session_uuid/start", OwnerController, :start
     post "/owner/sessions/:session_uuid/close-signups", OwnerController, :close_signups

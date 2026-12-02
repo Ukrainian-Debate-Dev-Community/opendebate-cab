@@ -237,7 +237,7 @@ defmodule CabWeb.ClubPublicHTML do
           <% {:running, _done} -> %>
             <div class="pad">
               {gettext("The spar is running.")}
-              <.link href={~p"/c/#{@club.uuid}/s/#{@registration.session.uuid}"}>
+              <.link href={spar_path(@registration.session.uuid)}>
                 {gettext("watch rooms")}
               </.link>
               <p>{gettext("No spars are open for registration right now.")}</p>

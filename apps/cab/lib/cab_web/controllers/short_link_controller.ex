@@ -26,13 +26,13 @@ defmodule CabWeb.ShortLinkController do
   defp open_session(conn, session) do
     if Sessions.stage_of(session) == :signup,
       do: redirect(conn, to: CabWeb.ClubPublicController.register_path(session)),
-      else: redirect(conn, to: ~p"/c/#{session.club.uuid}/s/#{session.uuid}")
+      else: redirect(conn, to: spar_path(session.uuid))
   end
 
   # GET /:short/:room
   def room(conn, %{"short" => short, "room" => room}) do
     with_session(conn, short, fn session ->
-      page = ~p"/c/#{session.club.uuid}/s/#{session.uuid}"
+      page = spar_path(session.uuid)
 
       with {no, ""} when no > 0 <- Integer.parse(room),
            id when is_integer(id) <- Sessions.room_id_by_number(session, no) do

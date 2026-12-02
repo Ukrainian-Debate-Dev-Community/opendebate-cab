@@ -105,9 +105,9 @@ defmodule CabWeb.PeopleBatchTest do
     |> Plug.Conn.put_private(:plug_skip_csrf_protection, true)
   end
 
-  defp page(conn, user, club, session) do
+  defp page(conn, user, _club, session) do
     {:ok, view, _html} =
-      conn |> log_in(user) |> live(~p"/c/#{club.uuid}/owner/s/#{session.uuid}?stage=registration")
+      conn |> log_in(user) |> live(~p"/spars/#{session.uuid}/run?stage=registration")
 
     view
   end
@@ -245,7 +245,7 @@ defmodule CabWeb.PeopleBatchTest do
       agent = stub_engine(signups)
 
       assert_error_sent 403, fn ->
-        conn |> log_in(member) |> get(~p"/c/#{club.uuid}/owner/s/#{session.uuid}")
+        conn |> log_in(member) |> get(~p"/spars/#{session.uuid}/run")
       end
 
       admin =

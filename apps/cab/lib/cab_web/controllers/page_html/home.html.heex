@@ -78,7 +78,7 @@
               {gettext("registration closed")}
             <% {session, :running, _rooms} -> %>
               {gettext("running")} —
-              <.link href={~p"/c/#{club.uuid}/s/#{session.uuid}"}>
+              <.link href={spar_path(session.uuid)}>
                 {gettext("watch rooms")}
               </.link>
           <% end %>

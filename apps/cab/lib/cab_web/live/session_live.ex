@@ -1,11 +1,9 @@
 defmodule CabWeb.SessionLive do
   @moduledoc """
-  P6 `/c/:club_uuid/s/:session_uuid` - THE session page, live: one
-  page per session, public, stage-aware, re-read whenever the session
-  announces a change (signups, rooms, motions, ballots, finish).
-
-  A participant works on their hub - My page, or a guest's personal
-  link page - which this page points to.
+  `/spars/:session_uuid` - a spar's page, live: public, stage-aware,
+  re-read whenever the spar announces a change (signups, rooms,
+  motions, ballots, finish). Its tabs lead a participant to You (their
+  seat, motion, ballot, feedback) and the club's head to Run.
   """
   use CabWeb, :live_view
 
@@ -13,28 +11,17 @@ defmodule CabWeb.SessionLive do
   alias Cab.Sessions
 
   @impl true
-  def mount(%{"session_uuid" => session_uuid}, _session, socket) do
-    club = socket.assigns.club
+  def mount(_params, _session, socket) do
+    %{club: club, spar: spar, club_role: club_role} = socket.assigns
+    session = %{spar | club: club}
+    if connected?(socket), do: Sessions.subscribe(session)
 
-    case Sessions.get_for_club(club, session_uuid) do
-      nil ->
-        raise CabWeb.NotFoundError
-
-      # the head runs an unfinished session from its own page, which
-      # links here once the session is done and the results are in
-      %{finished_at: nil} = session when socket.assigns.club_role in [:owner, :admin] ->
-        {:ok, redirect(socket, to: ~p"/c/#{club.uuid}/owner/s/#{session.uuid}")}
-
-      session ->
-        session = %{session | club: club}
-        if connected?(socket), do: Sessions.subscribe(session)
-
-        {:ok,
-         socket
-         |> assign(:session, session)
-         |> assign(:short_url, Sessions.short_url(session))
-         |> load()}
-    end
+    {:ok,
+     socket
+     |> assign(:session, session)
+     |> assign(:run, Cab.Clubs.covers?(club_role, :owner))
+     |> assign(:short_url, Sessions.short_url(session))
+     |> load()}
   end
 
   @impl true
@@ -63,8 +50,8 @@ defmodule CabWeb.SessionLive do
     |> assign_feedback(session, state, user)
     |> assign(:my_signup, my_signup)
     |> assign(:guest, user != nil and Map.get(user, :guest, false))
-    |> assign(:hub, CabWeb.Hub.home(user))
     |> assign(:my_room_id, my_room_id(state, user, my_signup))
+    |> assign(:you, my_signup != nil or chairs?(state, user))
     |> assign(:page_title, "#{club.name} — #{state.event["name"]}")
   end
 
@@ -96,6 +83,11 @@ defmodule CabWeb.SessionLive do
         |> redirect(to: ~p"/c/#{club.uuid}")
     end
   end
+
+  defp chairs?(%{rooms: rooms}, %User{} = user),
+    do: Enum.any?(rooms, &Sessions.room_chair?(&1, user))
+
+  defp chairs?(_state, _user), do: false
 
   defp my_signup(%{signups: signups}, %User{} = user),
     do: Enum.find(signups, &Sessions.own_participant?(&1, user))

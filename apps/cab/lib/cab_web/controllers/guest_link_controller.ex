@@ -71,7 +71,7 @@ defmodule CabWeb.GuestLinkController do
         {:error, message} ->
           conn
           |> put_flash(:error, message)
-          |> redirect(to: ~p"/c/#{link.session.club.uuid}/s/#{link.session.uuid}")
+          |> redirect(to: spar_path(link.session.uuid))
       end
     else
       nil ->

@@ -98,7 +98,7 @@ defmodule CabWeb.ShellPagesTest do
 
       # public: the roster behind the wall; registration is not a
       # sidebar item
-      refute html =~ ~s(href="/c/#{club.uuid}/s/#{session.uuid}")
+      refute html =~ ~s(href="/spars/#{session.uuid}")
       assert html =~ ~s(href="/c/#{club.uuid}/standings/teams")
       assert html =~ ~s(href="/c/#{club.uuid}/members")
       refute html =~ ~s(class="item">Register<)
@@ -106,7 +106,7 @@ defmodule CabWeb.ShellPagesTest do
       # the owner's sidenav targets the owner trees
       owner_html = conn |> log_in(head) |> get(~p"/c/#{club.uuid}") |> html_response(200)
       assert owner_html =~ ">Spars<"
-      assert owner_html =~ ~s(href="/c/#{club.uuid}/owner/s/#{session.uuid}")
+      assert owner_html =~ ~s(href="/spars/#{session.uuid}/run")
       assert owner_html =~ ~s(href="/c/#{club.uuid}/owner/members")
       assert owner_html =~ ~s(href="/c/#{club.uuid}/owner")
 

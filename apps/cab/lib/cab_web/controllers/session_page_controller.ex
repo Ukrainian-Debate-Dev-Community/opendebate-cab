@@ -33,7 +33,7 @@ defmodule CabWeb.SessionPageController do
     back = fn session ->
       if params["from"] == "club",
         do: ~p"/c/#{club.uuid}?#{[session: session.uuid]}" <> "#register",
-        else: ~p"/c/#{club.uuid}/s/#{session.uuid}"
+        else: spar_path(session.uuid)
     end
 
     with %User{} = user <- conn.assigns.current_user,
@@ -124,7 +124,7 @@ defmodule CabWeb.SessionPageController do
         :ok ->
           conn
           |> put_flash(:info, gettext("Ballot submitted."))
-          |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{session.uuid}")
+          |> redirect(to: spar_path(session.uuid))
 
         {:error, :forbidden} ->
           conn |> CabWeb.ErrorHTML.respond(403)
@@ -234,7 +234,7 @@ defmodule CabWeb.SessionPageController do
   defp bounce(conn, session_uuid, message) do
     conn
     |> put_flash(:error, message)
-    |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{session_uuid}")
+    |> redirect(to: spar_path(session_uuid))
   end
 
   defp presence(value) when is_binary(value) do

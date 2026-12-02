@@ -1,0 +1,68 @@
+<Layouts.app
+  flash={@flash}
+  current_user={@current_user}
+  club={@club}
+  club_role={@club_role}
+  nav_session={@nav_session}
+  active="club"
+>
+  <.chrome
+    crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}, {@state.event["name"], spar_path(@session)}]}
+    here={gettext("You")}
+  >
+  </.chrome>
+
+  <div class="pbody">
+    <.flash_banners flash={@flash} />
+    <.spar_tabs spar={@session} active={:you} you run={@run} />
+    <% dot = CabWeb.MeHTML.tab_dot(@seats) %>
+    <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
+    </div>
+
+    <.page_head kicker={gettext("Spar")} title={@state.event["name"]}>
+      <:meta>
+        <.local_time
+          at={@session.scheduled_at || @session.inserted_at}
+          as={if @session.scheduled_at, do: :datetime, else: :date}
+        />
+        <.tag kind={stage_kind(@state.stage)}>{stage_words(@state.stage)}</.tag>
+      </:meta>
+    </.page_head>
+
+    <%!-- seated: the room, the motion, the ballot, feedback --%>
+    <CabWeb.MeHTML.now
+      :for={seat <- @seats}
+      seat={seat}
+      current_user={@current_user}
+      ballot_drafts={@ballot_drafts}
+      feedback_drafts={@feedback_drafts}
+    />
+
+    <%= if @seats == [] do %>
+      <%= cond do %>
+        <% @state.stage == :done -> %>
+          <.banner kind={:info}>
+            {gettext("This spar is finished.")}
+            <.link navigate={spar_path(@session)}>{gettext("The results are on the spar's page.")}</.link>
+          </.banner>
+        <% is_nil(@my_signup) -> %>
+          <.banner kind={:info} id="you-not-registered">
+            {gettext("You are not registered for this spar.")}
+            <.link navigate={spar_path(@session)}>{gettext("Open the spar")}</.link>
+          </.banner>
+        <% @state.stage == :running -> %>
+          <.banner kind={:info} id="you-no-seat">
+            {gettext(
+              "You are not in a room in this draw. Ask the club's head if that is a mistake."
+            )}
+          </.banner>
+        <% true -> %>
+          <.banner kind={:good} id="you-registered">
+            {gettext("You are registered for this spar.")}
+            <span :if={@checked_in}>{gettext("The head has checked you in.")}</span>
+            {gettext("Your seat, the motion and the ballot appear here once the draw is out.")}
+          </.banner>
+      <% end %>
+    <% end %>
+  </div>
+</Layouts.app>

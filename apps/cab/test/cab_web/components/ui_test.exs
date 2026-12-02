@@ -161,7 +161,7 @@ defmodule CabWeb.UiTest do
 
     assert owner_html =~ ~s(href="/c/abc/owner")
     assert owner_html =~ ">Spars<"
-    assert owner_html =~ ~s(href="/c/abc/owner/s/s1")
+    assert owner_html =~ ~s(href="/spars/s1/run")
     assert owner_html =~ ~s(href="/c/abc/owner/members")
 
     # with no session yet Sessions falls back to the club's edit view
@@ -185,7 +185,7 @@ defmodule CabWeb.UiTest do
       <.sidenav club={@club} club_role={:owner} nav_session={@done} />
       """)
 
-    assert owner_done =~ ~s(href="/c/abc/owner/s/s0")
+    assert owner_done =~ ~s(href="/spars/s0/run")
 
     # a private club's roster is members-only, so outsiders lose the item
     assigns = %{assigns | club: %{assigns.club | is_private: true}}
