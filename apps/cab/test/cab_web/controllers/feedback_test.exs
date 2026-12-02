@@ -447,7 +447,7 @@ defmodule CabWeb.FeedbackTest do
         conn
         |> log_in(anna)
         |> post(~p"/api/cab/v1/rooms/71/feedback", %{
-          session_uuid: event.uuid,
+          event_uuid: event.uuid,
           accuracy: 8,
           reasoning: 7,
           discussion: "Clear call."
@@ -460,7 +460,7 @@ defmodule CabWeb.FeedbackTest do
         conn
         |> log_in(anna)
         |> post(~p"/api/cab/v1/rooms/71/feedback", %{
-          session_uuid: event.uuid,
+          event_uuid: event.uuid,
           accuracy: 8,
           reasoning: 7,
           discussion: "Twice."
@@ -469,7 +469,7 @@ defmodule CabWeb.FeedbackTest do
 
       assert again["error"] =~ "already sent"
 
-      path = ~p"/api/cab/v1/sessions/#{event.uuid}/feedback"
+      path = ~p"/api/cab/v1/events/#{event.uuid}/feedback"
       as_head = conn |> log_in(head) |> get(path) |> json_response(200)
       assert [%{"team" => "Team 1", "accuracy" => 8, "room" => "R1"}] = as_head["feedback"]
       assert [%{"room" => "R1", "sent" => 1, "teams" => 4}] = as_head["progress"]

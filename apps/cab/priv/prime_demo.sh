@@ -80,15 +80,15 @@ req nina POST "/api/cab/v1/clubs/$KYIV/join-requests" \
 [ "$STATUS" = "201" ] || fail "join nina: $STATUS"
 
 echo "== open session + sign-ups (9 people; you seat the judge by dragging)"
-req me POST "/api/cab/v1/clubs/$KYIV/sessions" '{"name":"Thursday practice"}'
+req me POST "/api/cab/v1/clubs/$KYIV/events" '{"name":"Thursday practice"}'
 [ "$STATUS" = "201" ] || fail "open session: $STATUS"
 SESS=$(jq -r '.uuid' "$BODY")
 echo "   shared registration URL (give this to guests): $BASE/r/$SESS"
 for u in s1 s2 s3 s4 s5 s6 s7 s8; do
-  req "$u" POST "/api/cab/v1/sessions/$SESS/signups" '{}'
+  req "$u" POST "/api/cab/v1/events/$SESS/signups" '{}'
   [ "$STATUS" = "201" ] || fail "signup $u: $STATUS"
 done
-req j1 POST "/api/cab/v1/sessions/$SESS/signups" '{}'
+req j1 POST "/api/cab/v1/events/$SESS/signups" '{}'
 [ "$STATUS" = "201" ] || fail "signup j1: $STATUS"
 
 echo "== Lviv Debate Society (you are an outsider)"

@@ -93,8 +93,8 @@ defmodule CabWeb.ClubScope do
     resolve_event(conn.path_params["event_uuid"] || conn.path_params["uuid"] || "")
   end
 
-  # the API's room calls name their event in the body: "session_uuid" as
-  # documented until the /events API (E4), "event_uuid" already accepted
+  # the API's room calls name their event in the body: "event_uuid"
+  # ("session_uuid", its old name, until the release after next)
   defp resolve(conn, :room_event) do
     case conn.params["event_uuid"] || conn.params["session_uuid"] do
       uuid when is_binary(uuid) -> resolve_event(uuid)

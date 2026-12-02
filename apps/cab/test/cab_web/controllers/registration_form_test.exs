@@ -670,7 +670,7 @@ defmodule CabWeb.RegistrationFormTest do
       body =
         conn
         |> log_in(head)
-        |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
+        |> get(~p"/api/cab/v1/events/#{event.uuid}/links")
         |> json_response(200)
 
       assert [%{"answers" => [email, phone, first_time]}] = body["links"]
@@ -719,7 +719,7 @@ defmodule CabWeb.RegistrationFormTest do
       refute own =~ "greta@example.com"
 
       for path <- [
-            ~p"/api/cab/v1/sessions/#{event.uuid}",
+            ~p"/api/cab/v1/events/#{event.uuid}",
             ~p"/api/cab/v1/clubs/#{club.uuid}",
             ~p"/api/cab/v1/clubs"
           ] do
@@ -730,7 +730,7 @@ defmodule CabWeb.RegistrationFormTest do
 
       assert conn
              |> log_in(member)
-             |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
+             |> get(~p"/api/cab/v1/events/#{event.uuid}/links")
              |> json_response(403)
 
       assert conn

@@ -21,7 +21,35 @@ defmodule CabWeb.Api.EventController do
               :room_count
             ]
 
-  # POST /api/cab/v1/clubs/:uuid/sessions
+  # GET /api/cab/v1/events?kind=&club=&status=&mine=&limit= - events
+  # across clubs as the viewer may see them (Cab.Events.list/2): the
+  # Spars and Tournaments lists, from cab's rows only
+  def index(conn, params) do
+    filters = Map.take(params, ~w(kind club status mine limit))
+
+    with {:ok, events} <- Events.list(conn.assigns.current_user, filters) do
+      json(conn, %{events: Enum.map(events, &listed/1)})
+    end
+  end
+
+  defp listed(event) do
+    %{
+      uuid: event.uuid,
+      kind: event.kind,
+      name: event.name,
+      format: event.format,
+      status: event.status,
+      club: %{uuid: event.club.uuid, name: event.club.name},
+      scheduled_at: event.scheduled_at,
+      started_at: event.started_at,
+      finished_at: event.finished_at,
+      signups_count: event.signups_count,
+      max_participants: event.max_participants,
+      winner: event.winner_name
+    }
+  end
+
+  # POST /api/cab/v1/clubs/:uuid/events
   # {"name": optional, "date": "YYYY-MM-DD" optional, "time": "HH:MM" optional,
   #  "format": "bp" | "aus" optional (BP)}
   def create(conn, params) do
@@ -36,11 +64,11 @@ defmodule CabWeb.Api.EventController do
            Events.open(user, conn.assigns.club, params["name"], scheduled_at, nil, format) do
       conn
       |> put_status(201)
-      |> json(%{uuid: event.uuid, scheduled_at: event.scheduled_at})
+      |> json(%{uuid: event.uuid, kind: event.kind, scheduled_at: event.scheduled_at})
     end
   end
 
-  # GET /api/cab/v1/sessions/:uuid - the event as anyone may read it: names,
+  # GET /api/cab/v1/events/:uuid - the event as anyone may read it: names,
   # stage, rooms, motions and results, no engine ids or accounts. The
   # club head also gets every room's and person's `id` (their API calls
   # address rooms and people by it); a room's chair gets them for the
@@ -55,6 +83,7 @@ defmodule CabWeb.Api.EventController do
 
       json(conn, %{
         uuid: event.uuid,
+        kind: event.kind,
         club_uuid: club.uuid,
         name: state.engine_event["name"],
         format: event.format,
@@ -132,7 +161,7 @@ defmodule CabWeb.Api.EventController do
   defp with_id(map, id, true), do: Map.put(map, :id, id)
   defp with_id(map, _id, _ids?), do: map
 
-  # POST /api/cab/v1/sessions/:uuid/start {"rooms": [...]} - M9's one
+  # POST /api/cab/v1/events/:uuid/start {"rooms": [...]} - M9's one
   # action: closes registration and creates the rooms from the
   # allocator state (the spec is REQUIRED; nothing is auto-placed)
   def start(conn, %{"rooms" => rooms_spec}) when is_list(rooms_spec) do
@@ -151,7 +180,7 @@ defmodule CabWeb.Api.EventController do
     })
   end
 
-  # POST /api/cab/v1/sessions/:uuid/reopen-registration - pending rooms
+  # POST /api/cab/v1/events/:uuid/reopen-registration - pending rooms
   # die, the public window opens again
   def reopen_registration(conn, _params) do
     with {:ok, event} <-
@@ -160,7 +189,7 @@ defmodule CabWeb.Api.EventController do
     end
   end
 
-  # PUT /api/cab/v1/sessions/:uuid/room-count {"rooms": 1..20 | "automatic"
+  # PUT /api/cab/v1/events/:uuid/room-count {"rooms": 1..20 | "automatic"
   # | null} - the allocator's room count, set by hand or automatic again;
   # 409 once the rooms are made
   def room_count(conn, %{"rooms" => rooms}) do
@@ -177,7 +206,7 @@ defmodule CabWeb.Api.EventController do
   def room_count(_conn, _params),
     do: {:error, %{rooms: "rooms is required: 1 to #{Events.max_rooms()}, or \"automatic\""}}
 
-  # POST /api/cab/v1/sessions/:uuid/close-signups - flow-2's explicit
+  # POST /api/cab/v1/events/:uuid/close-signups - flow-2's explicit
   # "sign-ups close" edge; 409 unless the event is :signup
   def close_signups(conn, _params) do
     with {:ok, event} <- Events.close_signups(conn.assigns.event) do
@@ -185,21 +214,21 @@ defmodule CabWeb.Api.EventController do
     end
   end
 
-  # POST /api/cab/v1/sessions/:uuid/reopen-signups - 409 unless :closed
+  # POST /api/cab/v1/events/:uuid/reopen-signups - 409 unless :closed
   def reopen_signups(conn, _params) do
     with {:ok, event} <- Events.reopen_signups(conn.assigns.event) do
       json(conn, %{uuid: event.uuid, stage: :signup})
     end
   end
 
-  # POST /api/cab/v1/sessions/:uuid/finish
+  # POST /api/cab/v1/events/:uuid/finish
   def finish(conn, _params) do
     with :ok <- Events.finish(conn.assigns.current_user, conn.assigns.event) do
       json(conn, %{uuid: conn.assigns.event.uuid, status: "completed"})
     end
   end
 
-  # DELETE /api/cab/v1/sessions/:uuid - head deletes an event nobody
+  # DELETE /api/cab/v1/events/:uuid - head deletes an event nobody
   # signed up for: engine event archived, gateway row removed; 409 once
   # it has sign-ups, rooms or ballots, or finished
   def delete(conn, _params) do
