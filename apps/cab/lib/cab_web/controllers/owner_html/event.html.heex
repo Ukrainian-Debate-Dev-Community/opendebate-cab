@@ -3,7 +3,7 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active="sessions"
 >
   <%!-- the command bar carries the actions of the stage on view --%>
@@ -38,7 +38,7 @@
       {gettext("Reopen registration")}
     </:seg>
     <:seg
-      :if={@view == :registration and Cab.Sessions.deletable?(@state)}
+      :if={@view == :registration and Cab.Events.deletable?(@state)}
       href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/delete"}
       quiet
     >
@@ -108,26 +108,26 @@
       </:meta>
     </.page_head>
 
-    <%!-- which of the club's sessions this page runs --%>
+    <%!-- which of the club's events this page runs --%>
     <form
-      :if={length(@club_sessions) > 1}
-      id="session-picker"
-      class="session-picker"
-      phx-change="pick_session"
+      :if={length(@club_events) > 1}
+      id="event-picker"
+      class="event-picker"
+      phx-change="pick_event"
     >
-      <label for="session-picker-select">{gettext("Spar")}</label>
-      <select id="session-picker-select" name="session" class="input">
+      <label for="event-picker-select">{gettext("Spar")}</label>
+      <select id="event-picker-select" name="event" class="input">
         <option
-          :for={session <- @club_sessions}
-          value={session.uuid}
-          selected={session.uuid == @current.uuid}
+          :for={event <- @club_events}
+          value={event.uuid}
+          selected={event.uuid == @current.uuid}
         >
-          {picker_label(session, @zone)}
+          {picker_label(event, @zone)}
         </option>
       </select>
     </form>
 
-    <%!-- where the session is; each stage opens its own part of the page --%>
+    <%!-- where the event is; each stage opens its own part of the page --%>
     <.steps label={gettext("Spar stages")}>
       <:step
         :for={{step, name} <- step_names()}

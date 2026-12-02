@@ -9,7 +9,7 @@ defmodule CabWeb.FeedbackTest do
   import Cab.Fixtures
 
   alias Cab.Feedback
-  alias Cab.Sessions
+  alias Cab.Events
 
   # the engine as feedback sees it: one room R1 (id 71), the chair is
   # participant 90; OG (team 1001) is Anna 301 + Bohdan 302, OO (team
@@ -23,8 +23,8 @@ defmodule CabWeb.FeedbackTest do
     outsider = user_fixture(%{node_user_id: 555})
     greta = user_fixture(%{node_user_id: nil, username: "guest-greta", name: "Greta"})
 
-    session =
-      session_fixture(club,
+    event =
+      event_fixture(club,
         engine_event_id: 11,
         engine_round_id: 21,
         name: "Feedback night",
@@ -32,7 +32,7 @@ defmodule CabWeb.FeedbackTest do
         rooms_count: 1
       )
 
-    link_fixture(greta, session, participant_id: 304)
+    link_fixture(greta, event, participant_id: 304)
 
     {:ok, engine} =
       Agent.start_link(fn ->
@@ -45,7 +45,7 @@ defmodule CabWeb.FeedbackTest do
       conn: conn,
       head: head,
       club: club,
-      session: %{session | club: club},
+      event: %{event | club: club},
       anna: anna,
       bohdan: bohdan,
       judge: judge,
@@ -188,21 +188,21 @@ defmodule CabWeb.FeedbackTest do
   end
 
   # the head finished: the engine's event is completed, cab's row has finished_at
-  defp finish(session, engine) do
+  defp finish(event, engine) do
     Agent.update(engine, &%{&1 | engine_status: "completed"})
 
-    session
+    event
     |> Ecto.Changeset.change(finished_at: DateTime.utc_now(:second))
     |> Cab.Repo.update!()
-    |> Map.put(:club, session.club)
+    |> Map.put(:club, event.club)
   end
 
   describe "the form" do
     test "is added to the event once, with both scoring questions", %{
-      session: session,
+      event: event,
       engine: engine
     } do
-      assert :ok = Feedback.ensure_form(session)
+      assert :ok = Feedback.ensure_form(event)
 
       assert ["accuracy", "reasoning"] =
                Agent.get(engine, &Enum.map(&1.questions, fn q -> q["key"] end))
@@ -219,15 +219,15 @@ defmodule CabWeb.FeedbackTest do
                Agent.get(engine, & &1.questions)
 
       # present already: nothing is added twice
-      assert :ok = Feedback.ensure_form(session)
+      assert :ok = Feedback.ensure_form(event)
       assert length(Agent.get(engine, & &1.questions)) == 2
     end
   end
 
   describe "sending" do
     test "a member sends as themselves for their team; the score is the engine's",
-         %{session: session, anna: anna} do
-      assert :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
+         %{event: event, anna: anna} do
+      assert :ok = Feedback.submit(anna, event, 71, form("8", "7", "Clear call."))
 
       assert_received {:feedback_sent, params, 501}
 
@@ -243,129 +243,129 @@ defmodule CabWeb.FeedbackTest do
     end
 
     test "a guest's team feedback goes to the engine as the club head",
-         %{session: session, greta: greta} do
-      assert :ok = Feedback.submit(greta, session, 71, form("9", "9", "Very fair."))
+         %{event: event, greta: greta} do
+      assert :ok = Feedback.submit(greta, event, 71, form("9", "9", "Very fair."))
       assert_received {:feedback_sent, %{"issuer_team_id" => 1002}, 9}
     end
 
     test "the first one of a team stays; a teammate is told",
-         %{session: session, anna: anna, bohdan: bohdan} do
-      assert :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
+         %{event: event, anna: anna, bohdan: bohdan} do
+      assert :ok = Feedback.submit(anna, event, 71, form("8", "7", "Clear call."))
 
       assert {:error, :conflict, "Your team already sent feedback."} =
-               Feedback.submit(bohdan, session, 71, form("3", "3", "Disagree."))
+               Feedback.submit(bohdan, event, 71, form("3", "3", "Disagree."))
     end
 
-    test "only once the ballot is in, and never after the session is finished",
-         %{session: session, anna: anna, engine: engine} do
+    test "only once the ballot is in, and never after the event is finished",
+         %{event: event, anna: anna, engine: engine} do
       Agent.update(engine, &%{&1 | status: "judging"})
 
       assert {:error, :conflict, "Feedback opens once the room's ballot is in."} =
-               Feedback.submit(anna, session, 71, form("8", "7", "Too early."))
+               Feedback.submit(anna, event, 71, form("8", "7", "Too early."))
 
       Agent.update(engine, &%{&1 | status: "confirmed"})
 
       assert {:error, :conflict, "The spar is finished, so feedback is closed."} =
-               Feedback.submit(anna, finish(session, engine), 71, form("8", "7", "Too late."))
+               Feedback.submit(anna, finish(event, engine), 71, form("8", "7", "Too late."))
 
       refute_received {:feedback_sent, _, _}
     end
 
     test "all three answers are required; scores are whole numbers from 1 to 10",
-         %{session: session, anna: anna} do
-      assert {:error, errors} = Feedback.submit(anna, session, 71, form("0", "7.5", "  "))
+         %{event: event, anna: anna} do
+      assert {:error, errors} = Feedback.submit(anna, event, 71, form("0", "7.5", "  "))
       assert Map.keys(errors) |> Enum.sort() == ["accuracy", "discussion", "reasoning"]
       refute_received {:feedback_sent, _, _}
     end
 
     test "the discussion: invisible text is blank, over-long or garbled text refused, the rest trimmed",
-         %{session: session, anna: anna} do
+         %{event: event, anna: anna} do
       for blank <- ["\u00A0\u00A0", "\u200B\u200C", " \uFEFF\u200D "] do
         assert {:error, %{"discussion" => "Explain your feedback."}} =
-                 Feedback.submit(anna, session, 71, form("8", "7", blank))
+                 Feedback.submit(anna, event, 71, form("8", "7", blank))
       end
 
       assert {:error, %{"discussion" => "5000 characters at most."}} =
-               Feedback.submit(anna, session, 71, form("8", "7", String.duplicate("x", 5001)))
+               Feedback.submit(anna, event, 71, form("8", "7", String.duplicate("x", 5001)))
 
       assert {:error, %{"discussion" => "Use plain text without control characters."}} =
-               Feedback.submit(anna, session, 71, form("8", "7", "Fair\u0000call."))
+               Feedback.submit(anna, event, 71, form("8", "7", "Fair\u0000call."))
 
       refute_received {:feedback_sent, _, _}
 
       assert :ok =
-               Feedback.submit(anna, session, 71, form("8", "7", "\u200B Fair.\r\nThanks.\u00A0"))
+               Feedback.submit(anna, event, 71, form("8", "7", "\u200B Fair.\r\nThanks.\u00A0"))
 
       assert_received {:feedback_sent, %{"comment" => "Fair.\nThanks."}, _}
     end
 
-    test "someone not on a team in the room cannot send", %{session: session, outsider: outsider} do
-      assert {:error, :forbidden} = Feedback.submit(outsider, session, 71, form("8", "7", "Hi."))
+    test "someone not on a team in the room cannot send", %{event: event, outsider: outsider} do
+      assert {:error, :forbidden} = Feedback.submit(outsider, event, 71, form("8", "7", "Hi."))
     end
   end
 
   describe "who sees what" do
-    setup %{session: session, anna: anna} do
-      :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
+    setup %{event: event, anna: anna} do
+      :ok = Feedback.submit(anna, event, 71, form("8", "7", "Clear call."))
       :ok
     end
 
     test "the team sees its own right away; the adjudicator nothing until the finish",
-         %{session: session, bohdan: bohdan, judge: judge, engine: engine} do
-      {:ok, state} = Sessions.state(session)
+         %{event: event, bohdan: bohdan, judge: judge, engine: engine} do
+      {:ok, state} = Events.state(event)
       [room] = state.rooms
 
       assert %{accuracy: 8, reasoning: 7, discussion: "Clear call."} =
-               Feedback.own_for_room(session, state, room, bohdan)
+               Feedback.own_for_room(event, state, room, bohdan)
 
-      assert Feedback.on_adjudicator(session, state, judge) == []
+      assert Feedback.on_adjudicator(event, state, judge) == []
 
-      finished = finish(session, engine)
+      finished = finish(event, engine)
       assert [entry] = Feedback.on_adjudicator(finished, state, judge)
       assert %{accuracy: 8, reasoning: 7, score: 7.5} = entry
       refute Map.has_key?(entry, :team)
       refute Map.has_key?(entry, :team_id)
     end
 
-    test "the head sees progress per room", %{session: session} do
-      {:ok, state} = Sessions.state(session)
-      assert %{71 => {1, 4}} = Feedback.progress(state, Feedback.all(session))
+    test "the head sees progress per room", %{event: event} do
+      {:ok, state} = Events.state(event)
+      assert %{71 => {1, 4}} = Feedback.progress(state, Feedback.all(event))
     end
 
-    test "the head sees which teams have not sent theirs", %{session: session} do
-      {:ok, state} = Sessions.state(session)
+    test "the head sees which teams have not sent theirs", %{event: event} do
+      {:ok, state} = Events.state(event)
 
       assert [1002, 1003, 1004] ==
                state
-               |> Feedback.missing(Feedback.all(session))
+               |> Feedback.missing(Feedback.all(event))
                |> Enum.map(&get_in(&1.room_team, ["Team", "id"]))
     end
 
-    test "the average counts a base of 5 as one vote", %{session: session, judge: judge} do
-      {:ok, state} = Sessions.state(session)
-      assert 6.5 == Feedback.my_average(session, state, judge)
+    test "the average counts a base of 5 as one vote", %{event: event, judge: judge} do
+      {:ok, state} = Events.state(event)
+      assert 6.5 == Feedback.my_average(event, state, judge)
       assert_received {:stats_query, "base=5"}
     end
   end
 
   describe "pages" do
     test "the old feedback address leads each viewer to where feedback is given now",
-         %{conn: conn, club: club, session: session, anna: anna, greta: greta, head: head} do
-      path = ~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/feedback"
-      you = "/spars/#{session.uuid}/you"
+         %{conn: conn, club: club, event: event, anna: anna, greta: greta, head: head} do
+      path = ~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/feedback"
+      you = "/spars/#{event.uuid}/you"
 
       # a team gives feedback on the spar's You, an account or a guest alike
       assert conn |> log_in(anna) |> get(path) |> redirected_to() == you
       assert conn |> log_in(greta) |> get(path) |> redirected_to() == you
       assert conn |> get(path) |> redirected_to() == you
-      # the head reads every team's feedback on the session's page
+      # the head reads every team's feedback on the event's page
       assert conn |> log_in(head) |> get(path) |> redirected_to() ==
-               "/spars/#{session.uuid}/run"
+               "/spars/#{event.uuid}/run"
     end
 
     test "the spar page points a team member to their You, not to a form",
-         %{conn: conn, club: _club, session: session, anna: anna, greta: greta} do
-      page = ~p"/spars/#{session.uuid}"
+         %{conn: conn, club: _club, event: event, anna: anna, greta: greta} do
+      page = ~p"/spars/#{event.uuid}"
 
       for viewer <- [anna, greta] do
         html = conn |> log_in(viewer) |> get(page) |> html_response(200)
@@ -376,15 +376,15 @@ defmodule CabWeb.FeedbackTest do
       assert conn |> log_in(anna) |> get(page) |> html_response(200) =~ ~s(href="/me")
     end
 
-    test "the finished session page shows the adjudicator their feedback without teams",
-         %{conn: conn, club: _club, session: session, anna: anna, judge: judge, engine: engine} do
-      :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
-      page = ~p"/spars/#{session.uuid}"
+    test "the finished event page shows the adjudicator their feedback without teams",
+         %{conn: conn, club: _club, event: event, anna: anna, judge: judge, engine: engine} do
+      :ok = Feedback.submit(anna, event, 71, form("8", "7", "Clear call."))
+      page = ~p"/spars/#{event.uuid}"
 
       before = conn |> log_in(judge) |> get(page) |> html_response(200)
       refute before =~ "Feedback on your adjudication"
 
-      finish(session, engine)
+      finish(event, engine)
       html = conn |> log_in(judge) |> get(page) |> html_response(200)
       assert html =~ "Feedback on your adjudication"
 
@@ -400,20 +400,20 @@ defmodule CabWeb.FeedbackTest do
     end
 
     test "the head's Rooms page shows progress and every feedback with its team",
-         %{conn: conn, club: _club, session: session, head: head, anna: anna} do
-      :ok = Feedback.submit(anna, session, 71, form("8", "7", "Clear call."))
+         %{conn: conn, club: _club, event: event, head: head, anna: anna} do
+      :ok = Feedback.submit(anna, event, 71, form("8", "7", "Clear call."))
 
       html =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{session.uuid}/run?stage=debates")
+        |> get(~p"/spars/#{event.uuid}/run?stage=debates")
         |> html_response(200)
 
       assert html =~ "1 of 4 teams"
-      assert html =~ ~s(id="session-feedback")
+      assert html =~ ~s(id="event-feedback")
       # the team by its side and speakers, never the engine's team name
       table =
-        html |> LazyHTML.from_document() |> LazyHTML.query("#session-feedback") |> LazyHTML.text()
+        html |> LazyHTML.from_document() |> LazyHTML.query("#event-feedback") |> LazyHTML.text()
 
       assert table =~ "OG - "
       refute table =~ "Team 1"
@@ -436,7 +436,7 @@ defmodule CabWeb.FeedbackTest do
     test "a member sends; the head reads everything with teams; others only their part",
          %{
            conn: conn,
-           session: session,
+           event: event,
            head: head,
            anna: anna,
            judge: judge,
@@ -447,7 +447,7 @@ defmodule CabWeb.FeedbackTest do
         conn
         |> log_in(anna)
         |> post(~p"/api/cab/v1/rooms/71/feedback", %{
-          session_uuid: session.uuid,
+          session_uuid: event.uuid,
           accuracy: 8,
           reasoning: 7,
           discussion: "Clear call."
@@ -460,7 +460,7 @@ defmodule CabWeb.FeedbackTest do
         conn
         |> log_in(anna)
         |> post(~p"/api/cab/v1/rooms/71/feedback", %{
-          session_uuid: session.uuid,
+          session_uuid: event.uuid,
           accuracy: 8,
           reasoning: 7,
           discussion: "Twice."
@@ -469,7 +469,7 @@ defmodule CabWeb.FeedbackTest do
 
       assert again["error"] =~ "already sent"
 
-      path = ~p"/api/cab/v1/sessions/#{session.uuid}/feedback"
+      path = ~p"/api/cab/v1/sessions/#{event.uuid}/feedback"
       as_head = conn |> log_in(head) |> get(path) |> json_response(200)
       assert [%{"team" => "Team 1", "accuracy" => 8, "room" => "R1"}] = as_head["feedback"]
       assert [%{"room" => "R1", "sent" => 1, "teams" => 4}] = as_head["progress"]
@@ -483,14 +483,14 @@ defmodule CabWeb.FeedbackTest do
       as_outsider = conn |> log_in(outsider) |> get(path) |> json_response(200)
       assert as_outsider["feedback"] == []
 
-      finish(session, engine)
+      finish(event, engine)
       as_judge = conn |> log_in(judge) |> get(path) |> json_response(200)
       assert [entry] = as_judge["on_your_adjudication"]
       refute Map.has_key?(entry, "team")
     end
   end
 
-  test "opening a session puts the form on its new event", %{club: club, head: head} do
+  test "opening an event puts the form on its new event", %{club: club, head: head} do
     test_pid = self()
 
     Req.Test.stub(Core.Engine, fn conn ->
@@ -513,14 +513,14 @@ defmodule CabWeb.FeedbackTest do
       end
     end)
 
-    assert {:ok, _session} = Sessions.open(head, club, "New night")
+    assert {:ok, _event} = Events.open(head, club, "New night")
     assert_received {:question, "accuracy"}
     assert_received {:question, "reasoning"}
   end
 
-  test "standings ask the engine for the average with the base vote", %{session: session} do
-    {:ok, actor} = Cab.Clubs.club_actor(session.club)
-    Cab.Standings.adjudicators(%{actor: actor, session: session})
+  test "standings ask the engine for the average with the base vote", %{event: event} do
+    {:ok, actor} = Cab.Clubs.club_actor(event.club)
+    Cab.Standings.adjudicators(%{actor: actor, event: event})
     assert_received {:stats_query, "base=5"}
   end
 end

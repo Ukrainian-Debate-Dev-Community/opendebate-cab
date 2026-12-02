@@ -45,7 +45,7 @@ defmodule CabWeb.ApiDocsTest do
            "run make dev:api-docs to refresh the copy"
   end
 
-  test "the page and both descriptions are served without a session", %{conn: conn} do
+  test "the page and both descriptions are served without an event", %{conn: conn} do
     page = get(conn, ~p"/api/cab/docs")
     html = html_response(page, 200)
     assert get_resp_header(page, "set-cookie") == []

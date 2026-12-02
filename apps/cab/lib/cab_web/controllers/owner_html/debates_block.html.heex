@@ -23,7 +23,7 @@
 
 <.section title={gettext("Motions")}>
   <.table
-    id="session-motions"
+    id="event-motions"
     rows={@state.rooms}
     row_href={fn room -> ~p"/c/#{@club.uuid}/s/#{@current.uuid}/rooms/#{room["id"]}" end}
   >

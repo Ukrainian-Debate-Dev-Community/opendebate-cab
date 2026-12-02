@@ -1,7 +1,7 @@
 defmodule CabWeb.CabinetHomeTest do
   @moduledoc """
   GET / on the sidenav shell: the clubs directory with the words
-  Next-session column, the same signed in or not; my clubs, schedule
+  Next-event column, the same signed in or not; my clubs, schedule
   and history live on My page.
   """
 
@@ -42,7 +42,7 @@ defmodule CabWeb.CabinetHomeTest do
     assert html =~ "needs no account"
     assert html =~ "follow standings and your own results in one place"
 
-    # directory: name, city, members, Next session words
+    # directory: name, city, members, Next event words
     assert html =~ ~s(id="clubs-directory")
     assert html =~ "Next spar"
     assert html =~ "Kyiv Debate Club"
@@ -78,7 +78,7 @@ defmodule CabWeb.CabinetHomeTest do
     refute html =~ ~s(id="welcome")
   end
 
-  test "My page lists my clubs with Next session words, no pills", %{conn: conn} do
+  test "My page lists my clubs with Next event words, no pills", %{conn: conn} do
     user = user_fixture(%{username: "anna"})
     head = user_fixture()
     stub_empty_schedule()
@@ -122,7 +122,7 @@ defmodule CabWeb.CabinetHomeTest do
     refute html =~ "tag-warn"
   end
 
-  test "tonight banner and sign-ups-open words when a club has an open session",
+  test "tonight banner and sign-ups-open words when a club has an open event",
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 339})
     user = user_fixture(%{username: "bo", node_user_id: 344})
@@ -134,7 +134,7 @@ defmodule CabWeb.CabinetHomeTest do
       })
 
     membership_fixture(user, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     Req.Test.stub(Core.Engine, fn req ->
       case req.request_path do
@@ -182,7 +182,7 @@ defmodule CabWeb.CabinetHomeTest do
     assert html =~ ~s(href="/c/#{club.uuid}")
     # the club list: a Register button, no "registration open" words
     assert html =~
-             ~s(href="/c/#{club.uuid}?session=#{session.uuid}#register" class="btn-quiet btn-sm")
+             ~s(href="/c/#{club.uuid}?event=#{event.uuid}#register" class="btn-quiet btn-sm")
 
     refute html =~ "registration open"
   end
@@ -198,8 +198,8 @@ defmodule CabWeb.CabinetHomeTest do
         engine_organisation_id: 3
       })
 
-    session =
-      session_fixture(club,
+    event =
+      event_fixture(club,
         engine_event_id: 11,
         finished_at: ~U[2026-10-08 20:00:00Z],
         winner_user_ids: [344]
@@ -231,8 +231,8 @@ defmodule CabWeb.CabinetHomeTest do
     assert html =~ "Kyiv Debate Club"
     assert html =~ "speaker"
     assert html =~ "won"
-    # the session row links to its page
-    assert html =~ ~s(href="/spars/#{session.uuid}")
+    # the event row links to its page
+    assert html =~ ~s(href="/spars/#{event.uuid}")
   end
 
   defp stub_empty_schedule do
@@ -264,8 +264,8 @@ defmodule CabWeb.CabinetHomeTest do
     club_b = club_fixture(head_b, %{name: "Lviv B #{System.unique_integer([:positive])}"})
     membership_fixture(user, club_a)
 
-    s1 = session_fixture(club_a, engine_event_id: 11, scheduled_at: ~U[2026-10-09 18:30:00Z])
-    s2 = session_fixture(club_b, engine_event_id: 12, scheduled_at: ~U[2026-10-10 19:00:00Z])
+    s1 = event_fixture(club_a, engine_event_id: 11, scheduled_at: ~U[2026-10-09 18:30:00Z])
+    s2 = event_fixture(club_b, engine_event_id: 12, scheduled_at: ~U[2026-10-10 19:00:00Z])
 
     Req.Test.stub(Core.Engine, fn req ->
       case req.request_path do

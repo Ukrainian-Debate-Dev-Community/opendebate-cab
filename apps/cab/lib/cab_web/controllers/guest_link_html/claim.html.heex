@@ -1,6 +1,6 @@
 <Layouts.app flash={@flash} current_user={@current_user}>
   <.chrome crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]} here={gettext("Your guest history")}>
-    <:seg href={spar_path(@session.uuid)} quiet>{gettext("Not now")}</:seg>
+    <:seg href={spar_path(@event.uuid)} quiet>{gettext("Not now")}</:seg>
     <:seg form="claim-form" primary>{gettext("Add to my account")}</:seg>
   </.chrome>
 
@@ -9,8 +9,8 @@
 
     <.section title={gettext("A personal link")} pad>
       {gettext("This personal link belongs to")} <b>{@link.user.name}</b>{gettext(
-        ", a guest at %{session} in %{club}.",
-        session: @session.name || gettext("a spar"),
+        ", a guest at %{event} in %{club}.",
+        event: @event.name || gettext("a spar"),
         club: @club.name
       )}
       <p>

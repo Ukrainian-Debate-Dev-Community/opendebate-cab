@@ -33,7 +33,7 @@ defmodule CabWeb.Tour.Pages do
      base(Demo.newcomer(), nil, :public, %{
        clubs: [club],
        member_counts: %{club.id => length(Demo.members())},
-       tonight: %{club.id => {Demo.session(:signup), :signup, 0}},
+       tonight: %{club.id => {Demo.event(:signup), :signup, 0}},
        open_club: nil,
        invitations: 0,
        page_title: gettext("Clubs")
@@ -43,15 +43,15 @@ defmodule CabWeb.Tour.Pages do
   # the club page as Mark sees it before he joins
   defp build("club-visitor") do
     user = Demo.newcomer()
-    session = Demo.session(:signup)
-    {_kind, fields, _values} = {:account, Cab.Clubs.member_fields(session.club), %{}}
+    event = Demo.event(:signup)
+    {_kind, fields, _values} = {:account, Cab.Clubs.member_fields(event.club), %{}}
 
     {CabWeb.ClubPublicHTML, :show,
      base(user, Demo.club(), :public, %{
        recent: archive(),
        mine: %{},
        members: Demo.members(),
-       registration: registration(session, %{kind: :account, fields: fields}),
+       registration: registration(event, %{kind: :account, fields: fields}),
        page_title: Demo.club().name
      })}
   end
@@ -106,7 +106,7 @@ defmodule CabWeb.Tour.Pages do
        profile_errors: %{},
        opening: %{values: %{}, errors: %{}},
        archive: archive(),
-       live: Demo.session(:signup),
+       live: Demo.event(:signup),
        formats: Cab.Format.all(),
        page_title: gettext("%{club} — Edit", club: club.name)
      })}
@@ -142,14 +142,14 @@ defmodule CabWeb.Tour.Pages do
   defp build("owner-finished"), do: owner(:done, :finished)
 
   defp build("results") do
-    session = Demo.session(:done)
+    event = Demo.event(:done)
     state = Demo.state(:done)
 
-    {CabWeb.SessionPageHTML, :show,
+    {CabWeb.EventPageHTML, :show,
      base(nil, Demo.club(), :public, %{
-       session: session,
+       event: event,
        state: state,
-       winners: Cab.Sessions.winners_by_room(state.rooms),
+       winners: Cab.Events.winners_by_room(state.rooms),
        on_me: [],
        my_average: nil,
        my_signup: nil,
@@ -173,7 +173,7 @@ defmodule CabWeb.Tour.Pages do
         current_user: user,
         club: club,
         club_role: role,
-        nav_session: club && Demo.session(:signup)
+        nav_event: club && Demo.event(:signup)
       },
       assigns
     )
@@ -183,21 +183,21 @@ defmodule CabWeb.Tour.Pages do
   defp short_url, do: CabWeb.Endpoint.url() <> "/rvsd7k"
 
   defp archive do
-    for session <- [Demo.session(:signup) | Demo.past_sessions()] do
+    for event <- [Demo.event(:signup) | Demo.past_events()] do
       %{
-        session_uuid: session.uuid,
-        name: session.name,
-        date: session.scheduled_at,
-        status: if(session.finished_at, do: :finished, else: :open),
-        winner: session.winner_name
+        event_uuid: event.uuid,
+        name: event.name,
+        date: event.scheduled_at,
+        status: if(event.finished_at, do: :finished, else: :open),
+        winner: event.winner_name
       }
     end
   end
 
-  defp registration(session, fields) do
+  defp registration(event, fields) do
     Map.merge(
       %{
-        session: session,
+        event: event,
         kind: nil,
         fields: [],
         values: %{},
@@ -212,39 +212,39 @@ defmodule CabWeb.Tour.Pages do
     )
   end
 
-  # My page for `user` with tonight's session at `stage` (:none: no
-  # session tonight)
+  # My page for `user` with tonight's event at `stage` (:none: no
+  # event tonight)
   defp me(user, stage, opts) do
     guest? = Keyword.get(opts, :guest, false)
-    session = if stage != :none, do: Demo.session(stage)
-    state = session && Demo.state(stage, Keyword.get(opts, :room, :judging))
-    format = Cab.Format.of(Demo.session(:signup))
-    # a newcomer (Mark, before his first session) has no figures yet
+    event = if stage != :none, do: Demo.event(stage)
+    state = event && Demo.state(stage, Keyword.get(opts, :room, :judging))
+    format = Cab.Format.of(Demo.event(:signup))
+    # a newcomer (Mark, before his first event) has no figures yet
     newcomer? = Keyword.get(opts, :newcomer, false)
     figures? = not guest? and not newcomer?
 
     by_format = if figures? and not guest?, do: [{format, Demo.stats()}], else: []
 
     schedule =
-      if session && (stage != :signup or Keyword.get(opts, :registered, true)),
-        do: [%{session: session, club: session.club, role: "speaker"}],
+      if event && (stage != :signup or Keyword.get(opts, :registered, true)),
+        do: [%{event: event, club: event.club, role: "speaker"}],
         else: []
 
     member? = Keyword.get(opts, :membership, "approved") == "approved"
 
-    open_sessions =
+    open_events =
       cond do
         stage != :signup or not member? -> []
-        guest? -> [%{session: session, club: session.club, registered: true}]
-        true -> [%{session: session, club: session.club, registered: schedule != []}]
+        guest? -> [%{event: event, club: event.club, registered: true}]
+        true -> [%{event: event, club: event.club, registered: schedule != []}]
       end
 
     registering =
       if Keyword.get(opts, :registering) do
         %{
-          session: session,
+          event: event,
           kind: :member,
-          fields: Cab.Clubs.member_fields(session.club),
+          fields: Cab.Clubs.member_fields(event.club),
           values: Core.Forms.answer_values(Demo.membership(user).answers),
           errors: %{}
         }
@@ -252,7 +252,7 @@ defmodule CabWeb.Tour.Pages do
 
     seats =
       if state,
-        do: seats(user, session, state, Keyword.get(opts, :feedback_sent, false)),
+        do: seats(user, event, state, Keyword.get(opts, :feedback_sent, false)),
         else: []
 
     {CabWeb.MeHTML, :show,
@@ -268,7 +268,7 @@ defmodule CabWeb.Tour.Pages do
            do: [],
            else: [%{Demo.membership(user) | status: Keyword.get(opts, :membership, "approved")}]
          ),
-       tonight: %{-1 => session && {session, stage, length(state.rooms)}},
+       tonight: %{-1 => event && {event, stage, length(state.rooms)}},
        schedule: schedule,
        history:
          if(guest? or newcomer?,
@@ -280,14 +280,14 @@ defmodule CabWeb.Tour.Pages do
        feedback_drafts: %{},
        registering: registering,
        seats: seats,
-       open_sessions: open_sessions,
+       open_events: open_events,
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("My page"))
      })}
   end
 
-  # where `user` sits, as `Cab.Sessions.user_seats/1` and My page's
+  # where `user` sits, as `Cab.Events.user_seats/1` and My page's
   # feedback read give it
-  defp seats(user, session, state, sent?) do
+  defp seats(user, event, state, sent?) do
     for room <- state.rooms,
         seat = seat_in(room, user),
         seat != nil do
@@ -299,7 +299,7 @@ defmodule CabWeb.Tour.Pages do
         end
 
       Map.merge(
-        %{session: session, club: session.club, state: state, room: room, feedback: feedback},
+        %{event: event, club: event.club, state: state, room: room, feedback: feedback},
         seat
       )
     end
@@ -333,12 +333,12 @@ defmodule CabWeb.Tour.Pages do
   end
 
   defp on_me do
-    session = Demo.session(:done)
+    event = Demo.event(:done)
     state = Demo.state(:done)
 
     [
       %{
-        session: session,
+        event: event,
         state: state,
         entries: Enum.map(Demo.feedback(:done), &Map.drop(&1, [:team, :team_id, :id])),
         average: 7.3
@@ -346,26 +346,26 @@ defmodule CabWeb.Tour.Pages do
     ]
   end
 
-  # the head's session page at `stage`, showing `view`
+  # the head's event page at `stage`, showing `view`
   defp owner(stage, view) do
     club = Demo.club()
-    session = Demo.session(stage)
+    event = Demo.event(stage)
     state = Demo.state(stage, :completed)
     feedback = if stage in [:running, :done], do: Demo.feedback(stage), else: []
 
-    {CabWeb.OwnerHTML, :session,
+    {CabWeb.OwnerHTML, :event,
      base(Demo.head(), club, :owner, %{
-       current: session,
+       current: event,
        state: state,
        view: view,
-       club_sessions: [session | Demo.past_sessions()],
+       club_events: [event | Demo.past_events()],
        short_url: short_url(),
        zone: "Europe/Kyiv",
        query: "",
        selected: MapSet.new(),
        confirm_remove: false,
        refused: [],
-       draft: Cab.Sessions.draft(session, state.signups),
+       draft: Cab.Events.draft(event, state.signups),
        links: [Demo.guest_link()],
        invitations: %{},
        members: Demo.members(),

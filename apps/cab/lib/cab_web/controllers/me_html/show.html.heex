@@ -13,7 +13,7 @@
       lead={if @current_user.name && !@guest, do: "@" <> @current_user.username}
     />
 
-    <%!-- a guest's hub: this link's sessions only, for now --%>
+    <%!-- a guest's hub: this link's events only, for now --%>
     <.banner :if={@guest} kind={:info}>
       {gettext(
         "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
@@ -29,17 +29,17 @@
       feedback_drafts={@feedback_drafts}
     />
 
-    <%!-- registration: every session taking sign-ups in the user's
+    <%!-- registration: every event taking sign-ups in the user's
          clubs; registering (with the club's questions) and cancelling
          happen right here --%>
-    <.section :if={@open_sessions != []} id="me-registration" title={gettext("Registration")}>
-      <.table id="open-sessions" rows={@open_sessions}>
+    <.section :if={@open_events != []} id="me-registration" title={gettext("Registration")}>
+      <.table id="open-events" rows={@open_events}>
         <:col :let={row} label={gettext("Spar")}>
-          {row.session.name || row.club.name}
+          {row.event.name || row.club.name}
           <.sub>
-            {row.club.name} · {format_name(Cab.Format.of(row.session).key)}
-            <span :if={row.session.scheduled_at}>
-              · <.local_time at={row.session.scheduled_at} as={:short} />
+            {row.club.name} · {format_name(Cab.Format.of(row.event).key)}
+            <span :if={row.event.scheduled_at}>
+              · <.local_time at={row.event.scheduled_at} as={:short} />
             </span>
           </.sub>
         </:col>
@@ -48,9 +48,9 @@
             <% row.registered -> %>
               {gettext("you are registered")}
               <.sub :if={Map.get(row, :checked_in)}>{gettext("checked in")}</.sub>
-            <% Cab.Sessions.full?(row.session) -> %>
+            <% Cab.Events.full?(row.event) -> %>
               {gettext("full")}
-            <% left = Cab.Sessions.places_left(row.session) -> %>
+            <% left = Cab.Events.places_left(row.event) -> %>
               {ngettext("%{count} place left", "%{count} places left", left)}
             <% true -> %>
               {gettext("open")}
@@ -62,17 +62,17 @@
             type="button"
             class="btn-quiet btn-sm quiet"
             phx-click="cancel_registration"
-            phx-value-session={row.session.uuid}
+            phx-value-event={row.event.uuid}
             data-confirm={gettext("Cancel your registration?")}
           >
             {gettext("Cancel")}
           </button>
           <button
-            :if={!row.registered and !Cab.Sessions.full?(row.session)}
+            :if={!row.registered and !Cab.Events.full?(row.event)}
             type="button"
             class="btn-go btn-sm"
             phx-click="open_register"
-            phx-value-session={row.session.uuid}
+            phx-value-event={row.event.uuid}
           >
             {gettext("Register")}
           </button>
@@ -81,12 +81,12 @@
       <.form_for
         :if={@registering}
         id="me-register-form"
-        action={~p"/c/#{@registering.session.club.uuid}/register"}
+        action={~p"/c/#{@registering.event.club.uuid}/register"}
         submit_event="register"
-        hidden={[{"session", @registering.session.uuid}]}
+        hidden={[{"event", @registering.event.uuid}]}
         title={
-          gettext("Register for %{session}",
-            session: @registering.session.name || @registering.session.club.name
+          gettext("Register for %{event}",
+            event: @registering.event.name || @registering.event.club.name
           )
         }
         description={
@@ -188,10 +188,10 @@
         <.section :if={@invitations != []} title={gettext("Invitations")}>
           <.table id="my-invitations" rows={@invitations}>
             <:col :let={invitation} label={gettext("Spar")}>
-              <.link href={spar_path(invitation.session.uuid)}>
-                {invitation.session.name || gettext("Spar")}
+              <.link href={spar_path(invitation.event.uuid)}>
+                {invitation.event.name || gettext("Spar")}
               </.link>
-              <.sub>{invitation.session.club.name}</.sub>
+              <.sub>{invitation.event.club.name}</.sub>
             </:col>
             <:col :let={invitation} label={gettext("Added by")}>
               {invitation.invited_by &&
@@ -219,11 +219,11 @@
         <.section :if={@schedule != []} title={gettext("My schedule")}>
           <.table id="my-schedule" rows={@schedule}>
             <:col :let={row} label={gettext("Spar")}>
-              <.link href={spar_path(row.session.uuid)}>
+              <.link href={spar_path(row.event.uuid)}>
                 {row.club.name}
               </.link>
-              <.sub :if={row.session.scheduled_at}>
-                <.local_time at={row.session.scheduled_at} as={:short} />
+              <.sub :if={row.event.scheduled_at}>
+                <.local_time at={row.event.scheduled_at} as={:short} />
               </.sub>
             </:col>
           </.table>
@@ -231,8 +231,8 @@
         <.section
           :for={block <- @feedback_on_me}
           title={
-            gettext("Feedback on your adjudication: %{session}",
-              session: block.session.name || block.session.club.name
+            gettext("Feedback on your adjudication: %{event}",
+              event: block.event.name || block.event.club.name
             )
           }
         >
@@ -240,7 +240,7 @@
             {gettext("Your average with the base vote:")} <b>{points_words(block.average)}</b>
             <span class="mut">{gettext("(5 counts as one vote)")}</span>
           </div>
-          <.table id={"feedback-on-me-#{block.session.uuid}"} rows={block.entries}>
+          <.table id={"feedback-on-me-#{block.event.uuid}"} rows={block.entries}>
             <:col :let={entry} label={gettext("Room")}>
               {feedback_room_label(block.state, entry)}
             </:col>
@@ -253,7 +253,7 @@
         <.section :if={!@guest} title={gettext("History")}>
           <.table id="me-history" rows={@history} empty={gettext("No spars debated yet.")}>
             <:col :let={row} label={gettext("Spar")}>
-              <.link href={spar_path(row.session_uuid)}>
+              <.link href={spar_path(row.event_uuid)}>
                 <.local_time at={row.date} as={:date} />
               </.link>
               <.sub>{row.club}</.sub>
@@ -293,7 +293,7 @@
                 <% m.status != "approved" -> %>
                   —
                 <% match?({%{scheduled_at: %DateTime{}}, :signup, _}, @tonight[m.club_id]) and
-                    not Cab.Sessions.full?(elem(@tonight[m.club_id], 0)) -> %>
+                    not Cab.Events.full?(elem(@tonight[m.club_id], 0)) -> %>
                   {gettext("registration open")},
                   <.local_time
                     at={elem(@tonight[m.club_id], 0).scheduled_at}

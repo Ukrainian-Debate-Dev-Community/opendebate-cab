@@ -119,7 +119,7 @@ defmodule Cab.EngineApi do
     room's CHAIR (owner/organiser fall-through) sets this room's
     motion while pending/judging: creates a released event motion and
     attaches it atomically. Rooms of one round may carry different
-    motions (club sessions). Room listing includes each room's Motion.
+    motions (club events). Room listing includes each room's Motion.
   - `DELETE /rooms/:roomId` - not while judging/completed/confirmed.
 
   ### Motions (event-scoped; rooms reference motion_id optionally)

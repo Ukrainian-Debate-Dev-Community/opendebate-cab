@@ -5,16 +5,16 @@ defmodule CabWeb.MeLive do
   the motion here, fills the ballot; a team gives feedback),
   registration, invitations, my clubs and schedule, feedback on them,
   the engine's figures per format (rule 0, verbatim) and the history.
-  The sessions on their schedule push changes, so a started session, a
+  The events on their schedule push changes, so a started event, a
   published motion or a ballot shows without a reload.
 
   `/l/:code/hub` (`:guest`) is the same page for a personal-link guest:
-  their link's sessions - the seat, the motion, the ballot, feedback,
+  their link's events - the seat, the motion, the ballot, feedback,
   cancelling - without an account's clubs, figures or history.
   """
   use CabWeb, :live_view
 
-  alias Cab.{Accounts, Clubs, EngineApi, Invitations, Sessions}
+  alias Cab.{Accounts, Clubs, EngineApi, Invitations, Events}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -22,10 +22,10 @@ defmodule CabWeb.MeLive do
     guest? = socket.assigns.live_action == :guest
     memberships = if guest?, do: [], else: Clubs.list_user_memberships(user)
     clubs = for membership <- memberships, membership.status == "approved", do: membership.club
-    schedule = Sessions.user_schedule(user)
+    schedule = Events.user_schedule(user)
 
     if connected?(socket) do
-      schedule |> Enum.uniq_by(& &1.session.id) |> Enum.each(&Sessions.subscribe(&1.session))
+      schedule |> Enum.uniq_by(& &1.event.id) |> Enum.each(&Events.subscribe(&1.event))
     end
 
     {:ok,
@@ -35,9 +35,9 @@ defmodule CabWeb.MeLive do
        by_format: if(guest?, do: [], else: stats_by_format(user)),
        invitations: if(guest?, do: [], else: Invitations.for_user(user)),
        memberships: memberships,
-       tonight: Sessions.next_by_club(clubs),
+       tonight: Events.next_by_club(clubs),
        schedule: schedule,
-       history: if(guest?, do: [], else: Sessions.user_history(user)),
+       history: if(guest?, do: [], else: Events.user_history(user)),
        feedback_on_me:
          if(guest?,
            do: guest_feedback_on_me(user, schedule),
@@ -47,12 +47,12 @@ defmodule CabWeb.MeLive do
        ballot_drafts: %{},
        # a refused feedback's typed values and errors, per room id
        feedback_drafts: %{},
-       # the registration form open on the page: %{session, kind, fields, values, errors}
+       # the registration form open on the page: %{event, kind, fields, values, errors}
        registering: nil,
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("My page"))
      )
      |> CabWeb.Seats.load()
-     |> load_open_sessions()}
+     |> load_open_events()}
   end
 
   # ?format=bp|aus: the figures of that format
@@ -69,14 +69,14 @@ defmodule CabWeb.MeLive do
      )}
   end
 
-  # a session on the schedule changed (rooms made, a motion out, a
+  # an event on the schedule changed (rooms made, a motion out, a
   # ballot in): read where the user sits again
   @impl true
-  def handle_info({:session_state, _uuid, _state}, socket),
-    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_sessions()}
+  def handle_info({:event_state, _uuid, _state}, socket),
+    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_events()}
 
-  def handle_info({:session_changed, _uuid}, socket),
-    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_sessions()}
+  def handle_info({:event_changed, _uuid}, socket),
+    do: {:noreply, socket |> CabWeb.Seats.load() |> load_open_events()}
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
@@ -89,21 +89,21 @@ defmodule CabWeb.MeLive do
 
   # Register: the club's questions open inline (prefilled with the
   # member's saved answers); a club that asks none registers at once
-  def handle_event("open_register", %{"session" => uuid}, socket) do
-    case open_session(socket, uuid) do
+  def handle_event("open_register", %{"event" => uuid}, socket) do
+    case open_event(socket, uuid) do
       nil ->
         {:noreply, socket}
 
-      %{session: session} ->
+      %{event: event} ->
         {kind, fields, values} =
-          Cab.Registrations.form_for(session.club, socket.assigns.current_user)
+          Cab.Registrations.form_for(event.club, socket.assigns.current_user)
 
         if fields == [],
-          do: register(socket, session, %{}),
+          do: register(socket, event, %{}),
           else:
             {:noreply,
              assign(socket, :registering, %{
-               session: session,
+               event: event,
                kind: kind,
                fields: fields,
                values: values,
@@ -115,28 +115,28 @@ defmodule CabWeb.MeLive do
   def handle_event("close_register", _params, socket),
     do: {:noreply, assign(socket, :registering, nil)}
 
-  def handle_event("register", %{"session" => uuid} = params, socket) do
-    case open_session(socket, uuid) do
+  def handle_event("register", %{"event" => uuid} = params, socket) do
+    case open_event(socket, uuid) do
       nil -> {:noreply, socket}
-      %{session: session} -> register(socket, session, params["answers"] || %{})
+      %{event: event} -> register(socket, event, params["answers"] || %{})
     end
   end
 
-  # cancels the user's own registration in an open session
-  def handle_event("cancel_registration", %{"session" => uuid}, socket) do
+  # cancels the user's own registration in an open event
+  def handle_event("cancel_registration", %{"event" => uuid}, socket) do
     user = socket.assigns.current_user
 
-    with %{session: session} <- open_session(socket, uuid),
-         {:ok, state} <- Sessions.state(session),
+    with %{event: event} <- open_event(socket, uuid),
+         {:ok, state} <- Events.state(event),
          %{"id" => participant_id} <-
-           Enum.find(state.signups, &Sessions.own_participant?(&1, user)),
-         :ok <- Sessions.remove_signup(user, session, participant_id) do
+           Enum.find(state.signups, &Events.own_participant?(&1, user)),
+         :ok <- Events.remove_signup(user, event, participant_id) do
       if socket.assigns.guest do
         # the guest's link went with their place: back to the club
         {:noreply,
          socket
          |> put_flash(:info, gettext("Registration cancelled."))
-         |> redirect(to: ~p"/c/#{session.club.uuid}")}
+         |> redirect(to: ~p"/c/#{event.club.uuid}")}
       else
         {:noreply,
          socket |> put_flash(:info, gettext("Registration cancelled.")) |> refresh_registrations()}
@@ -150,10 +150,10 @@ defmodule CabWeb.MeLive do
   @impl true
   def render(assigns), do: CabWeb.MeHTML.show(assigns)
 
-  defp register(socket, session, answers) do
-    case Cab.Registrations.register(socket.assigns.current_user, session, answers) do
+  defp register(socket, event, answers) do
+    case Cab.Registrations.register(socket.assigns.current_user, event, answers) do
       {:ok, _participant_id} ->
-        if connected?(socket), do: Sessions.subscribe(session)
+        if connected?(socket), do: Events.subscribe(event)
 
         {:noreply,
          socket
@@ -179,52 +179,52 @@ defmodule CabWeb.MeLive do
 
   defp refresh_registrations(socket) do
     socket
-    |> assign(:schedule, Sessions.user_schedule(socket.assigns.current_user))
-    |> load_open_sessions()
+    |> assign(:schedule, Events.user_schedule(socket.assigns.current_user))
+    |> load_open_events()
   end
 
-  defp open_session(socket, uuid),
-    do: Enum.find(socket.assigns.open_sessions, &(&1.session.uuid == uuid))
+  defp open_event(socket, uuid),
+    do: Enum.find(socket.assigns.open_events, &(&1.event.uuid == uuid))
 
-  # a guest: their link's sessions while they take sign-ups (they can
+  # a guest: their link's events while they take sign-ups (they can
   # only cancel there)
-  defp load_open_sessions(%{assigns: %{guest: true}} = socket) do
+  defp load_open_events(%{assigns: %{guest: true}} = socket) do
     rows =
-      for %{session: session, club: club} <- socket.assigns.schedule,
-          Sessions.stage_of(session) == :signup,
-          do: %{session: %{session | club: club}, club: club, registered: true}
+      for %{event: event, club: club} <- socket.assigns.schedule,
+          Events.stage_of(event) == :signup,
+          do: %{event: %{event | club: club}, club: club, registered: true}
 
-    assign(socket, :open_sessions, rows)
+    assign(socket, :open_events, rows)
   end
 
-  # the sessions taking sign-ups in the user's clubs, soonest first,
+  # the events taking sign-ups in the user's clubs, soonest first,
   # each marked when the user is in it (their schedule says so)
-  defp load_open_sessions(socket) do
+  defp load_open_events(socket) do
     user = socket.assigns.current_user
-    mine = MapSet.new(socket.assigns.schedule, & &1.session.id)
+    mine = MapSet.new(socket.assigns.schedule, & &1.event.id)
 
     rows =
       for %{status: "approved", club: club} <- socket.assigns.memberships,
-          session <- Sessions.open_for_club(club) do
-        registered = MapSet.member?(mine, session.id)
+          event <- Events.open_for_club(club) do
+        registered = MapSet.member?(mine, event.id)
 
         %{
-          session: %{session | club: club},
+          event: %{event | club: club},
           club: club,
           registered: registered,
-          checked_in: registered and checked_in?(%{session | club: club}, user)
+          checked_in: registered and checked_in?(%{event | club: club}, user)
         }
       end
-      |> Enum.sort_by(&(&1.session.scheduled_at || &1.session.inserted_at), DateTime)
+      |> Enum.sort_by(&(&1.event.scheduled_at || &1.event.inserted_at), DateTime)
 
-    assign(socket, :open_sessions, rows)
+    assign(socket, :open_events, rows)
   end
 
-  # has the head checked the user in for this session?
-  defp checked_in?(session, user) do
-    case Sessions.state(session) do
+  # has the head checked the user in for this event?
+  defp checked_in?(event, user) do
+    case Events.state(event) do
       {:ok, %{signups: signups}} ->
-        Enum.any?(signups, &(Sessions.own_participant?(&1, user) and Sessions.checked_in?(&1)))
+        Enum.any?(signups, &(Events.own_participant?(&1, user) and Events.checked_in?(&1)))
 
       _error ->
         false
@@ -232,19 +232,19 @@ defmodule CabWeb.MeLive do
   end
 
   # a guest who adjudicated: the feedback on them in their finished
-  # link sessions, anonymous, as My page shows an account's
+  # link events, anonymous, as My page shows an account's
   defp guest_feedback_on_me(user, schedule) do
-    for %{session: session, club: club} <- schedule,
-        session.finished_at != nil,
-        session = %{session | club: club},
-        {:ok, state} <- [Sessions.state(session)],
-        entries = Cab.Feedback.on_adjudicator(session, state, user),
+    for %{event: event, club: club} <- schedule,
+        event.finished_at != nil,
+        event = %{event | club: club},
+        {:ok, state} <- [Events.state(event)],
+        entries = Cab.Feedback.on_adjudicator(event, state, user),
         entries != [] do
       %{
-        session: session,
+        event: event,
         state: state,
         entries: entries,
-        average: Cab.Feedback.my_average(session, state, user)
+        average: Cab.Feedback.my_average(event, state, user)
       }
     end
   end

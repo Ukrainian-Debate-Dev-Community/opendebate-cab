@@ -7,19 +7,19 @@ defmodule CabWeb.Api.PeopleController do
   """
   use CabWeb, :controller
 
-  alias Cab.{Invitations, Sessions}
+  alias Cab.{Invitations, Events}
   alias CabWeb.ClubScope
 
   action_fallback CabWeb.Api.FallbackController
 
-  plug ClubScope, source: :session, require: :owner
+  plug ClubScope, source: :event, require: :owner
 
   # GET /api/cab/v1/sessions/:uuid/people?q= - names and usernames only;
   # emails never leave the server
   def search(conn, params) do
-    with {:ok, state} <- Sessions.state(conn.assigns.session) do
+    with {:ok, state} <- Events.state(conn.assigns.event) do
       hits =
-        Invitations.search(conn.assigns.club, conn.assigns.session, state.signups, params["q"])
+        Invitations.search(conn.assigns.club, conn.assigns.event, state.signups, params["q"])
 
       json(conn, %{
         members: Enum.map(hits.members, &person/1),
@@ -31,15 +31,15 @@ defmodule CabWeb.Api.PeopleController do
 
   # POST /api/cab/v1/sessions/:uuid/invitations {"user": exact username or email}
   def invite(conn, params) do
-    session = conn.assigns.session
+    event = conn.assigns.event
 
-    with {:ok, state} <- Sessions.state(session),
+    with {:ok, state} <- Events.state(event),
          {:user, user} <-
-           Invitations.resolve(conn.assigns.club, session, state.signups, params["user"]) ||
+           Invitations.resolve(conn.assigns.club, event, state.signups, params["user"]) ||
              {:error, "no registered user has that exact username or email"},
          {:ok, invitation} <-
-           Sessions.claim_place(session, fn ->
-             Invitations.invite(conn.assigns.current_user, session, user)
+           Events.claim_place(event, fn ->
+             Invitations.invite(conn.assigns.current_user, event, user)
            end) do
       conn
       |> put_status(201)

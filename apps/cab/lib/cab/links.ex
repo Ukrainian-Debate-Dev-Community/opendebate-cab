@@ -1,17 +1,17 @@
 defmodule Cab.Links do
   @moduledoc """
-  Guest links: people register for a club session WITHOUT an account
-  via the shared `/r/:session_uuid` URL the head gives out, or the
+  Guest links: people register for a club event WITHOUT an account
+  via the shared `/r/:event_uuid` URL the head gives out, or the
   head adds them by name. Each guest is an engine participant with no
   engine account behind it, and a gateway user (no OAuth identity)
   holding a personal link whose `code` IS their access to that
-  session. The link keeps the participant id and the engine's
+  event. The link keeps the participant id and the engine's
   one-time claim token, which hands the participant to the person's
   own account once they sign up.
 
   Link identity never satisfies the signed-in member/owner trees:
   guests hold no membership anywhere, so `Clubs.role_for/2` keeps
-  them `:public` everywhere; inside their scoped session they are at
+  them `:public` everywhere; inside their scoped event they are at
   most a participant.
   """
 
@@ -23,8 +23,8 @@ defmodule Cab.Links do
   alias Cab.Clubs.Club
   alias Cab.Links.Link
   alias Cab.Repo
-  alias Cab.Sessions
-  alias Cab.Sessions.Session
+  alias Cab.Events
+  alias Cab.Events.Event
 
   @username_attempts 3
   @name_max 120
@@ -41,19 +41,19 @@ defmodule Cab.Links do
     Repo.one(
       from l in Link,
         where: l.code == ^code and is_nil(l.revoked_at),
-        preload: [:user, :club, session: :club]
+        preload: [:user, :club, event: :club]
     )
   end
 
   def get_active_by_code(_code), do: nil
 
-  @doc "A guest's live links (sessions preloaded with their club), newest first."
+  @doc "A guest's live links (events preloaded with their club), newest first."
   def active_for_user(%User{id: user_id}) do
     Repo.all(
       from l in Link,
         where: l.user_id == ^user_id and is_nil(l.revoked_at),
         order_by: [desc: l.inserted_at, desc: l.id],
-        preload: [session: :club]
+        preload: [event: :club]
     )
   end
 
@@ -65,11 +65,11 @@ defmodule Cab.Links do
     end
   end
 
-  @doc "The finished sessions of `club` this guest has a personal link for, newest first."
-  def finished_session_uuids(%User{id: user_id}, %Club{id: club_id}) do
+  @doc "The finished events of `club` this guest has a personal link for, newest first."
+  def finished_event_uuids(%User{id: user_id}, %Club{id: club_id}) do
     Repo.all(
       from l in Link,
-        join: s in assoc(l, :session),
+        join: s in assoc(l, :event),
         where:
           l.user_id == ^user_id and l.club_id == ^club_id and is_nil(l.revoked_at) and
             not is_nil(s.finished_at),
@@ -78,18 +78,18 @@ defmodule Cab.Links do
     )
   end
 
-  @doc "The session's active (not revoked) guest links, oldest first, with users."
-  def list_for_session(%Session{} = session) do
+  @doc "The event's active (not revoked) guest links, oldest first, with users."
+  def list_for_event(%Event{} = event) do
     Repo.all(
       from l in Link,
-        where: l.session_id == ^session.id and is_nil(l.revoked_at),
+        where: l.event_id == ^event.id and is_nil(l.revoked_at),
         order_by: l.id,
         preload: [:user]
     )
   end
 
   @doc """
-  The session's form responses, for the head: one row per guest with
+  The event's form responses, for the head: one row per guest with
   an active personal link and per signed-in registration
   (`Cab.Registrations`), oldest first, as
   `%{columns: [field], rows: [%{name, registered_at, answers}]}`.
@@ -99,11 +99,11 @@ defmodule Cab.Links do
   carry. A column is `%{"id", "label"}`; `answers` maps a column's
   label to the answer (`Core.Forms` shape). Gateway rows only.
   """
-  def responses(%Session{} = session) do
+  def responses(%Event{} = event) do
     entries =
-      Enum.map(list_for_session(session), &{&1.user.name, &1.inserted_at, &1.answers}) ++
+      Enum.map(list_for_event(event), &{&1.user.name, &1.inserted_at, &1.answers}) ++
         Enum.map(
-          Cab.Registrations.for_session(session),
+          Cab.Registrations.for_event(event),
           &{&1.user.name || &1.user.username, &1.inserted_at, &1.answers}
         )
 
@@ -111,7 +111,7 @@ defmodule Cab.Links do
     answers = Enum.flat_map(entries, fn {_name, _at, answers} -> answers || [] end)
 
     columns =
-      (Cab.Clubs.guest_form(session_club(session)) ++ answers)
+      (Cab.Clubs.guest_form(event_club(event)) ++ answers)
       |> Enum.map(&Map.take(&1, ["id", "label"]))
       |> Enum.uniq_by(& &1["label"])
 
@@ -165,9 +165,9 @@ defmodule Cab.Links do
                  link.claim_token
                ) do
           rename(link, account)
-          Sessions.credit_claimed_win(link.session, link.engine_participant_id, actor)
+          Events.credit_claimed_win(link.event, link.engine_participant_id, actor)
           Repo.delete(guest)
-          Sessions.broadcast(link.session)
+          Events.broadcast(link.event)
           {:ok, 1}
         else
           %User{} -> {:error, dgettext("errors", "Something went wrong, try again.")}
@@ -177,11 +177,11 @@ defmodule Cab.Links do
   end
 
   # the claimed place carries the account's name from now on
-  defp rename(%Link{session: %Session{} = session} = link, account) do
-    with {:ok, head_actor} <- Cab.Clubs.club_actor(session_club(session)) do
+  defp rename(%Link{event: %Event{} = event} = link, account) do
+    with {:ok, head_actor} <- Cab.Clubs.club_actor(event_club(event)) do
       Cab.EngineApi.update_participant(
         head_actor,
-        session.engine_event_id,
+        event.engine_event_id,
         link.engine_participant_id,
         %{display_name: account.name || account.username}
       )
@@ -203,7 +203,7 @@ defmodule Cab.Links do
 
   def find_by_pasted(_text), do: nil
 
-  @doc ~S(The link's guest role in the session signups: "speaker" | "adjudicator" | nil.)
+  @doc ~S(The link's guest role in the event signups: "speaker" | "adjudicator" | nil.)
   def role_in(%Link{engine_participant_id: participant_id}, signups)
       when is_integer(participant_id) do
     case Enum.find(signups, &(&1["id"] == participant_id)) do
@@ -219,9 +219,9 @@ defmodule Cab.Links do
   # ---------------------------------------------------------------
 
   @doc """
-  Registers a guest for the session: a guest gateway user (generated
+  Registers a guest for the event: a guest gateway user (generated
   username, the form's name as display name, NO oauth identity), an
-  engine participant with no engine account (`Cab.Sessions.add_guest/2`,
+  engine participant with no engine account (`Cab.Events.add_guest/2`,
   which enforces the `:signup` stage gate), and the personal link row
   keeping the participant and its claim token. `answer_params` are
   the shared URL's answers to the club's registration form (keyed by
@@ -234,12 +234,12 @@ defmodule Cab.Links do
   `{:answer, field_id} => message` for each refused answer), or
   `{:error, message}`.
   """
-  def register_guest(%Session{} = session, name, answer_params \\ nil) do
-    with {:ok, name, answers} <- validate_guest(session, name, answer_params),
+  def register_guest(%Event{} = event, name, answer_params \\ nil) do
+    with {:ok, name, answers} <- validate_guest(event, name, answer_params),
          {:ok, guest} <- create_guest_user(name) do
-      case Sessions.add_guest(session, name) do
+      case Events.add_guest(event, name) do
         {:ok, participant} ->
-          issue(guest, session, participant, answers)
+          issue(guest, event, participant, answers)
 
         error ->
           # no orphan gateway rows for refused registrations
@@ -261,21 +261,21 @@ defmodule Cab.Links do
 
   def participant_ids(_user_id), do: []
 
-  @doc "Does this guest hold a personal link for that session?"
-  def holds_session?(user_id, %Session{id: session_id}) when is_integer(user_id) do
+  @doc "Does this guest hold a personal link for that event?"
+  def holds_event?(user_id, %Event{id: event_id}) when is_integer(user_id) do
     Repo.exists?(
       from l in Link,
-        where: l.user_id == ^user_id and l.session_id == ^session_id and is_nil(l.revoked_at)
+        where: l.user_id == ^user_id and l.event_id == ^event_id and is_nil(l.revoked_at)
     )
   end
 
-  def holds_session?(_user_id, _session), do: false
+  def holds_event?(_user_id, _session), do: false
 
-  @doc "The engine participant id of this user's live link to the session, or nil."
-  def participant_in(user_id, %Session{id: session_id}) when is_integer(user_id) do
+  @doc "The engine participant id of this user's live link to the event, or nil."
+  def participant_in(user_id, %Event{id: event_id}) when is_integer(user_id) do
     Repo.one(
       from l in Link,
-        where: l.user_id == ^user_id and l.session_id == ^session_id and is_nil(l.revoked_at),
+        where: l.user_id == ^user_id and l.event_id == ^event_id and is_nil(l.revoked_at),
         select: l.engine_participant_id,
         limit: 1
     )
@@ -309,11 +309,11 @@ defmodule Cab.Links do
 
   def purge_guest(_participant_id), do: :ok
 
-  defp issue(%User{} = guest, %Session{} = session, participant, answers) do
+  defp issue(%User{} = guest, %Event{} = event, participant, answers) do
     %Link{
       user_id: guest.id,
-      club_id: session_club(session).id,
-      session_id: session.id,
+      club_id: event_club(event).id,
+      event_id: event.id,
       engine_participant_id: participant["id"],
       claim_token: participant["raw_claim_token"],
       answers: answers
@@ -335,10 +335,10 @@ defmodule Cab.Links do
     with {:ok, name} <- validate_name(name), do: {:ok, name, []}
   end
 
-  defp validate_guest(session, name, answer_params) do
+  defp validate_guest(event, name, answer_params) do
     answers =
       case Core.Forms.validate_answers(
-             Cab.Clubs.guest_fields(session_club(session)),
+             Cab.Clubs.guest_fields(event_club(event)),
              answer_params,
              Cab.Clubs.answer_opts()
            ) do
@@ -382,6 +382,6 @@ defmodule Cab.Links do
     end
   end
 
-  defp session_club(%Session{club: %Club{} = club}), do: club
-  defp session_club(%Session{club_id: club_id}), do: Repo.get!(Club, club_id)
+  defp event_club(%Event{club: %Club{} = club}), do: club
+  defp event_club(%Event{club_id: club_id}), do: Repo.get!(Club, club_id)
 end

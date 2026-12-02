@@ -16,9 +16,9 @@ defmodule CabWeb.StandingsFormatTest do
   test "the club's speakers: one table per format, the latest night's first", %{conn: conn} do
     head = user_fixture(%{node_user_id: 19})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session_fixture(club, engine_event_id: 10, finished_at: ~U[2026-10-01 20:00:00Z])
+    event_fixture(club, engine_event_id: 10, finished_at: ~U[2026-10-01 20:00:00Z])
 
-    session_fixture(club,
+    event_fixture(club,
       engine_event_id: 11,
       format: "aus",
       finished_at: ~U[2026-10-08 20:00:00Z]

@@ -3,7 +3,7 @@ defmodule CabWeb.Caching do
   HTML pages carry the viewer's identity in the sidenav shell, so they
   are NEVER HTTP-cached - a shared or stale copy would show someone
   else's account (a browser once served a guest's cached standings page
-  to a signed-in head). Immutability of finished sessions is exploited
+  to a signed-in head). Immutability of finished events is exploited
   server-side instead (`Cab.Standings.Cache`); hard public HTTP caching
   is reserved for the keyed public API (pillar 3), which carries no
   identity.

@@ -7,8 +7,8 @@ defmodule Cab.ShortLinks do
     * an absolute URL on an allowed host - `config :cab,
       :short_link_hosts, ["example.org"]` (`SHORT_LINK_HOSTS` in
       production); a URL on cab's own host is kept as its path
-    * a session - resolved when opened, so the link follows the
-      session (`/<code>/<n>` opens its room n)
+    * an event - resolved when opened, so the link follows the
+      event (`/<code>/<n>` opens its room n)
 
   Codes come from `Core.ShortCode`. Asking twice for the same target
   gives the same link. Personal links (`/l/...`) and invitations are
@@ -18,20 +18,20 @@ defmodule Cab.ShortLinks do
   import Ecto.Query
 
   alias Cab.Repo
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
   alias Cab.ShortLinks.ShortLink
 
   @tries 5
 
   @doc """
   The target's short link, e.g. `https://cab.example.org/k7m2q9`; for a
-  session, `room_no` appends the room. Raises `ArgumentError` for a
+  event, `room_no` appends the room. Raises `ArgumentError` for a
   target that may not be shortened (see `link/1`).
   """
   def short_url(target, room_no \\ nil)
 
-  def short_url(%Session{} = session, room_no) do
-    base = url_for(session)
+  def short_url(%Event{} = event, room_no) do
+    base = url_for(event)
     if room_no, do: "#{base}/#{room_no}", else: base
   end
 
@@ -57,16 +57,16 @@ defmodule Cab.ShortLinks do
   end
 
   @doc """
-  What a code opens: `{:path, path}`, `{:url, url}`, `{:session,
-  session}` (club preloaded), or nil for anything that is not a live
+  What a code opens: `{:path, path}`, `{:url, url}`, `{:event,
+  event}` (club preloaded), or nil for anything that is not a live
   code.
   """
   def resolve(code) do
     with true <- Core.ShortCode.code?(code),
          %ShortLink{} = link <- Repo.get_by(ShortLink, code: code) do
       case link do
-        %ShortLink{session_id: id} when is_integer(id) ->
-          {:session, Repo.one(from s in Session, where: s.id == ^id, preload: :club)}
+        %ShortLink{event_id: id} when is_integer(id) ->
+          {:event, Repo.one(from s in Event, where: s.id == ^id, preload: :club)}
 
         # the host is checked again: one dropped from the allowed
         # hosts no longer opens
@@ -82,7 +82,7 @@ defmodule Cab.ShortLinks do
   end
 
   # {:ok, field, value} | :error
-  defp normalize(%Session{id: id}) when is_integer(id), do: {:ok, :session_id, id}
+  defp normalize(%Event{id: id}) when is_integer(id), do: {:ok, :event_id, id}
 
   defp normalize("/" <> _ = path) do
     if local_path?(path), do: {:ok, :path, path}, else: :error

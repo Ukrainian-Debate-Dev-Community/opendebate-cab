@@ -22,9 +22,9 @@
       </div>
       <.allocator
         format={Cab.Format.of(@current)}
-        rooms={Cab.Sessions.rooms_for(@current, @state.signups)}
+        rooms={Cab.Events.rooms_for(@current, @state.signups)}
         auto={is_nil(@current.draft_rooms)}
-        max_rooms={Cab.Sessions.max_rooms()}
+        max_rooms={Cab.Events.max_rooms()}
         count_event="rooms"
         people={people(@state.signups)}
         draft={@draft}
@@ -43,9 +43,9 @@
       </div>
       <.allocator
         format={Cab.Format.of(@current)}
-        rooms={Cab.Sessions.rooms_for(@current, @state.signups)}
+        rooms={Cab.Events.rooms_for(@current, @state.signups)}
         auto={is_nil(@current.draft_rooms)}
-        max_rooms={Cab.Sessions.max_rooms()}
+        max_rooms={Cab.Events.max_rooms()}
         count_event="rooms"
         people={people(@state.signups)}
         draft={@draft}
@@ -56,7 +56,7 @@
   <% _running_or_done -> %>
     <.section title={gettext("Rooms")}>
       <.table
-        id="session-rooms"
+        id="event-rooms"
         rows={@state.rooms}
         row_href={fn room -> ~p"/c/#{@club.uuid}/s/#{@current.uuid}/rooms/#{room["id"]}" end}
       >

@@ -34,8 +34,8 @@ defmodule CabWeb.MeHTML do
   defp due?(%{role: :speaker, feedback: :open}), do: true
   defp due?(_seat), do: false
 
-  defp news(%{session: session, room: room} = seat) do
-    seat_name = "seat-#{session.uuid}-#{room["id"]}"
+  defp news(%{event: event, room: room} = seat) do
+    seat_name = "seat-#{event.uuid}-#{room["id"]}"
 
     case {seat.role, room["Motion"]} do
       {:speaker, %{"motion_text" => text}} ->
@@ -50,8 +50,8 @@ defmodule CabWeb.MeHTML do
   # speaking order (an iron's several)
   defp seat_words(%{role: :chair}, _user), do: gettext("You adjudicate this room.")
 
-  defp seat_words(%{role: :speaker, room_team: room_team, session: session} = seat, _user) do
-    side = Cab.Format.side(Cab.Format.of(session), room_team["position"])
+  defp seat_words(%{role: :speaker, room_team: room_team, event: event} = seat, _user) do
+    side = Cab.Format.side(Cab.Format.of(event), room_team["position"])
 
     roles =
       room_team
@@ -67,11 +67,11 @@ defmodule CabWeb.MeHTML do
     gettext("You speak for %{side}: %{roles}.", side: side_short(side), roles: roles)
   end
 
-  # the Next session column, written out as words - no pills anywhere
+  # the Next event column, written out as words - no pills anywhere
   defp tonight_words(nil), do: gettext("quiet")
 
-  defp tonight_words({session, :signup, _rooms}) do
-    if Cab.Sessions.full?(session),
+  defp tonight_words({event, :signup, _rooms}) do
+    if Cab.Events.full?(event),
       do: gettext("registration full"),
       else: gettext("registration open")
   end
@@ -86,7 +86,7 @@ defmodule CabWeb.MeHTML do
 
   defp fixed(value, _decimals), do: value
 
-  # a role as people read it: club roles and session roles
+  # a role as people read it: club roles and event roles
   defp role_word("head"), do: gettext("head")
   defp role_word("member"), do: gettext("member")
   defp role_word("speaker"), do: gettext("speaker")

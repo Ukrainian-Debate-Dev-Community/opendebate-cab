@@ -20,17 +20,17 @@ defmodule CabWeb.StandingsHTML do
 
   @doc """
   One standings tab's content - RULE 0: the engine's output verbatim
-  for ONE session (teams, speakers, judge stats), clubs as plain
+  for ONE event (teams, speakers, judge stats), clubs as plain
   counts. With `archive` and `base` the scope card links the earlier
-  sessions (club scope); nil = global.
+  events (club scope); nil = global.
   """
   attr :tab, :string, required: true
-  attr :scope, :any, default: nil, doc: "%{session, club, actor} or nil (none finished)"
+  attr :scope, :any, default: nil, doc: "%{event, club, actor} or nil (none finished)"
   attr :rows, :list, required: true
   attr :club, :any, default: nil
   attr :archive, :list, default: nil
   attr :base, :string, default: nil
-  attr :whole_club, :boolean, default: false, doc: "every finished session of the club at once"
+  attr :whole_club, :boolean, default: false, doc: "every finished event of the club at once"
 
   attr :formats, :list,
     default: [],
@@ -40,19 +40,19 @@ defmodule CabWeb.StandingsHTML do
 
   def standings_body(assigns)
 
-  # the stepper's link `offset` sessions from the shown one in the
+  # the stepper's link `offset` events from the shown one in the
   # archive (newest first: +1 is earlier, -1 later), nil past either end
   defp step_href(%{archive: archive, scope: scope, base: base, tab: tab}, offset) do
-    index = Enum.find_index(archive, &(&1.session_uuid == scope.session.uuid))
+    index = Enum.find_index(archive, &(&1.event_uuid == scope.event.uuid))
     to = index && index + offset
 
     case to && to >= 0 && Enum.at(archive, to) do
-      %{session_uuid: uuid} -> "#{base}/#{tab}?session=#{uuid}"
+      %{event_uuid: uuid} -> "#{base}/#{tab}?event=#{uuid}"
       _ -> nil
     end
   end
 
-  defp scope_date(%{session: session}), do: session.scheduled_at || session.inserted_at
+  defp scope_date(%{event: event}), do: event.scheduled_at || event.inserted_at
 
   defp tab_label("teams"), do: gettext("Teams")
   defp tab_label("speakers"), do: gettext("Speakers")

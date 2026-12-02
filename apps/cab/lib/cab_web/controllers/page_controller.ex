@@ -1,14 +1,14 @@
 defmodule CabWeb.PageController do
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Invitations, Sessions}
+  alias Cab.{Clubs, Invitations, Events}
 
-  # GET / - the clubs directory with each club's next session, the
-  # same for everyone; signed in, banners point at a session open in
+  # GET / - the clubs directory with each club's next event, the
+  # same for everyone; signed in, banners point at an event open in
   # one of my clubs and at invitations waiting on My page
   def home(conn, _params) do
     clubs = Clubs.list_clubs()
-    next = Sessions.next_by_club(clubs)
+    next = Events.next_by_club(clubs)
 
     {open_club, invitations} =
       case conn.assigns.current_user do
@@ -38,7 +38,7 @@ defmodule CabWeb.PageController do
   # GET /privacy - the policy's old address
   def privacy_moved(conn, _params), do: redirect(conn, to: ~p"/policy")
 
-  # The first of my clubs with a session open right now (registration
+  # The first of my clubs with an event open right now (registration
   # or running), for the banner above the directory.
   defp find_open_club(memberships, next) do
     Enum.find_value(memberships, fn membership ->

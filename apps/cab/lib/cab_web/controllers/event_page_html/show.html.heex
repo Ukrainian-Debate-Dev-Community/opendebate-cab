@@ -3,7 +3,7 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active={if Cab.Clubs.covers?(@club_role, :owner), do: "sessions", else: "club"}
 >
   <.chrome
@@ -12,26 +12,26 @@
   >
     <:seg
       :if={@state.stage == :signup && is_nil(@my_signup)}
-      href={~p"/c/#{@club.uuid}?#{[session: @session.uuid]}" <> "#register"}
+      href={~p"/c/#{@club.uuid}?#{[event: @event.uuid]}" <> "#register"}
       primary
     >
       {gettext("Register")}
     </:seg>
     <%!-- a participant works on their part of the spar: You --%>
-    <:seg :if={@you && @state.stage != :done} href={spar_you_path(@session)} primary>
+    <:seg :if={@you && @state.stage != :done} href={spar_you_path(@event)} primary>
       {gettext("Your part")}
     </:seg>
   </.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
-    <Ui.spar_tabs spar={@session} active={:spar} you={@you} run={@run} />
+    <Ui.spar_tabs spar={@event} active={:spar} you={@you} run={@run} />
 
     <.page_head kicker={gettext("Spar")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time
-          at={@session.scheduled_at || @session.inserted_at}
-          as={if @session.scheduled_at, do: :datetime, else: :date}
+          at={@event.scheduled_at || @event.inserted_at}
+          as={if @event.scheduled_at, do: :datetime, else: :date}
         />
         <.tag kind={stage_kind(@state.stage)}>{stage_words(@state.stage)}</.tag>
       </:meta>
@@ -45,7 +45,7 @@
     <.banner :if={@state.stage != :done && @my_signup} kind={:good}>
       {gettext("You are registered for this spar.")}
       {gettext("Your seat, the motion, the ballot and feedback are under")}
-      <.link navigate={spar_you_path(@session)}>{gettext("You")}</.link>.
+      <.link navigate={spar_you_path(@event)}>{gettext("You")}</.link>.
     </.banner>
     <.banner :if={@state.stage in [:closed, :running]} kind={:info}>
       {gettext("Registration is closed for this spar.")}
@@ -57,7 +57,7 @@
           <% stage when stage in [:signup, :closed] -> %>
             <.section title={gettext("Who's registered")}>
               <.table
-                id="session-signups"
+                id="event-signups"
                 rows={@state.signups}
                 empty={gettext("Nobody registered yet.")}
               >
@@ -74,7 +74,7 @@
 
             <.section title={gettext("Rooms")}>
               <.table
-                id="session-rooms"
+                id="event-rooms"
                 rows={@state.rooms}
                 row_class={fn room -> room["id"] == @my_room_id && "me" end}
               >
@@ -83,14 +83,14 @@
                 </:col>
                 <:col
                   :let={room}
-                  :for={{label, position, side_class} <- sides(Cab.Format.of(@session))}
+                  :for={{label, position, side_class} <- sides(Cab.Format.of(@event))}
                   label={label}
                   class={"side #{side_class}"}
                 >
                   {team_label(room, position)}
                 </:col>
                 <:col :let={room} label={gettext("Adjudicator")}>
-                  <%= if @current_user && Cab.Sessions.room_chair?(room, @current_user) do %>
+                  <%= if @current_user && Cab.Events.room_chair?(room, @current_user) do %>
                     <b>{gettext("you")}</b>
                   <% else %>
                     {judge_name(room, @state.signups)}
@@ -126,8 +126,8 @@
 
             <.section :if={@state.rooms != []} title={gettext("Share the results")}>
               <.share_card
-                id={"results-card-#{@session.uuid}"}
-                card={results_card(@state, @session, @club, @short_url)}
+                id={"results-card-#{@event.uuid}"}
+                card={results_card(@state, @event, @club, @short_url)}
               />
             </.section>
 
@@ -150,10 +150,10 @@
                 >
                   <:col :let={room_team} label={gettext("Place")} class="st">
                     {(ballot_in?(room) && room_team["rank"] &&
-                        place_words(room_team["rank"], Cab.Format.of(@session))) || "—"}
+                        place_words(room_team["rank"], Cab.Format.of(@event))) || "—"}
                   </:col>
                   <:col :let={room_team} label={gettext("Side")} code>
-                    {side_code(room_team["position"], Cab.Format.of(@session))}
+                    {side_code(room_team["position"], Cab.Format.of(@event))}
                   </:col>
                   <:col :let={room_team} label={gettext("Speakers")}>
                     <div :for={speech <- speeches(room_team)} class="rspk">
@@ -168,7 +168,7 @@
                   </:col>
                   <:col
                     :let={room_team}
-                    :if={team_points?(Cab.Format.of(@session))}
+                    :if={team_points?(Cab.Format.of(@event))}
                     label={gettext("Team points")}
                     num
                   >
@@ -181,7 +181,7 @@
       </div>
       <div class="stack">
         <.section title={gettext("Spar")} pad>
-          <p id="session-short-link">
+          <p id="event-short-link">
             {gettext("Short link:")} <code>{bare_url(@short_url)}</code>
             <.copy text={@short_url} />
           </p>

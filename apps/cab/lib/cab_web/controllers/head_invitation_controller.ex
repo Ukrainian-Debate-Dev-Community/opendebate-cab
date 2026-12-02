@@ -2,7 +2,7 @@ defmodule CabWeb.HeadInvitationController do
   @moduledoc """
   `/head-invitations/:token` - the link in an invitation to head a
   club. Signed in: the account becomes the head at once. Signed out (or
-  on a guest's personal link): the token waits in the session while the
+  on a guest's personal link): the token waits in the event while the
   person signs in on /signin, and `accept_pending/2` finishes the job
   right after the sign-in.
   """

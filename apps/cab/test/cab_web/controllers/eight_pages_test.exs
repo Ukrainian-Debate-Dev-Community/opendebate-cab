@@ -116,34 +116,34 @@ defmodule CabWeb.EightPagesTest do
   end
 
   # ---------------------------------------------------------------
-  # P6 /c/:club/s/:session - stage variants
+  # P6 /c/:club/s/:event - stage variants
   # ---------------------------------------------------------------
 
   describe "P6 stage variants" do
     setup %{conn: conn} do
       head = user_fixture(%{node_user_id: 19})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      session = session_fixture(club, engine_event_id: 11)
-      %{conn: conn, head: head, club: club, session: session}
+      event = event_fixture(club, engine_event_id: 11)
+      %{conn: conn, head: head, club: club, event: event}
     end
 
-    test "signup: who's registered, public", %{conn: conn, club: _club, session: session} do
+    test "signup: who's registered, public", %{conn: conn, club: _club, event: event} do
       stub_stage([
         %{"id" => 41, "user_id" => 144, "role" => "speaker", "display_name" => "Anna K"}
       ])
 
-      html = conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
+      html = conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
 
       # the stage is written out as words in the crumb - no pill
       assert html =~ "registration open"
       refute html =~ "class=\"stage"
-      assert html =~ ~s(id="session-signups")
+      assert html =~ ~s(id="event-signups")
       assert html =~ "Anna K"
-      refute html =~ ~s(id="session-rooms")
+      refute html =~ ~s(id="event-rooms")
     end
 
     test "running: rooms with side-colored cells and status words, my row tinted, judge sees you",
-         %{conn: conn, club: _club, session: session} do
+         %{conn: conn, club: _club, event: event} do
       viewer = user_fixture(%{node_user_id: 144})
 
       stub_stage(
@@ -157,11 +157,11 @@ defmodule CabWeb.EightPagesTest do
       html =
         conn
         |> log_in(viewer)
-        |> get(~p"/spars/#{session.uuid}")
+        |> get(~p"/spars/#{event.uuid}")
         |> html_response(200)
 
       assert html =~ "running"
-      assert html =~ ~s(id="session-rooms")
+      assert html =~ ~s(id="event-rooms")
       # the room row carries its status in words
       assert html =~ "motion set"
       assert html =~ "waiting for the ballot"
@@ -177,20 +177,20 @@ defmodule CabWeb.EightPagesTest do
       judge_html =
         conn
         |> log_in(judge)
-        |> get(~p"/spars/#{session.uuid}")
+        |> get(~p"/spars/#{event.uuid}")
         |> html_response(200)
 
       assert judge_html =~ ">you</b>"
       refute judge_html =~ "Fill ballot"
       refute judge_html =~ "/rooms/71/ballot"
-      assert judge_html =~ ~s(href="/spars/#{session.uuid}/you")
+      assert judge_html =~ ~s(href="/spars/#{event.uuid}/you")
       assert judge_html =~ "Your seat, the motion, the ballot and feedback are under"
     end
 
-    test "done: results, ranks, winner", %{conn: conn, club: _club, session: session} do
+    test "done: results, ranks, winner", %{conn: conn, club: _club, event: event} do
       stub_stage([], [room("confirmed", 199)], "completed")
 
-      html = conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
+      html = conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
 
       assert html =~ "finished"
       # the winners are the people who played; team names stay internal
@@ -261,7 +261,7 @@ defmodule CabWeb.EightPagesTest do
           ])
 
         # the club tabs for speakers and adjudicators: every finished
-        # session at once, the engine's organisation figures
+        # event at once, the engine's organisation figures
         "/api/organisations/3/standings/speakers" ->
           ok(conn, [
             %{
@@ -299,14 +299,14 @@ defmodule CabWeb.EightPagesTest do
       head = user_fixture(%{node_user_id: 19})
       club = club_fixture(head, %{engine_organisation_id: 3})
 
-      session =
-        session_fixture(club,
+      event =
+        event_fixture(club,
           engine_event_id: 11,
           name: "Walk night",
           finished_at: ~U[2026-10-01 20:00:00Z]
         )
 
-      %{conn: conn, club: club, session: session}
+      %{conn: conn, club: club, event: event}
     end
 
     test "teams/speakers tabs show the engine calculated standings verbatim - no cab math",
@@ -332,7 +332,7 @@ defmodule CabWeb.EightPagesTest do
       assert html =~ ~r/>\s*3\s*</
       assert html =~ "Total points"
       assert html =~ "Avg points"
-      # every finished session at once, no session stepper
+      # every finished event at once, no event stepper
       assert html =~ "All finished spars of"
       refute html =~ ~s(class="stepper")
 
@@ -370,11 +370,11 @@ defmodule CabWeb.EightPagesTest do
       assert conn |> get(~p"/c/#{club.uuid}/standings/clubs") |> response(404)
     end
 
-    test "teams step through the finished sessions; other tabs do not",
-         %{conn: conn, club: club, session: first_session} do
-      # a second, newer finished session - the default scope lands on it
+    test "teams step through the finished events; other tabs do not",
+         %{conn: conn, club: club, event: first_event} do
+      # a second, newer finished event - the default scope lands on it
       _newer =
-        session_fixture(club,
+        event_fixture(club,
           engine_event_id: 10,
           name: "Newer night",
           finished_at: ~U[2026-10-08 20:00:00Z]
@@ -430,13 +430,13 @@ defmodule CabWeb.EightPagesTest do
       html = conn |> get(~p"/c/#{club.uuid}/standings/teams") |> html_response(200)
       assert html =~ "Newer Winner"
       assert html =~ ~s(class="stepper")
-      assert html =~ ~s(href="/c/#{club.uuid}/standings/teams?session=#{first_session.uuid}")
+      assert html =~ ~s(href="/c/#{club.uuid}/standings/teams?event=#{first_event.uuid}")
       assert html =~ ~r/<span[^>]*class="off"/
 
-      # the selector shows exactly that session's engine rows
+      # the selector shows exactly that event's engine rows
       old_html =
         conn
-        |> get(~p"/c/#{club.uuid}/standings/teams?session=#{first_session.uuid}")
+        |> get(~p"/c/#{club.uuid}/standings/teams?event=#{first_event.uuid}")
         |> html_response(200)
 
       assert old_html =~ "Anna Kovalenko"
@@ -444,17 +444,17 @@ defmodule CabWeb.EightPagesTest do
       refute old_html =~ "Newer Winner"
       # from the earlier one, > steps back to the latest
       assert old_html =~
-               ~r/<a[^>]*href="\/c\/#{club.uuid}\/standings\/teams\?session=[^"]+"[^>]*aria-label="Later spar"/
+               ~r/<a[^>]*href="\/c\/#{club.uuid}\/standings\/teams\?event=[^"]+"[^>]*aria-label="Later spar"/
 
-      # only teams go session by session
+      # only teams go event by event
       speakers = conn |> get(~p"/c/#{club.uuid}/standings/speakers") |> html_response(200)
       refute speakers =~ ~s(class="stepper")
     end
 
-    test "no finished session shows the empty notice; engine trouble degrades to empty rows",
+    test "no finished event shows the empty notice; engine trouble degrades to empty rows",
          %{conn: conn, club: club} do
       fresh = club_fixture(user_fixture(%{node_user_id: 29}), %{engine_organisation_id: 5})
-      _open = session_fixture(fresh, engine_event_id: 50)
+      _open = event_fixture(fresh, engine_event_id: 50)
 
       html = conn |> get(~p"/c/#{fresh.uuid}/standings/teams") |> html_response(200)
       assert html =~ "No finished spar yet."

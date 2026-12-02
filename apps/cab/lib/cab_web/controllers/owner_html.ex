@@ -1,7 +1,7 @@
 defmodule CabWeb.OwnerHTML do
   @moduledoc """
   The owner tree's pages: the club edit page, the members page, the
-  guest registration form editor and the owner session page
+  guest registration form editor and the owner event page
   (registration, signups, the allocator / rooms).
   """
   use CabWeb, :html
@@ -12,7 +12,7 @@ defmodule CabWeb.OwnerHTML do
 
   # template helpers
 
-  # a new session's format: the club's own when a head can choose it, else BP
+  # a new event's format: the club's own when a head can choose it, else BP
   defp opening_format(club, formats) do
     keys = Enum.map(formats, & &1.key)
     Enum.find(club.formats || [], "bp", &(&1 in keys))
@@ -21,17 +21,17 @@ defmodule CabWeb.OwnerHTML do
   @steps [:registration, :rooms, :debates, :finished]
 
   @doc """
-  Where the head is in a session (its state from Cab.Sessions.state/1):
+  Where the head is in an event (its state from Cab.Events.state/1):
   `:registration` while it is open; `:rooms` once it closes or the
   rooms are made, until a motion is out; `:debates` from the first
   motion or ballot; `:finished`.
   """
-  def session_step(%{stage: :signup}), do: :registration
-  def session_step(%{stage: :closed}), do: :rooms
-  def session_step(%{stage: :done}), do: :finished
+  def event_step(%{stage: :signup}), do: :registration
+  def event_step(%{stage: :closed}), do: :rooms
+  def event_step(%{stage: :done}), do: :finished
 
-  def session_step(%{rooms: rooms}) do
-    if Enum.any?(rooms, &(Cab.Sessions.motion?(&1) or &1["status"] != "pending")),
+  def event_step(%{rooms: rooms}) do
+    if Enum.any?(rooms, &(Cab.Events.motion?(&1) or &1["status"] != "pending")),
       do: :debates,
       else: :rooms
   end
@@ -46,9 +46,9 @@ defmodule CabWeb.OwnerHTML do
     ]
   end
 
-  # a step behind the current one is done; a finished session is all done
+  # a step behind the current one is done; a finished event is all done
   defp step_state(state, step) do
-    current = session_step(state)
+    current = event_step(state)
     now = Enum.find_index(@steps, &(&1 == current))
     at = Enum.find_index(@steps, &(&1 == step))
 
@@ -60,16 +60,16 @@ defmodule CabWeb.OwnerHTML do
   end
 
   # the rooms whose ballot is in, as the engine reports their status
-  # one of the club's sessions in the picker: its name, local date, stage
-  defp picker_label(session, zone) do
-    at = session.scheduled_at || session.inserted_at
+  # one of the club's events in the picker: its name, local date, stage
+  defp picker_label(event, zone) do
+    at = event.scheduled_at || event.inserted_at
     [date, _time] = Cab.TimeZones.local_parts(at, zone)
 
     Enum.join(
       [
-        session.name || gettext("Spar"),
+        event.name || gettext("Spar"),
         date,
-        stage_words(Cab.Sessions.stage_of(session))
+        stage_words(Cab.Events.stage_of(event))
       ],
       " — "
     )
@@ -85,21 +85,21 @@ defmodule CabWeb.OwnerHTML do
   # the allocator's people: participant id => %{id, name, absent}; once
   # anyone is checked in, those not checked in are marked absent
   defp people(signups) do
-    any_here? = Enum.any?(signups, &Cab.Sessions.checked_in?/1)
+    any_here? = Enum.any?(signups, &Cab.Events.checked_in?/1)
 
     Map.new(signups, fn participant ->
       {participant["id"],
        %{
          id: participant["id"],
          name: participant["display_name"],
-         absent: any_here? and not Cab.Sessions.checked_in?(participant)
+         absent: any_here? and not Cab.Events.checked_in?(participant)
        }}
     end)
   end
 
   # "12 of 18 checked in"
   defp checked_in_count(signups),
-    do: Enum.count(signups, &Cab.Sessions.checked_in?/1)
+    do: Enum.count(signups, &Cab.Events.checked_in?/1)
 
   defp guest_link(%{"id" => participant_id}, links),
     do: Enum.find(links, &(&1.engine_participant_id == participant_id))
@@ -191,7 +191,7 @@ defmodule CabWeb.OwnerHTML do
   defp removable?(_participant, %{stage: :done}), do: false
 
   defp removable?(participant, %{rooms: rooms}),
-    do: not MapSet.member?(Cab.Sessions.seated_ids(rooms), participant["id"])
+    do: not MapSet.member?(Cab.Events.seated_ids(rooms), participant["id"])
 
   defp signed_up_counts(signups) do
     people = length(signups)
@@ -199,8 +199,8 @@ defmodule CabWeb.OwnerHTML do
   end
 
   # who the draw is for: those checked in (once anyone is), else everyone registered
-  defp attendance_line(session, signups) do
-    rooms = Cab.Sessions.rooms_for(session, signups)
+  defp attendance_line(event, signups) do
+    rooms = Cab.Events.rooms_for(event, signups)
     here = checked_in_count(signups)
 
     if here > 0,
@@ -221,19 +221,19 @@ defmodule CabWeb.OwnerHTML do
   end
 
   # the allocation's title: how many rooms, and who set that number
-  defp allocation_title(%{draft_rooms: nil} = session, signups) do
+  defp allocation_title(%{draft_rooms: nil} = event, signups) do
     gettext("Draw — %{count} room(s), count automatic",
-      count: Cab.Sessions.rooms_for(session, signups)
+      count: Cab.Events.rooms_for(event, signups)
     )
   end
 
-  defp allocation_title(session, signups) do
+  defp allocation_title(event, signups) do
     gettext("Draw — %{count} room(s), count set by hand",
-      count: Cab.Sessions.rooms_for(session, signups)
+      count: Cab.Events.rooms_for(event, signups)
     )
   end
 
-  # back to Rooms: only while no room has started, and not in a session
+  # back to Rooms: only while no room has started, and not in an event
   # reopened after it finished (the engine keeps its round completed)
   defp deletable_rooms?(%{stage: :running, rooms: rooms, round: round}) when rooms != [],
     do: Enum.all?(rooms, &(&1["status"] == "pending")) and round["status"] != "completed"

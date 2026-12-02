@@ -4,8 +4,8 @@ defmodule CabWeb.BallotForm do
   HTML ballot pages of both role trees: builds the component's
   `teams` assigns from a room (optionally echoing a submitted
   `ballot` params map back, marking tied totals amber), and parses
-  those params into the `Cab.Sessions.submit_ballot/4` scores list.
-  Sides and seats are the session format's (Cab.Format); each side's
+  those params into the `Cab.Events.submit_ballot/4` scores list.
+  Sides and seats are the event format's (Cab.Format); each side's
   speaking roles are below.
   """
 
@@ -43,7 +43,7 @@ defmodule CabWeb.BallotForm do
       side = Format.side(format, room_team["position"])
 
       slots =
-        Enum.map(CabWeb.SessionFormat.room_speakers(room_team), fn speaker ->
+        Enum.map(CabWeb.EventFormat.room_speakers(room_team), fn speaker ->
           participant = speaker["EventParticipant"] || %{}
           {participant["display_name"] || "?", participant["id"], slot_score(speaker)}
         end)
@@ -76,7 +76,7 @@ defmodule CabWeb.BallotForm do
       %{
         side: side,
         # the people at this side; team names stay internal
-        name: CabWeb.SessionFormat.speaker_names(room_team),
+        name: CabWeb.EventFormat.speaker_names(room_team),
         rows: rows,
         tied: side in tied
       }
@@ -97,7 +97,7 @@ defmodule CabWeb.BallotForm do
   @doc """
   The submitted `ballot` params -
   `%{"og" => %{"PM" => %{"speaker" => _, "iron" => _, "score" => _}, ...}, ...}`
-  - as the flat scores list `Cab.Sessions.submit_ballot/4` takes.
+  - as the flat scores list `Cab.Events.submit_ballot/4` takes.
   """
   def scores_from_params(%{} = ballot_params, %Format{} = format) do
     for {side, position} <- Enum.with_index(format.sides, 1),

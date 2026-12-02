@@ -17,7 +17,7 @@ defmodule Cab.Clubs.Membership do
     field :contact, :string
     # the answers to the club form's member fields (Core.Forms
     # answers, label and type copied in); the member's defaults for
-    # session registrations, seen by the head and admins only
+    # event registrations, seen by the head and admins only
     field :answers, {:array, :map}, default: []
 
     belongs_to :user, Cab.Accounts.User

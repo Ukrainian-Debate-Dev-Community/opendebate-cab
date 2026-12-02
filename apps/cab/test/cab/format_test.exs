@@ -28,7 +28,7 @@ defmodule Cab.FormatTest do
     assert Format.position(aus, "og") == nil
   end
 
-  test "a session's format, BP when it names none" do
+  test "an event's format, BP when it names none" do
     assert Format.of(%{format: "aus"}).key == "aus"
     assert Format.of(%{format: nil}).key == "bp"
     assert Format.of(%{}).key == "bp"

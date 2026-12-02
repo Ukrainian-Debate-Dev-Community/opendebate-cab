@@ -9,17 +9,17 @@ defmodule CabWeb.DebateWordsTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest
 
-  alias CabWeb.SessionFormat
+  alias CabWeb.EventFormat
 
-  @bp Cab.Format.of(%Cab.Sessions.Session{format: "bp"})
-  @aus Cab.Format.of(%Cab.Sessions.Session{format: "aus"})
+  @bp Cab.Format.of(%Cab.Events.Event{format: "bp"})
+  @aus Cab.Format.of(%Cab.Events.Event{format: "aus"})
 
   test "BP places its four teams; two teams win or lose" do
-    assert Enum.map(1..4, &SessionFormat.place_words(&1, @bp)) == ["1st", "2nd", "3rd", "4th"]
-    assert SessionFormat.place_words(1, @aus) == "won"
-    assert SessionFormat.place_words(2, @aus) == "lost"
-    assert SessionFormat.team_points?(@bp)
-    refute SessionFormat.team_points?(@aus)
+    assert Enum.map(1..4, &EventFormat.place_words(&1, @bp)) == ["1st", "2nd", "3rd", "4th"]
+    assert EventFormat.place_words(1, @aus) == "won"
+    assert EventFormat.place_words(2, @aus) == "lost"
+    assert EventFormat.team_points?(@bp)
+    refute EventFormat.team_points?(@aus)
   end
 
   test "a team that sent feedback is its side and speakers" do
@@ -38,11 +38,11 @@ defmodule CabWeb.DebateWordsTest do
     }
 
     label =
-      SessionFormat.feedback_team_label(%{rooms: [room]}, %{room_id: 71, team_id: 1002}, @bp)
+      EventFormat.feedback_team_label(%{rooms: [room]}, %{room_id: 71, team_id: 1002}, @bp)
 
     assert label == "OO - Anna & Yurii"
 
-    assert SessionFormat.feedback_team_label(%{rooms: [room]}, %{room_id: 9, team_id: 1}, @bp) ==
+    assert EventFormat.feedback_team_label(%{rooms: [room]}, %{room_id: 9, team_id: 1}, @bp) ==
              "—"
   end
 

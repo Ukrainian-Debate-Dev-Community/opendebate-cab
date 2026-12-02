@@ -268,7 +268,7 @@ defmodule Cab.Accounts do
   that account heads change hands; cab moves its sign-in methods, club
   memberships (the stronger of two in the same club stays) and
   invitations, then deletes it. Refused, with nothing changed, when
-  both took part in the same session. A merge that stopped halfway
+  both took part in the same event. A merge that stopped halfway
   finishes when run again.
   """
   def merge_accounts(%User{id: id}, %User{id: id}),
@@ -286,7 +286,7 @@ defmodule Cab.Accounts do
         merge_memberships(target, source)
         merge_invitations(target, source)
 
-        from(s in Cab.Sessions.Session, where: s.opened_by_user_id == ^source.id)
+        from(s in Cab.Events.Event, where: s.opened_by_user_id == ^source.id)
         |> Repo.update_all(set: [opened_by_user_id: target.id])
 
         if source.is_admin and not target.is_admin do
@@ -448,9 +448,9 @@ defmodule Cab.Accounts do
 
   defp merge_invitations(target, source) do
     alias Cab.Invitations.Invitation
-    taken = Repo.all(from i in Invitation, where: i.user_id == ^target.id, select: i.session_id)
+    taken = Repo.all(from i in Invitation, where: i.user_id == ^target.id, select: i.event_id)
 
-    from(i in Invitation, where: i.user_id == ^source.id and i.session_id in ^taken)
+    from(i in Invitation, where: i.user_id == ^source.id and i.event_id in ^taken)
     |> Repo.delete_all()
 
     from(i in Invitation, where: i.user_id == ^source.id)

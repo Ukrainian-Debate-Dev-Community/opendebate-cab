@@ -2,7 +2,7 @@ defmodule PublicWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :public
 
   # the site's own small cookie, only for the forms under /manage
-  # (CSRF and flash). Public pages never fetch a session, so they never
+  # (CSRF and flash). Public pages never fetch an event, so they never
   # set or read a cookie; the sign-in is cab's, read in PublicWeb.ManageAccess.
   @session_options [
     store: :cookie,

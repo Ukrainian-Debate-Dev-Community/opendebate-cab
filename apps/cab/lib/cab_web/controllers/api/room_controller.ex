@@ -1,23 +1,23 @@
 defmodule CabWeb.Api.RoomController do
   use CabWeb, :controller
 
-  alias Cab.Sessions
+  alias Cab.Events
   alias CabWeb.ClubScope
 
   action_fallback CabWeb.Api.FallbackController
 
-  plug ClubScope, [source: :session, require: :owner] when action in [:create, :delete]
+  plug ClubScope, [source: :event, require: :owner] when action in [:create, :delete]
   # room routes carry no club in the URL (engine room ids), so the
   # club is resolved from the required "session_uuid" body field; the
   # engine additionally enforces chair rights on its side
-  plug ClubScope, [source: :room_session, require: :member] when action in [:motion, :ballot]
+  plug ClubScope, [source: :room_event, require: :member] when action in [:motion, :ballot]
 
   # POST /api/cab/v1/sessions/:uuid/rooms {"rooms": [{"adjudicator_participant_id",
   # "teams": [[pid,pid] x4]}]} - the head's composition; the spec is
   # REQUIRED, cab never pairs anyone automatically
   def create(conn, %{"rooms" => rooms_spec}) do
     with {:ok, count} <-
-           Sessions.make_rooms(conn.assigns.current_user, conn.assigns.session, rooms_spec) do
+           Events.make_rooms(conn.assigns.current_user, conn.assigns.event, rooms_spec) do
       conn |> put_status(201) |> json(%{rooms_created: count})
     end
   end
@@ -28,7 +28,7 @@ defmodule CabWeb.Api.RoomController do
   # DELETE /api/cab/v1/sessions/:uuid/rooms - rebuild: pending rooms (and
   # their temporary teams) go away so the head can recompose
   def delete(conn, _params) do
-    with {:ok, count} <- Sessions.delete_rooms(conn.assigns.current_user, conn.assigns.session) do
+    with {:ok, count} <- Events.delete_rooms(conn.assigns.current_user, conn.assigns.event) do
       json(conn, %{rooms_deleted: count})
     end
   end
@@ -37,18 +37,18 @@ defmodule CabWeb.Api.RoomController do
   def motion(conn, %{"id" => id, "motion_text" => motion_text} = params) do
     with {:ok, room_id} <- room_id(id),
          {:ok, motion_text, attrs} <-
-           Sessions.clean_motion(motion_text, Map.take(params, ["infoslide", "keyword"])),
+           Events.clean_motion(motion_text, Map.take(params, ["infoslide", "keyword"])),
          {:ok, _data} <-
-           Sessions.set_room_motion(
+           Events.set_room_motion(
              conn.assigns.current_user,
-             conn.assigns.session,
+             conn.assigns.event,
              room_id,
              motion_text,
              attrs
            ) do
       # publishing through the API starts prep like the room page does
-      Sessions.set_prep_until(
-        conn.assigns.session,
+      Events.set_prep_until(
+        conn.assigns.event,
         room_id,
         DateTime.add(DateTime.utc_now(), 15, :minute)
       )
@@ -69,9 +69,9 @@ defmodule CabWeb.Api.RoomController do
   def ballot(conn, %{"id" => id, "scores" => scores}) when is_list(scores) do
     with {:ok, room_id} <- room_id(id),
          :ok <-
-           Sessions.submit_ballot(
+           Events.submit_ballot(
              conn.assigns.current_user,
-             conn.assigns.session,
+             conn.assigns.event,
              room_id,
              scores
            ) do

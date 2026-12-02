@@ -446,7 +446,7 @@ defmodule PublicWeb.Site do
 
   # cab's format names (Cab.Format), so the site and cab say the same
   def format_label("other"), do: gettext("Other format")
-  def format_label(key), do: CabWeb.SessionFormat.format_name(key)
+  def format_label(key), do: CabWeb.EventFormat.format_name(key)
 
   @doc "A club's format or language, with the club's own words for other."
   def format_label("other", text) when is_binary(text) and text != "", do: text

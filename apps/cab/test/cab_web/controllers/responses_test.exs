@@ -1,6 +1,6 @@
 defmodule CabWeb.ResponsesTest do
   @moduledoc """
-  A session's form responses: the head's Responses page (a table,
+  An event's form responses: the head's Responses page (a table,
   cards on phones), its CSV download and the API twin. Head and admin
   only; built from cab's own rows, never the engine.
   """
@@ -15,11 +15,11 @@ defmodule CabWeb.ResponsesTest do
   defp answer(id, label, type, value),
     do: %{"id" => id, "label" => label, "type" => type, "value" => value}
 
-  defp guest(session, name, answers, inserted_at) do
+  defp guest(event, name, answers, inserted_at) do
     guest = user_fixture(%{node_user_id: nil, name: name})
 
     guest
-    |> link_fixture(session)
+    |> link_fixture(event)
     |> Ecto.Changeset.change(answers: answers, inserted_at: inserted_at)
     |> Repo.update!()
   end
@@ -40,11 +40,11 @@ defmodule CabWeb.ResponsesTest do
       )
       |> Repo.update!()
 
-    session =
-      session_fixture(club, name: "Tuesday night", scheduled_at: ~U[2026-10-13 18:00:00Z])
+    event =
+      event_fixture(club, name: "Tuesday night", scheduled_at: ~U[2026-10-13 18:00:00Z])
 
     guest(
-      session,
+      event,
       ~s(Anna "Ann" Koval),
       [
         answer("email", "Your e-mail", "email", "anna@example.org"),
@@ -55,7 +55,7 @@ defmodule CabWeb.ResponsesTest do
     )
 
     guest(
-      session,
+      event,
       "Bohdan, Jr.",
       [
         answer("email", "Your e-mail", "email", "=HYPERLINK(\"http://x\")"),
@@ -68,15 +68,15 @@ defmodule CabWeb.ResponsesTest do
     # nothing on these pages may call the engine
     Req.Test.stub(Core.Engine, fn _conn -> raise "responses must not call the engine" end)
 
-    %{conn: conn, head: head, club: club, session: session}
+    %{conn: conn, head: head, club: club, event: event}
   end
 
   test "the head sees one row per guest, one column per field, old labels last",
-       %{conn: conn, head: head, club: club, session: session} do
+       %{conn: conn, head: head, club: club, event: event} do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/responses")
+      |> get(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses")
       |> html_response(200)
 
     assert html =~ ~s(id="responses")
@@ -96,17 +96,17 @@ defmodule CabWeb.ResponsesTest do
     assert html =~ ~s(datetime="2026-10-10T09:30:00Z")
 
     # the CSV link sits in the top bar, not gold
-    csv = ~s(href="/c/#{club.uuid}/owner/sessions/#{session.uuid}/responses/csv")
+    csv = ~s(href="/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses/csv")
     assert html =~ csv
     refute html =~ ~s(class="go")
   end
 
   test "the CSV: BOM, quoting, formulas kept as text, a named file",
-       %{conn: conn, head: head, club: club, session: session} do
+       %{conn: conn, head: head, club: club, event: event} do
     conn =
       conn
       |> log_in(head)
-      |> get(~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/responses/csv")
+      |> get(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses/csv")
 
     body = response(conn, 200)
     assert ["text/csv; charset=utf-8"] = get_resp_header(conn, "content-type")
@@ -129,13 +129,13 @@ defmodule CabWeb.ResponsesTest do
   test "a Ukrainian file name keeps its letters in the UTF-8 name" do
     club = %{name: "\u041A\u0438\u0457\u0432: \u043A\u043B\u0443\u0431"}
 
-    session = %{
+    event = %{
       name: "\u0412\u0456\u0432\u0442\u043E\u0440\u043E\u043A",
       scheduled_at: nil,
       inserted_at: ~U[2026-10-13 18:00:00Z]
     }
 
-    filename = CabWeb.ResponsesCsv.filename(club, session)
+    filename = CabWeb.ResponsesCsv.filename(club, event)
 
     assert filename ==
              "\u041A\u0438\u0457\u0432- \u043A\u043B\u0443\u0431 - " <>
@@ -163,14 +163,14 @@ defmodule CabWeb.ResponsesTest do
     assert field(nil) == ""
   end
 
-  test "the API twin returns the same rows", %{conn: conn, head: head, session: session} do
+  test "the API twin returns the same rows", %{conn: conn, head: head, event: event} do
     data =
       conn
       |> log_in(head)
-      |> get(~p"/api/cab/v1/sessions/#{session.uuid}/responses")
+      |> get(~p"/api/cab/v1/sessions/#{event.uuid}/responses")
       |> json_response(200)
 
-    assert data["uuid"] == session.uuid
+    assert data["uuid"] == event.uuid
     assert data["columns"] == ["Your e-mail", "Phone", "Level", "School", "Your level"]
 
     assert [anna, bohdan] = data["responses"]
@@ -186,8 +186,8 @@ defmodule CabWeb.ResponsesTest do
     assert bohdan["answers"]["School"] == "Lyceum 1,\nKyiv"
   end
 
-  test "head and admin only; another club's session is 404",
-       %{conn: conn, club: club, session: session} do
+  test "head and admin only; another club's event is 404",
+       %{conn: conn, club: club, event: event} do
     member = user_fixture()
     membership_fixture(member, club, status: "approved")
 
@@ -196,9 +196,9 @@ defmodule CabWeb.ResponsesTest do
       |> Ecto.Changeset.change(is_admin: true)
       |> Repo.update!()
 
-    page = ~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/responses"
+    page = ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses"
     csv = page <> "/csv"
-    api = ~p"/api/cab/v1/sessions/#{session.uuid}/responses"
+    api = ~p"/api/cab/v1/sessions/#{event.uuid}/responses"
 
     for path <- [page, csv] do
       assert redirected_to(get(conn, path)) == "/signin"
@@ -210,14 +210,14 @@ defmodule CabWeb.ResponsesTest do
     assert conn |> log_in(member) |> get(api) |> json_response(403)
     assert conn |> log_in(admin) |> get(api) |> json_response(200)
 
-    # a session of another club through this club's URL
+    # an event of another club through this club's URL
     other_head = user_fixture()
     other = club_fixture(other_head)
-    foreign = session_fixture(other)
+    foreign = event_fixture(other)
 
     assert conn
            |> log_in(other_head)
-           |> get(~p"/c/#{other.uuid}/owner/sessions/#{session.uuid}/responses")
+           |> get(~p"/c/#{other.uuid}/owner/sessions/#{event.uuid}/responses")
            |> response(404)
 
     assert conn

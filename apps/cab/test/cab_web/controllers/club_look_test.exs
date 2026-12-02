@@ -245,7 +245,7 @@ defmodule CabWeb.ClubLookTest do
     end
 
     test "the registration page shows the club's logo", %{conn: conn, club: club} do
-      session_fixture(club, engine_event_id: 11)
+      event_fixture(club, engine_event_id: 11)
       stub_stage()
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)

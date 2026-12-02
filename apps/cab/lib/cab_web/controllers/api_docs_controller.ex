@@ -3,7 +3,7 @@ defmodule CabWeb.ApiDocsController do
   The API reference: Scalar, served from cab itself. GET /api/cab/docs shows
   cab's own API (priv/api/cab.json), GET /api/engine/docs the engine's
   (priv/api/engine.yml, a copy of the pinned engine's docs/openapi.yml).
-  No session: the page and the files are the same for everyone.
+  No event: the page and the files are the same for everyone.
   """
   use CabWeb, :controller
 

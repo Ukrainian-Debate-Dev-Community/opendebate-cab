@@ -4,7 +4,7 @@ defmodule CabWeb.GuestLinkController do
   code resolves on every request (revoked or unknown is a plain 404),
   the browser session adopts the guest identity ("anyone with the
   link acts as you") and the guest lands on their hub (`/l/:code/hub`,
-  My page for that link's sessions), where cancelling, the judge
+  My page for that link's events), where cancelling, the judge
   ballot and feedback work through that identity. The identity holds no membership, so the member/owner
   trees and every other club stay closed to it. Opened while signed in
   with a real account, the link offers to claim the guest's history.
@@ -46,8 +46,8 @@ defmodule CabWeb.GuestLinkController do
           true ->
             render(conn, :claim,
               link: link,
-              club: link.session.club,
-              session: link.session,
+              club: link.event.club,
+              event: link.event,
               page_title: gettext("Your guest history")
             )
         end
@@ -71,7 +71,7 @@ defmodule CabWeb.GuestLinkController do
         {:error, message} ->
           conn
           |> put_flash(:error, message)
-          |> redirect(to: spar_path(link.session.uuid))
+          |> redirect(to: spar_path(link.event.uuid))
       end
     else
       nil ->

@@ -79,7 +79,7 @@ defmodule CabWeb.ClubProfile do
   defp field_label(:language_other), do: gettext("Language")
 
   defp format("other"), do: gettext("other format")
-  defp format(key), do: CabWeb.SessionFormat.format_name(key)
+  defp format(key), do: CabWeb.EventFormat.format_name(key)
 
   defp language("uk"), do: gettext("Ukrainian")
   defp language("en"), do: gettext("English")

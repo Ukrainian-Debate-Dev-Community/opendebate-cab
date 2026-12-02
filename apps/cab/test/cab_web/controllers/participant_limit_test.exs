@@ -10,7 +10,7 @@ defmodule CabWeb.ParticipantLimitTest do
   import Cab.Fixtures
 
   alias Cab.Repo
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   setup %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
@@ -43,16 +43,16 @@ defmodule CabWeb.ParticipantLimitTest do
     end)
   end
 
-  defp guest(session),
+  defp guest(event),
     do: %{
-      "session" => session.uuid,
+      "event" => event.uuid,
       "name" => "Greta Guest",
       "answers" => %{"email" => "greta@example.com"}
     }
 
   describe "the club page" do
     test "shows the places left above the form", %{conn: conn, club: club} do
-      session_fixture(club, max_participants: 10, signups_count: 7)
+      event_fixture(club, max_participants: 10, signups_count: 7)
       engine(7)
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -62,7 +62,7 @@ defmodule CabWeb.ParticipantLimitTest do
     end
 
     test "no limit, no count", %{conn: conn, club: club} do
-      session_fixture(club, signups_count: 7)
+      event_fixture(club, signups_count: 7)
       engine(7)
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -71,10 +71,10 @@ defmodule CabWeb.ParticipantLimitTest do
       assert html =~ "registration open"
     end
 
-    test "a full session says so instead of the form", %{conn: conn, club: club} do
+    test "a full event says so instead of the form", %{conn: conn, club: club} do
       member = user_fixture(%{node_user_id: 44})
       membership_fixture(member, club)
-      session_fixture(club, max_participants: 2, signups_count: 2)
+      event_fixture(club, max_participants: 2, signups_count: 2)
       engine(2)
 
       for conn <- [conn, log_in(conn, member)] do
@@ -91,20 +91,20 @@ defmodule CabWeb.ParticipantLimitTest do
 
     test "the register action refuses past the limit", %{conn: conn, club: club} do
       # cab's record is behind: the engine's count, read under the lock, decides
-      session = session_fixture(club, max_participants: 2, signups_count: 1)
+      event = event_fixture(club, max_participants: 2, signups_count: 1)
       engine(2)
 
-      conn = conn |> anon() |> post(~p"/c/#{club.uuid}/register", guest(session))
+      conn = conn |> anon() |> post(~p"/c/#{club.uuid}/register", guest(event))
 
       assert redirected_to(conn) == "/c/#{club.uuid}"
       assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Registration is full."
       assert Repo.all(Cab.Links.Link) == []
-      assert Repo.get!(Session, session.id).signups_count == 2
+      assert Repo.get!(Event, event.id).signups_count == 2
     end
   end
 
-  test "the clubs directory shows a full session", %{conn: conn, club: club} do
-    session_fixture(club, max_participants: 2, signups_count: 2)
+  test "the clubs directory shows a full event", %{conn: conn, club: club} do
+    event_fixture(club, max_participants: 2, signups_count: 2)
 
     html = conn |> get(~p"/") |> html_response(200)
 
@@ -114,37 +114,37 @@ defmodule CabWeb.ParticipantLimitTest do
 
   describe "the head" do
     test "sets and clears the limit on the spar page", %{conn: conn, head: head, club: club} do
-      session = session_fixture(club)
+      event = event_fixture(club)
       engine(4)
       conn = log_in(conn, head)
 
-      page = conn |> get(~p"/spars/#{session.uuid}/run") |> html_response(200)
+      page = conn |> get(~p"/spars/#{event.uuid}/run") |> html_response(200)
       assert page =~ ~s(id="participant-limit-form")
 
       saved =
-        post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/limit", %{
+        post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/limit", %{
           "max_participants" => "12"
         })
 
       assert Phoenix.Flash.get(saved.assigns.flash, :info) == "Participant limit saved."
-      assert %{max_participants: 12, signups_count: 4} = Repo.get!(Session, session.id)
+      assert %{max_participants: 12, signups_count: 4} = Repo.get!(Event, event.id)
 
       refused =
-        post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/limit", %{
+        post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/limit", %{
           "max_participants" => "0"
         })
 
       assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "whole number above zero"
-      assert Repo.get!(Session, session.id).max_participants == 12
+      assert Repo.get!(Event, event.id).max_participants == 12
 
-      post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/limit", %{
+      post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/limit", %{
         "max_participants" => ""
       })
 
-      assert Repo.get!(Session, session.id).max_participants == nil
+      assert Repo.get!(Event, event.id).max_participants == nil
     end
 
-    test "the open-session form refuses a bad limit before the engine",
+    test "the open-event form refuses a bad limit before the engine",
          %{conn: conn, head: head, club: club} do
       html = conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
       assert html =~ ~s(name="max_participants")
@@ -158,7 +158,7 @@ defmodule CabWeb.ParticipantLimitTest do
         })
 
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "whole number above zero"
-      assert Repo.all(Session) == []
+      assert Repo.all(Event) == []
     end
   end
 end

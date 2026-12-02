@@ -2,11 +2,11 @@
      its prep, the chair's motion and ballot, the team's feedback; My page
      and a spar's You show it --%>
 <.section
-  id={"now-#{@seat.session.uuid}-#{@seat.room["id"]}"}
+  id={"now-#{@seat.event.uuid}-#{@seat.room["id"]}"}
   title={
-    gettext("Now: %{room}, %{session}",
+    gettext("Now: %{room}, %{event}",
       room: room_label(@seat.room),
-      session: @seat.session.name || @seat.club.name
+      event: @seat.event.name || @seat.club.name
     )
   }
 >
@@ -14,13 +14,13 @@
     <p>
       <b>{seat_words(@seat, @current_user)}</b>
       <span class="mut">
-        · {@seat.club.name} · {format_name(Cab.Format.of(@seat.session).key)}
+        · {@seat.club.name} · {format_name(Cab.Format.of(@seat.event).key)}
       </span>
     </p>
   </div>
   <.table id={"now-draw-#{@seat.room["id"]}"} rows={sorted_teams(@seat.room)}>
     <:col :let={room_team} label={gettext("Side")} code>
-      {side_code(room_team["position"], Cab.Format.of(@seat.session))}
+      {side_code(room_team["position"], Cab.Format.of(@seat.event))}
     </:col>
     <:col :let={room_team} label={gettext("Speakers")}>
       <%= if @seat.room_team && room_team["id"] == @seat.room_team["id"] do %>
@@ -68,7 +68,7 @@
       class="form"
       phx-submit="publish_motion"
     >
-      <input type="hidden" name="session" value={@seat.session.uuid} />
+      <input type="hidden" name="event" value={@seat.event.uuid} />
       <input type="hidden" name="room" value={@seat.room["id"]} />
       <div class="f-block">
         <label class="q" for={"now-motion-text-#{@seat.room["id"]}"}>
@@ -79,7 +79,7 @@
           type="text"
           name="motion_text"
           required
-          maxlength={Cab.Sessions.max_lengths().motion_text}
+          maxlength={Cab.Events.max_lengths().motion_text}
           value={get_in(@seat.room, ["Motion", "motion_text"])}
         />
       </div>
@@ -88,7 +88,7 @@
         <textarea
           id={"now-infoslide-#{@seat.room["id"]}"}
           name="infoslide"
-          maxlength={Cab.Sessions.max_lengths().infoslide}
+          maxlength={Cab.Events.max_lengths().infoslide}
         >{get_in(@seat.room, ["Motion", "infoslide"])}</textarea>
       </div>
       <div class="f-block">
@@ -97,7 +97,7 @@
           id={"now-keyword-#{@seat.room["id"]}"}
           type="text"
           name="keyword"
-          maxlength={Cab.Sessions.max_lengths().keyword}
+          maxlength={Cab.Events.max_lengths().keyword}
           value={get_in(@seat.room, ["Motion", "keyword"])}
         />
       </div>
@@ -123,11 +123,11 @@
       id={"now-ballot-#{@seat.room["id"]}"}
       room={room_label(@seat.room)}
       motion={@seat.room["Motion"]["motion_text"]}
-      teams={CabWeb.BallotForm.teams(@seat.room, Cab.Format.of(@seat.session), typed)}
-      format={Cab.Format.of(@seat.session)}
+      teams={CabWeb.BallotForm.teams(@seat.room, Cab.Format.of(@seat.event), typed)}
+      format={Cab.Format.of(@seat.event)}
       error={error}
       submit="submit_ballot"
-      fields={%{"session" => @seat.session.uuid, "room" => @seat.room["id"]}}
+      fields={%{"event" => @seat.event.uuid, "room" => @seat.room["id"]}}
     />
     <div class="pad">
       <button type="submit" form={"now-ballot-#{@seat.room["id"]}"} class="btn-go">
@@ -145,10 +145,10 @@
     <p :for={room_team <- Enum.sort_by(sorted_teams(@seat.room), &(&1["rank"] || 9))}>
       <b>
         {if room_team["rank"],
-          do: place_words(room_team["rank"], Cab.Format.of(@seat.session)),
+          do: place_words(room_team["rank"], Cab.Format.of(@seat.event)),
           else: "—"}
       </b>
-      {side_code(room_team["position"], Cab.Format.of(@seat.session))} · {speaker_names(room_team)} · {points_words(
+      {side_code(room_team["position"], Cab.Format.of(@seat.event))} · {speaker_names(room_team)} · {points_words(
         team_points(room_team)
       )}
     </p>
@@ -176,10 +176,10 @@
       <.form_for
         id={"now-feedback-#{@seat.room["id"]}"}
         action={
-          ~p"/c/#{@seat.club.uuid}/s/#{@seat.session.uuid}/rooms/#{@seat.room["id"]}/feedback"
+          ~p"/c/#{@seat.club.uuid}/s/#{@seat.event.uuid}/rooms/#{@seat.room["id"]}/feedback"
         }
         submit_event="send_feedback"
-        hidden={[{"session", @seat.session.uuid}, {"room", @seat.room["id"]}]}
+        hidden={[{"event", @seat.event.uuid}, {"room", @seat.room["id"]}]}
         title={gettext("Feedback on %{name}", name: judge_name(@seat.room, @seat.state.signups))}
         description={
           gettext(

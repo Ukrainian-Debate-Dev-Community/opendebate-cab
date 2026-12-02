@@ -1,7 +1,7 @@
 defmodule CabWeb.InvitationController do
   @moduledoc """
   The invited user answers from their cabinet: accept makes the
-  session place theirs (any time, the session may be over), decline
+  event place theirs (any time, the event may be over), decline
   gives it up and removes their name.
   """
   use CabWeb, :controller
@@ -17,17 +17,17 @@ defmodule CabWeb.InvitationController do
     with_invitation(conn, id, fn invitation ->
       case Invitations.accept(invitation, conn.assigns.current_user) do
         {:ok, _} ->
-          session = invitation.session
+          event = invitation.event
 
           conn
           |> put_flash(
             :info,
-            gettext("You are in %{session} at %{club}.",
-              session: session.name || gettext("the spar"),
-              club: session.club.name
+            gettext("You are in %{event} at %{club}.",
+              event: event.name || gettext("the spar"),
+              club: event.club.name
             )
           )
-          |> redirect(to: spar_path(session.uuid))
+          |> redirect(to: spar_path(event.uuid))
 
         {:error, message} ->
           conn |> put_flash(:error, message) |> redirect(to: ~p"/me")

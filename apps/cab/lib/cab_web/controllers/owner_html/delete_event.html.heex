@@ -3,7 +3,7 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active="sessions"
 >
   <.chrome
@@ -25,9 +25,9 @@
     <div class="narrow">
       <.section title={gettext("Delete spar")}>
         <.form_for
-          id="delete-session-form"
+          id="delete-event-form"
           action={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/cancel"}
-          title={gettext("Delete %{session}?", session: @name || gettext("this spar"))}
+          title={gettext("Delete %{event}?", event: @name || gettext("this spar"))}
           description={
             gettext(
               "Nobody has signed up, so the spar can go: it disappears from the club, and its registration link and short link stop working. This cannot be undone."

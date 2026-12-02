@@ -6,7 +6,7 @@ defmodule CabWeb.TimeZoneTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest
 
-  alias Cab.{Accounts, Sessions, TimeZones}
+  alias Cab.{Accounts, Events, TimeZones}
 
   test "an account keeps a time zone from the list, or follows its device" do
     user = user_fixture()
@@ -39,14 +39,14 @@ defmodule CabWeb.TimeZoneTest do
       zone = TimeZones.for_form(nil, user)
       assert zone == "Europe/Kyiv"
 
-      assert Sessions.parse_schedule("2026-07-01", "18:30", zone) ==
+      assert Events.parse_schedule("2026-07-01", "18:30", zone) ==
                {:ok, ~U[2026-07-01 15:30:00Z]}
 
-      assert Sessions.parse_schedule("2026-12-01", "18:30", zone) ==
+      assert Events.parse_schedule("2026-12-01", "18:30", zone) ==
                {:ok, ~U[2026-12-01 16:30:00Z]}
 
       # a picker that sends seconds
-      assert Sessions.parse_schedule("2026-12-01", "18:30:00", zone) ==
+      assert Events.parse_schedule("2026-12-01", "18:30:00", zone) ==
                {:ok, ~U[2026-12-01 16:30:00Z]}
 
       # the browser's zone wins; one Postgres does not know does not
@@ -59,7 +59,7 @@ defmodule CabWeb.TimeZoneTest do
       user = user_fixture()
       assert TimeZones.for_form(nil, user) == "Etc/UTC"
 
-      assert Sessions.parse_schedule("2026-07-01", "18:30", "Etc/UTC") ==
+      assert Events.parse_schedule("2026-07-01", "18:30", "Etc/UTC") ==
                {:ok, ~U[2026-07-01 18:30:00Z]}
 
       previous = Application.get_env(:cab, :default_time_zone)
@@ -69,7 +69,7 @@ defmodule CabWeb.TimeZoneTest do
       zone = TimeZones.for_form(nil, user)
       assert zone == "Europe/Warsaw"
 
-      assert Sessions.parse_schedule("2026-07-01", "18:30", zone) ==
+      assert Events.parse_schedule("2026-07-01", "18:30", zone) ==
                {:ok, ~U[2026-07-01 16:30:00Z]}
     end
 

@@ -2,9 +2,9 @@ defmodule CabWeb.BotGuardTest do
   @moduledoc """
   Bot protection on the public forms - a guest's registration at
   /r/:sess and a join request at /c/:club/join: the rate limits per
-  IP, session and account, and Cloudflare Turnstile (widget and
+  IP, event and account, and Cloudflare Turnstile (widget and
   server-side check, Cloudflare stubbed with Req.Test).
-  Signed-in members registering for a session are never asked.
+  Signed-in members registering for an event are never asked.
   """
   # the settings are application-wide: this module runs alone
   use CabWeb.ConnCase, async: false
@@ -36,10 +36,10 @@ defmodule CabWeb.BotGuardTest do
     club = club_fixture(head, %{engine_organisation_id: 3})
     member = user_fixture(%{node_user_id: 77})
     membership_fixture(member, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     stub_engine()
 
-    %{conn: conn, head: head, club: club, member: member, session: session}
+    %{conn: conn, head: head, club: club, member: member, event: event}
   end
 
   defp restore(key, nil), do: Application.delete_env(:cab, key)
@@ -174,7 +174,7 @@ defmodule CabWeb.BotGuardTest do
 
   describe "Turnstile check" do
     test "a passing token registers the guest; Cloudflare gets the secret and the IP",
-         %{club: club, conn: conn, session: session} do
+         %{club: club, conn: conn, event: event} do
       turnstile_on()
 
       html =
@@ -182,7 +182,7 @@ defmodule CabWeb.BotGuardTest do
         |> anon()
         |> post(
           ~p"/c/#{club.uuid}/register",
-          Map.put(guest(%{"cf-turnstile-response" => @token}), "session", session.uuid)
+          Map.put(guest(%{"cf-turnstile-response" => @token}), "event", event.uuid)
         )
         |> html_response(200)
 
@@ -196,7 +196,7 @@ defmodule CabWeb.BotGuardTest do
     end
 
     test "a failing or missing token re-renders the form; nothing is created",
-         %{club: club, conn: conn, session: session} do
+         %{club: club, conn: conn, event: event} do
       turnstile_on(@fail_secret)
 
       html =
@@ -204,7 +204,7 @@ defmodule CabWeb.BotGuardTest do
         |> anon()
         |> post(
           ~p"/c/#{club.uuid}/register",
-          Map.put(guest(%{"cf-turnstile-response" => @token}), "session", session.uuid)
+          Map.put(guest(%{"cf-turnstile-response" => @token}), "event", event.uuid)
         )
         |> html_response(422)
 
@@ -215,7 +215,7 @@ defmodule CabWeb.BotGuardTest do
       missing =
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(), "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(), "event", event.uuid))
         |> html_response(422)
 
       assert missing =~ "Please confirm you are not a robot."
@@ -226,7 +226,7 @@ defmodule CabWeb.BotGuardTest do
     end
 
     test "Cloudflare out of reach or failing refuses (fail closed)",
-         %{club: club, conn: conn, session: session} do
+         %{club: club, conn: conn, event: event} do
       for verdict <- [:down, :error_500] do
         turnstile_on(@pass_secret, verdict)
 
@@ -235,7 +235,7 @@ defmodule CabWeb.BotGuardTest do
           |> anon()
           |> post(
             ~p"/c/#{club.uuid}/register",
-            Map.put(guest(%{"cf-turnstile-response" => @token}), "session", session.uuid)
+            Map.put(guest(%{"cf-turnstile-response" => @token}), "event", event.uuid)
           )
           |> html_response(422)
 
@@ -246,7 +246,7 @@ defmodule CabWeb.BotGuardTest do
     end
 
     test "the client IP is CF-Connecting-IP when the limiter trusts Cloudflare",
-         %{club: club, conn: conn, session: session} do
+         %{club: club, conn: conn, event: event} do
       turnstile_on()
       rate_limit = Application.get_env(:cab, CabWeb.RateLimit)
       on_exit(fn -> Application.put_env(:cab, CabWeb.RateLimit, rate_limit) end)
@@ -257,7 +257,7 @@ defmodule CabWeb.BotGuardTest do
       |> put_req_header("cf-connecting-ip", "203.0.113.7")
       |> post(
         ~p"/c/#{club.uuid}/register",
-        Map.put(guest(%{"cf-turnstile-response" => @token}), "session", session.uuid)
+        Map.put(guest(%{"cf-turnstile-response" => @token}), "event", event.uuid)
       )
       |> html_response(200)
 
@@ -265,15 +265,15 @@ defmodule CabWeb.BotGuardTest do
     end
 
     test "a signed-in member registers without a token",
-         %{conn: conn, club: club, member: member, session: session} do
+         %{conn: conn, club: club, member: member, event: event} do
       turnstile_on(@fail_secret)
 
       registered =
         conn
         |> log_in(member)
-        |> post(~p"/c/#{club.uuid}/register", Map.put(%{}, "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(%{}, "event", event.uuid))
 
-      assert redirected_to(registered) == "/c/#{club.uuid}?session=#{session.uuid}#register"
+      assert redirected_to(registered) == "/c/#{club.uuid}?event=#{event.uuid}#register"
       assert Phoenix.Flash.get(registered.assigns.flash, :info) == "You are registered."
       refute_received {:siteverify, _form}
     end
@@ -308,22 +308,22 @@ defmodule CabWeb.BotGuardTest do
     test "per IP: over the limit a guest gets 429 with Retry-After; nothing is created",
          %{conn: conn, club: club} do
       limits_on(guest_per_ip: {2, 600})
-      [one, two] = for _ <- 1..2, do: session_fixture(club, engine_event_id: 11)
+      [one, two] = for _ <- 1..2, do: event_fixture(club, engine_event_id: 11)
 
       conn
       |> anon()
-      |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", one.uuid))
+      |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", one.uuid))
       |> html_response(200)
 
       conn
       |> anon()
-      |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", two.uuid))
+      |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", two.uuid))
       |> html_response(200)
 
       limited =
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", one.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", one.uuid))
 
       html = html_response(limited, 429)
       assert html =~ "Too many attempts. Please try again in 5 minutes."
@@ -336,18 +336,18 @@ defmodule CabWeb.BotGuardTest do
       conn
       |> anon()
       |> Map.put(:remote_ip, {10, 0, 0, 2})
-      |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", one.uuid))
+      |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", one.uuid))
       |> html_response(200)
     end
 
-    test "per session: every address together", %{club: club, conn: conn, session: session} do
-      limits_on(guest_per_session: {2, 3600})
+    test "per event: every address together", %{club: club, conn: conn, event: event} do
+      limits_on(guest_per_event: {2, 3600})
 
       for i <- 1..2 do
         conn
         |> anon()
         |> Map.put(:remote_ip, {10, 0, 0, i})
-        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", event.uuid))
         |> html_response(200)
       end
 
@@ -355,14 +355,14 @@ defmodule CabWeb.BotGuardTest do
         conn
         |> anon()
         |> Map.put(:remote_ip, {10, 0, 0, 3})
-        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", event.uuid))
 
       assert html_response(limited, 429) =~ "Too many attempts."
       assert length(Repo.all(Link)) == 2
     end
 
     test "switched on, the defaults let a club register over one Wi-Fi",
-         %{club: club, conn: conn, session: session} do
+         %{club: club, conn: conn, event: event} do
       limits_on([])
       assert Application.get_env(:cab, CabWeb.BotGuard)[:guest_per_ip] == {30, 600}
 
@@ -371,7 +371,7 @@ defmodule CabWeb.BotGuardTest do
         |> anon()
         |> post(
           ~p"/c/#{club.uuid}/register",
-          Map.put(guest(%{"name" => "Guest #{i}"}), "session", session.uuid)
+          Map.put(guest(%{"name" => "Guest #{i}"}), "event", event.uuid)
         )
         |> html_response(200)
       end
@@ -383,26 +383,26 @@ defmodule CabWeb.BotGuardTest do
       refute Application.get_env(:cab, CabWeb.BotGuard)[:rate_limit]
 
       for _ <- 1..7 do
-        session = session_fixture(club, engine_event_id: 11)
+        event = event_fixture(club, engine_event_id: 11)
 
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(guest(%{}), "event", event.uuid))
         |> html_response(200)
       end
     end
 
     test "signed-in members are not limited",
          %{conn: conn, club: club, member: member} do
-      limits_on(guest_per_ip: {1, 600}, guest_per_session: {1, 3600})
+      limits_on(guest_per_ip: {1, 600}, guest_per_event: {1, 3600})
 
       for _ <- 1..3 do
-        session = session_fixture(club, engine_event_id: 11)
+        event = event_fixture(club, engine_event_id: 11)
 
         registered =
           conn
           |> log_in(member)
-          |> post(~p"/c/#{club.uuid}/register", Map.put(%{}, "session", session.uuid))
+          |> post(~p"/c/#{club.uuid}/register", Map.put(%{}, "event", event.uuid))
 
         assert Phoenix.Flash.get(registered.assigns.flash, :info) == "You are registered."
       end

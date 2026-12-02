@@ -1,11 +1,11 @@
-defmodule Cab.Sessions do
+defmodule Cab.Events do
   @moduledoc """
-  Routine club sessions: a gateway row (public uuid) over a one-round
+  Routine club events: a gateway row (public uuid) over a one-round
   engine event. Debate state (signups, rooms, ballots) lives in the
   engine and `state/1` reads it for the live pages. cab records the
   lifecycle facts it performs itself - open, rooms made, finish and
   the winner - on the row, so lists never walk the engine
-  (`stage_of/1`, `club_sessions/1`, `archive/1`).
+  (`stage_of/1`, `club_events/1`, `archive/1`).
   """
 
   import Ecto.Query
@@ -18,12 +18,12 @@ defmodule Cab.Sessions do
   alias Cab.Clubs
   alias Cab.Clubs.Club
   alias Cab.{EngineApi, Format, Repo}
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   # the most rooms the head may set by hand: well past any club night,
   # and an empty room is refused at Start anyway
   @max_rooms 20
-  # the most characters a session name and a motion's parts have (the
+  # the most characters an event name and a motion's parts have (the
   # engine caps the keyword at 32 itself)
   @name_max 120
   @motion_max 1000
@@ -40,53 +40,53 @@ defmodule Cab.Sessions do
   # ---------------------------------------------------------------
 
   @doc """
-  Live updates: every write that changes what a session page shows
-  announces it on the session's topic; live pages re-read the state.
+  Live updates: every write that changes what an event page shows
+  announces it on the event's topic; live pages re-read the state.
   """
-  def subscribe(%Session{uuid: uuid}), do: Phoenix.PubSub.subscribe(Cab.PubSub, topic(uuid))
+  def subscribe(%Event{uuid: uuid}), do: Phoenix.PubSub.subscribe(Cab.PubSub, topic(uuid))
 
   @doc """
-  Announces a change to everyone watching the session. The writer reads
+  Announces a change to everyone watching the event. The writer reads
   the engine state ONCE and pushes it, so a hundred open pages cost the
   engine one read instead of a hundred; pages fall back to reading it
   themselves only when that read failed.
   """
-  def broadcast(%Session{uuid: uuid} = session) do
+  def broadcast(%Event{uuid: uuid} = event) do
     if watched?(uuid) do
       # the first writer becomes the reader; writers arriving while it
       # reads only count themselves, and the reader reads once more for
       # all of them - twenty simultaneous ballots cost a read or two
-      if :ets.update_counter(:cab_session_changes, uuid, 1, {uuid, 0}) == 1 do
+      if :ets.update_counter(:cab_event_changes, uuid, 1, {uuid, 0}) == 1 do
         try do
-          publish_until_settled(session, 1)
+          publish_until_settled(event, 1)
         rescue
           error ->
-            # never leave the session stuck as "being read"
-            :ets.insert(:cab_session_changes, {uuid, 0})
+            # never leave the event stuck as "being read"
+            :ets.insert(:cab_event_changes, {uuid, 0})
             reraise error, __STACKTRACE__
         end
       end
     else
-      Phoenix.PubSub.broadcast(Cab.PubSub, topic(uuid), {:session_changed, uuid})
+      Phoenix.PubSub.broadcast(Cab.PubSub, topic(uuid), {:event_changed, uuid})
     end
 
     :ok
   end
 
-  defp publish_until_settled(%Session{uuid: uuid} = session, seen) do
+  defp publish_until_settled(%Event{uuid: uuid} = event, seen) do
     message =
-      with %Session{} = fresh <- get_by_uuid(uuid),
-           {:ok, state} <- state(%{fresh | club: session_club(session)}) do
-        {:session_state, uuid, state}
+      with %Event{} = fresh <- get_by_uuid(uuid),
+           {:ok, state} <- state(%{fresh | club: event_club(event)}) do
+        {:event_state, uuid, state}
       else
-        _ -> {:session_changed, uuid}
+        _ -> {:event_changed, uuid}
       end
 
     Phoenix.PubSub.broadcast(Cab.PubSub, topic(uuid), message)
 
-    case :ets.update_counter(:cab_session_changes, uuid, -seen) do
+    case :ets.update_counter(:cab_event_changes, uuid, -seen) do
       0 -> :ok
-      pending -> publish_until_settled(session, pending)
+      pending -> publish_until_settled(event, pending)
     end
   end
 
@@ -95,21 +95,21 @@ defmodule Cab.Sessions do
 
   # a drag changes only cab's draft: owner pages take the new draft,
   # nothing reads the engine
-  defp broadcast_draft({:ok, %Session{uuid: uuid, draft_allocation: draft}} = result) do
+  defp broadcast_draft({:ok, %Event{uuid: uuid, draft_allocation: draft}} = result) do
     Phoenix.PubSub.broadcast(Cab.PubSub, topic(uuid), {:draft_changed, uuid, draft})
     result
   end
 
   defp broadcast_draft(result), do: result
 
-  defp topic(uuid), do: "session:" <> uuid
+  defp topic(uuid), do: "event:" <> uuid
 
   # cab's record of the engine's sign-up count moves with each add
   # (+1) or removal (-1) it makes; `claim_place/2` resets it from the
   # engine
-  defp count_signups(result, %Session{id: id}, delta) when is_integer(id) do
+  defp count_signups(result, %Event{id: id}, delta) when is_integer(id) do
     if result == :ok or match?({:ok, _}, result) do
-      from(s in Session,
+      from(s in Event,
         where: s.id == ^id,
         update: [set: [signups_count: fragment("greatest(? + ?, 0)", s.signups_count, ^delta)]]
       )
@@ -121,24 +121,24 @@ defmodule Cab.Sessions do
 
   defp count_signups(result, _session, _delta), do: result
 
-  defp notify(result, session) do
-    if result == :ok or match?({:ok, _}, result), do: broadcast(session)
+  defp notify(result, event) do
+    if result == :ok or match?({:ok, _}, result), do: broadcast(event)
     result
   end
 
-  @doc "The session's short link, e.g. https://cab.example.org/k7m2q9 (room n appended)."
-  def short_url(%Session{} = session, room_no \\ nil),
-    do: Cab.ShortLinks.short_url(session, room_no)
+  @doc "The event's short link, e.g. https://cab.example.org/k7m2q9 (room n appended)."
+  def short_url(%Event{} = event, room_no \\ nil),
+    do: Cab.ShortLinks.short_url(event, room_no)
 
   @doc """
   The engine id of room number `no` (rooms are numbered by creation
   order): one rooms read when the round is known, else the full state.
   """
-  def room_id_by_number(%Session{room_ids: [_ | _] = ids}, no), do: Enum.at(ids, no - 1)
+  def room_id_by_number(%Event{room_ids: [_ | _] = ids}, no), do: Enum.at(ids, no - 1)
 
-  def room_id_by_number(%Session{engine_round_id: round_id} = session, no)
+  def room_id_by_number(%Event{engine_round_id: round_id} = event, no)
       when is_integer(round_id) do
-    with {:ok, actor} <- Clubs.club_actor(session_club(session)),
+    with {:ok, actor} <- Clubs.club_actor(event_club(event)),
          {:ok, rooms} <- EngineApi.list_rooms(actor, round_id) do
       rooms |> Enum.map(& &1["id"]) |> Enum.sort() |> Enum.at(no - 1)
     else
@@ -146,8 +146,8 @@ defmodule Cab.Sessions do
     end
   end
 
-  def room_id_by_number(%Session{} = session, no) do
-    with {:ok, state} <- state(session),
+  def room_id_by_number(%Event{} = event, no) do
+    with {:ok, state} <- state(event),
          %{"id" => id} <- Enum.find(state.rooms, &(&1["no"] == no)),
          do: id,
          else: (_ -> nil)
@@ -155,28 +155,28 @@ defmodule Cab.Sessions do
 
   def get_by_uuid(uuid) do
     case Ecto.UUID.cast(uuid) do
-      {:ok, uuid} -> Repo.one(from s in Session, where: s.uuid == ^uuid, preload: :club)
+      {:ok, uuid} -> Repo.one(from s in Event, where: s.uuid == ^uuid, preload: :club)
       :error -> nil
     end
   end
 
-  @doc "The club's sessions, latest date first (scheduled, else opened)."
+  @doc "The club's events, latest date first (scheduled, else opened)."
   def list_for_club(%Club{} = club) do
     Repo.all(
-      from s in Session,
+      from s in Event,
         where: s.club_id == ^club.id,
         order_by: [desc: coalesce(s.scheduled_at, s.inserted_at), desc: s.id]
     )
   end
 
   @doc """
-  The club's sessions taking sign-ups (not closed, started or
+  The club's events taking sign-ups (not closed, started or
   finished), nearest scheduled date first (unscheduled last, newest
   first) - the club page's registration section offers each.
   """
   def open_for_club(%Club{} = club) do
     Repo.all(
-      from s in Session,
+      from s in Event,
         where:
           s.club_id == ^club.id and is_nil(s.finished_at) and is_nil(s.started_at) and
             is_nil(s.signups_closed_at),
@@ -185,25 +185,25 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  The club's session people are looking for: a running one, else the
+  The club's event people are looking for: a running one, else the
   unfinished one with the nearest scheduled date (unscheduled last),
-  else the one finished last; nil for a club with no sessions.
+  else the one finished last; nil for a club with no events.
   """
   def focus_for_club(%Club{} = club), do: current_for_club(club) || last_finished(club)
 
   defp last_finished(club) do
     Repo.one(
-      from s in Session,
+      from s in Event,
         where: s.club_id == ^club.id and not is_nil(s.finished_at),
         order_by: [desc: s.finished_at, desc: s.id],
         limit: 1
     )
   end
 
-  @doc "The club's session with this uuid, or nil - guards cross-club ids."
+  @doc "The club's event with this uuid, or nil - guards cross-club ids."
   def get_for_club(%Club{} = club, uuid) do
     case get_by_uuid(uuid) do
-      %Session{club_id: club_id} = session when club_id == club.id -> session
+      %Event{club_id: club_id} = event when club_id == club.id -> event
       _ -> nil
     end
   end
@@ -211,7 +211,7 @@ defmodule Cab.Sessions do
   @doc "Rooms made per club, as `%{club_id => count}` (cab's records)."
   def room_counts(club_ids) do
     Repo.all(
-      from s in Session,
+      from s in Event,
         where: s.club_id in ^club_ids,
         group_by: s.club_id,
         select: {s.club_id, sum(s.rooms_count)}
@@ -219,10 +219,10 @@ defmodule Cab.Sessions do
     |> Map.new()
   end
 
-  @doc "Session counts for the given club ids, as `%{club_id => count}` (front-page directory)."
-  def session_counts(club_ids) do
+  @doc "Event counts for the given club ids, as `%{club_id => count}` (front-page directory)."
+  def event_counts(club_ids) do
     Repo.all(
-      from s in Session,
+      from s in Event,
         where: s.club_id in ^club_ids,
         group_by: s.club_id,
         select: {s.club_id, count(s.id)}
@@ -235,7 +235,7 @@ defmodule Cab.Sessions do
   # ---------------------------------------------------------------
 
   @doc """
-  Opens a session: a one-round event in the club's engine organisation,
+  Opens an event: a one-round event in the club's engine organisation,
   ready for sign-ups, plus the gateway row. Motions are NOT set here -
   each room's judge sets their own room's motion once rooms are made.
   `scheduled_at` is the optional planned start (UTC) - see
@@ -252,11 +252,11 @@ defmodule Cab.Sessions do
         format \\ "bp"
       ) do
     with {:ok, name} <- check_name(name),
-         name = name || "Club session #{Date.utc_today()}",
+         name = name || "Club spar #{Date.utc_today()}",
          {:ok, actor} <- owner_actor(head, club),
          {:ok, engine_event} <- EngineApi.create_event(actor, club.engine_organisation_id, name),
          {:ok, round} <- EngineApi.create_round(actor, engine_event["id"], "Club round", 1) do
-      %Session{
+      %Event{
         club_id: club.id,
         opened_by_user_id: head.id,
         engine_event_id: engine_event["id"],
@@ -266,7 +266,7 @@ defmodule Cab.Sessions do
         max_participants: max_participants,
         format: format
       }
-      |> Session.changeset()
+      |> Event.changeset()
       |> Repo.insert()
       |> with_short_link()
       |> with_feedback_form(club)
@@ -274,15 +274,15 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  A typed session name, cleaned: `{:ok, name}`, `{:ok, nil}` when
-  nothing visible is typed (`open/5` names the session after the
+  A typed event name, cleaned: `{:ok, name}`, `{:ok, nil}` when
+  nothing visible is typed (`open/5` names the event after the
   date), or `{:error, message}`.
   """
   def check_name(name), do: Cab.Text.check(name, max: @name_max)
 
-  # the session's short link exists from the start (shared, printed)
-  defp with_short_link({:ok, session} = result) do
-    {:ok, _link} = Cab.ShortLinks.link(session)
+  # the event's short link exists from the start (shared, printed)
+  defp with_short_link({:ok, event} = result) do
+    {:ok, _link} = Cab.ShortLinks.link(event)
     result
   end
 
@@ -290,13 +290,13 @@ defmodule Cab.Sessions do
 
   # the club-night feedback form goes onto the new event; should the
   # engine refuse now, it is added when feedback is first needed
-  defp with_feedback_form({:ok, session}, club) do
-    case Cab.Feedback.ensure_form(%{session | club: club}) do
+  defp with_feedback_form({:ok, event}, club) do
+    case Cab.Feedback.ensure_form(%{event | club: club}) do
       :ok -> :ok
-      error -> Logger.warning("feedback form not set for #{session.uuid}: #{inspect(error)}")
+      error -> Logger.warning("feedback form not set for #{event.uuid}: #{inspect(error)}")
     end
 
-    {:ok, session}
+    {:ok, event}
   end
 
   defp with_feedback_form(error, _club), do: error
@@ -348,20 +348,20 @@ defmodule Cab.Sessions do
   The head sets the participant limit (or clears it with `nil`) while
   sign-ups are open, never below the people already signed up. Records
   the engine's
-  sign-up count on the row too. Returns `{:ok, session}`,
+  sign-up count on the row too. Returns `{:ok, event}`,
   `{:error, :conflict, message}` or `{:error, message}`.
   """
-  def set_max_participants(%Session{} = session, limit) do
+  def set_max_participants(%Event{} = event, limit) do
     result =
       with {:ok, limit} <- parse_participant_limit(limit),
-           {:ok, state} <- state(session),
+           {:ok, state} <- state(event),
            :ok <- require_stage(state, :signup),
            :ok <- require_room_for(limit, length(state.signups)) do
         Repo.transaction(fn ->
-          locked = Repo.one!(from s in Session, where: s.id == ^session.id, lock: "FOR UPDATE")
+          locked = Repo.one!(from s in Event, where: s.id == ^event.id, lock: "FOR UPDATE")
 
           locked
-          |> Session.limit_changeset(limit)
+          |> Event.limit_changeset(limit)
           |> Ecto.Changeset.change(signups_count: length(state.signups))
           |> Repo.update()
           |> case do
@@ -371,21 +371,21 @@ defmodule Cab.Sessions do
         end)
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
   Moves the planned start (`parse_schedule/3`; nil clears it): only
-  before the session starts, sign-ups or not - members see the new
-  time on the club page. Returns `{:ok, session}` or
+  before the event starts, sign-ups or not - members see the new
+  time on the club page. Returns `{:ok, event}` or
   `{:error, :conflict, message}`.
   """
-  def reschedule(%Session{} = session, scheduled_at) do
+  def reschedule(%Event{} = event, scheduled_at) do
     result =
-      with {:ok, state} <- state(session) do
+      with {:ok, state} <- state(event) do
         case state.stage do
           stage when stage in [:signup, :closed] ->
-            session
+            event
             |> Ecto.Changeset.change(scheduled_at: scheduled_at)
             |> Repo.update()
 
@@ -395,7 +395,7 @@ defmodule Cab.Sessions do
         end
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   defp require_room_for(limit, count) when is_integer(limit) and limit < count,
@@ -411,20 +411,20 @@ defmodule Cab.Sessions do
   defp require_room_for(_limit, _count), do: :ok
 
   @doc """
-  A sign-up (`fun`, the engine sign-up) taken only while the session
-  has a place: self-registration and the head adding people alike. The session row is locked (`SELECT ... FOR
+  A sign-up (`fun`, the engine sign-up) taken only while the event
+  has a place: self-registration and the head adding people alike. The event row is locked (`SELECT ... FOR
   UPDATE`) and the engine's sign-ups counted under the lock, so two
   people racing for the last place go one after the other and the
   second finds it taken. Returns `fun`'s result, or `{:error,
-  :conflict, message}` when the session is full.
+  :conflict, message}` when the event is full.
   """
-  def claim_place(%Session{} = session, fun) do
-    club = session_club(session)
+  def claim_place(%Event{} = event, fun) do
+    club = event_club(event)
 
     {:ok, result} =
       Repo.transaction(
         fn ->
-          locked = Repo.one!(from s in Session, where: s.id == ^session.id, lock: "FOR UPDATE")
+          locked = Repo.one!(from s in Event, where: s.id == ^event.id, lock: "FOR UPDATE")
 
           with :ok <- require_place(%{locked | club: club}) do
             fun.()
@@ -436,12 +436,12 @@ defmodule Cab.Sessions do
     result
   end
 
-  defp require_place(%Session{max_participants: nil}), do: :ok
+  defp require_place(%Event{max_participants: nil}), do: :ok
 
-  defp require_place(%Session{max_participants: max} = session) do
-    with {:ok, state} <- state(session) do
+  defp require_place(%Event{max_participants: max} = event) do
+    with {:ok, state} <- state(event) do
       # the count lists read follows the engine's
-      record(session, signups_count: length(state.signups))
+      record(event, signups_count: length(state.signups))
 
       if length(state.signups) < max,
         do: :ok,
@@ -450,15 +450,15 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  Is the session full - a limit set and reached? From cab's record of
+  Is the event full - a limit set and reached? From cab's record of
   the sign-ups, no engine call (`claim_place/2` counts the engine's).
   """
-  def full?(%Session{max_participants: max, signups_count: count}),
+  def full?(%Event{max_participants: max, signups_count: count}),
     do: is_integer(max) and count >= max
 
-  @doc "The places left under the session's limit, or nil without one."
-  def places_left(%Session{max_participants: nil}), do: nil
-  def places_left(%Session{max_participants: max, signups_count: count}), do: max(max - count, 0)
+  @doc "The places left under the event's limit, or nil without one."
+  def places_left(%Event{max_participants: nil}), do: nil
+  def places_left(%Event{max_participants: max, signups_count: count}), do: max(max - count, 0)
 
   defp parse_date(string) do
     case Date.from_iso8601(string) do
@@ -480,15 +480,15 @@ defmodule Cab.Sessions do
   @doc """
   The head explicitly closes sign-ups (flow-2's "sign-ups close" edge):
   only possible while `:signup`; rooms are then composed from the
-  final attendance. Returns `{:ok, session}` or
+  final attendance. Returns `{:ok, event}` or
   `{:error, :conflict, message}` - the 409 gate.
   """
-  def close_signups(%Session{} = session) do
+  def close_signups(%Event{} = event) do
     result =
-      with {:ok, state} <- state(session) do
+      with {:ok, state} <- state(event) do
         case state.stage do
           :signup ->
-            session
+            event
             |> Ecto.Changeset.change(signups_closed_at: DateTime.utc_now(:second))
             |> Repo.update()
 
@@ -498,32 +498,32 @@ defmodule Cab.Sessions do
         end
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
-  REOPEN REGISTRATION (M9): from a running session whose rooms are
+  REOPEN REGISTRATION (M9): from a running event whose rooms are
   still all pending - the rooms (and their temporary teams) are
   deleted and the public window opens again.
   """
-  def reopen_registration(%User{} = head, %Session{} = session) do
-    with {:ok, _count} <- delete_rooms(head, session),
-         {:ok, reopened} <- reopen_signups(session) do
+  def reopen_registration(%User{} = head, %Event{} = event) do
+    with {:ok, _count} <- delete_rooms(head, event),
+         {:ok, reopened} <- reopen_signups(event) do
       {:ok, reopened}
     end
   end
 
   @doc """
-  START SESSION (M9): one gold action - closes public registration
+  START THE SPAR (M9): one gold action - closes public registration
   and creates the rooms FROM THE ALLOCATOR STATE. Only the room
   COUNT is ever automatic (unless the head sets it, see
   `set_draft_rooms/2`); people are placed by the head's drag,
   never by cab. If room creation fails the window reopens, so the
-  session stays at :signup with the error on the page.
+  event stays at :signup with the error on the page.
   """
-  def start(%User{} = head, %Session{} = session, rooms_spec) do
-    with {:ok, closed} <- close_signups(session) do
-      closed = %{closed | club: session.club}
+  def start(%User{} = head, %Event{} = event, rooms_spec) do
+    with {:ok, closed} <- close_signups(event) do
+      closed = %{closed | club: event.club}
 
       case make_rooms(head, closed, rooms_spec) do
         {:ok, _count} = ok ->
@@ -538,24 +538,24 @@ defmodule Cab.Sessions do
 
   @doc """
   THE ALLOCATOR DRAFT (server-held): the head drops a person on a
-  slot - `"<room>:<side>:<seat>"` for speakers (the session format's
+  slot - `"<room>:<side>:<seat>"` for speakers (the event format's
   sides and seats: `og|oo|cg|co` and `1|2` in BP, `gov|opp` and
   `1|2|3` in Australs), `"<room>:judge"` for the chair. Registration carries no role, so
   anyone fits any slot - the drag decides who judges. The person
   leaves any previous slot; an occupied target sends its occupant to
   that previous slot (a swap) or back to the tray. Editable while
-  the session is :signup or :closed. Returns `{:ok, session}`.
+  the event is :signup or :closed. Returns `{:ok, event}`.
   """
-  def place(%Session{} = session, participant_id, slot) when is_integer(participant_id) do
-    session = get_by_uuid(session.uuid)
+  def place(%Event{} = event, participant_id, slot) when is_integer(participant_id) do
+    event = get_by_uuid(event.uuid)
 
     result =
-      with {:ok, state} <- state(session),
+      with {:ok, state} <- state(event),
            :ok <- require_draftable(state),
            {:ok, _person} <- find_participant(state.signups, participant_id),
-           rooms = rooms_for(session, state.signups),
-           {:ok, _room, _side} <- parse_slot(slot, rooms, Format.of(session)) do
-        edit_draft(session, fn current ->
+           rooms = rooms_for(event, state.signups),
+           {:ok, _room, _side} <- parse_slot(slot, rooms, Format.of(event)) do
+        edit_draft(event, fn current ->
           draft = clean_draft(current, state.signups, rooms)
           from = Enum.find_value(draft, fn {key, pid} -> pid == participant_id && key end)
           occupant = draft[slot]
@@ -575,11 +575,11 @@ defmodule Cab.Sessions do
   end
 
   @doc "Sends a person from the draft back to the tray."
-  def unplace(%Session{} = session, participant_id) when is_integer(participant_id) do
-    session = get_by_uuid(session.uuid)
+  def unplace(%Event{} = event, participant_id) when is_integer(participant_id) do
+    event = get_by_uuid(event.uuid)
 
     result =
-      edit_draft(session, fn current ->
+      edit_draft(event, fn current ->
         current
         |> Enum.reject(fn {_key, pid} -> pid == participant_id end)
         |> Map.new()
@@ -590,9 +590,9 @@ defmodule Cab.Sessions do
 
   # read-modify-write of the draft under a row lock: two owner tabs
   # dragging at the same moment must not overwrite each other
-  defp edit_draft(%Session{id: id}, change) do
+  defp edit_draft(%Event{id: id}, change) do
     Repo.transaction(fn ->
-      locked = Repo.one!(from s in Session, where: s.id == ^id, lock: "FOR UPDATE")
+      locked = Repo.one!(from s in Event, where: s.id == ^id, lock: "FOR UPDATE")
 
       case save_draft(locked, change.(locked.draft_allocation || %{})) do
         {:ok, saved} -> saved
@@ -605,27 +605,27 @@ defmodule Cab.Sessions do
   The draft as the allocator renders it: only people still signed
   up, only slots inside today's room count (`rooms_for/2`).
   """
-  def draft(%Session{} = session, signups),
-    do: clean_draft(session.draft_allocation, signups, rooms_for(session, signups))
+  def draft(%Event{} = event, signups),
+    do: clean_draft(event.draft_allocation, signups, rooms_for(event, signups))
 
   @doc """
   The head sets the allocator's ROOM COUNT by hand: 1 to #{@max_rooms}
   rooms (a whole number, or its digits), or `nil` / "automatic" to let
   it follow the sign-ups again (`room_count/1`). People placed in rooms
-  past the new count go back to the tray. Editable while the session
+  past the new count go back to the tray. Editable while the event
   is :signup or :closed, like the draft itself. Returns
-  `{:ok, session}`, `{:error, :conflict, message}` or a changeset-style
+  `{:ok, event}`, `{:error, :conflict, message}` or a changeset-style
   `{:error, %{rooms: message}}`.
   """
-  def set_draft_rooms(%Session{} = session, rooms) do
-    session = get_by_uuid(session.uuid)
+  def set_draft_rooms(%Event{} = event, rooms) do
+    event = get_by_uuid(event.uuid)
 
     result =
       with {:ok, rooms} <- parse_draft_rooms(rooms),
-           {:ok, state} <- state(session),
+           {:ok, state} <- state(event),
            :ok <- require_draftable(state) do
         Repo.transaction(fn ->
-          locked = Repo.one!(from s in Session, where: s.id == ^session.id, lock: "FOR UPDATE")
+          locked = Repo.one!(from s in Event, where: s.id == ^event.id, lock: "FOR UPDATE")
           count = rooms_for(%{locked | draft_rooms: rooms}, state.signups)
 
           locked
@@ -641,7 +641,7 @@ defmodule Cab.Sessions do
         end)
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   defp parse_draft_rooms(rooms) when rooms in [nil, "automatic"], do: {:ok, nil}
@@ -669,7 +669,7 @@ defmodule Cab.Sessions do
   @doc "The most rooms the head may set by hand."
   def max_rooms, do: @max_rooms
 
-  @doc "The most characters of a session name and a motion's parts, for the forms."
+  @doc "The most characters of an event name and a motion's parts, for the forms."
   def max_lengths,
     do: %{
       name: @name_max,
@@ -679,30 +679,30 @@ defmodule Cab.Sessions do
     }
 
   @doc """
-  START SESSION from the server-held draft: the draft becomes the
+  START THE SPAR from the server-held draft: the draft becomes the
   rooms spec for `start/3`; on success the draft is cleared.
   """
-  def start_from_draft(%User{} = head, %Session{} = session) do
-    from_draft(session, &start(head, &1, &2))
+  def start_from_draft(%User{} = head, %Event{} = event) do
+    from_draft(event, &start(head, &1, &2))
   end
 
   @doc """
   At :closed (registration already closed), the draft becomes the
   rooms exactly like `start_from_draft/2`, without touching the window.
   """
-  def make_rooms_from_draft(%User{} = head, %Session{} = session) do
-    from_draft(session, &make_rooms(head, &1, &2))
+  def make_rooms_from_draft(%User{} = head, %Event{} = event) do
+    from_draft(event, &make_rooms(head, &1, &2))
   end
 
-  defp from_draft(%Session{} = session, create) do
-    session = get_by_uuid(session.uuid)
+  defp from_draft(%Event{} = event, create) do
+    event = get_by_uuid(event.uuid)
 
-    with {:ok, state} <- state(session),
-         rooms = rooms_for(session, state.signups),
-         draft = clean_draft(session.draft_allocation, state.signups, rooms),
-         spec = draft_spec(draft, rooms, Format.of(session)),
-         {:ok, count} <- create.(session, spec) do
-      record(session, draft_allocation: %{})
+    with {:ok, state} <- state(event),
+         rooms = rooms_for(event, state.signups),
+         draft = clean_draft(event.draft_allocation, state.signups, rooms),
+         spec = draft_spec(draft, rooms, Format.of(event)),
+         {:ok, count} <- create.(event, spec) do
+      record(event, draft_allocation: %{})
       {:ok, count}
     end
   end
@@ -763,8 +763,8 @@ defmodule Cab.Sessions do
     end
   end
 
-  defp save_draft(session, draft) do
-    session
+  defp save_draft(event, draft) do
+    event
     |> Ecto.Changeset.change(draft_allocation: draft)
     |> Repo.update()
   end
@@ -782,14 +782,14 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  The allocator's room count for this session: the head's own number
+  The allocator's room count for this event: the head's own number
   when they set one (`set_draft_rooms/2`), else the automatic
   `room_count/1`.
   """
-  def rooms_for(%Session{draft_rooms: rooms}, _signups) when is_integer(rooms), do: rooms
+  def rooms_for(%Event{draft_rooms: rooms}, _signups) when is_integer(rooms), do: rooms
 
-  def rooms_for(%Session{} = session, signups),
-    do: room_count(present(signups), Format.of(session))
+  def rooms_for(%Event{} = event, signups),
+    do: room_count(present(signups), Format.of(event))
 
   @doc "Is this sign-up checked in (marked present by the head)?"
   def checked_in?(participant), do: participant["checked_in"] == true
@@ -810,42 +810,42 @@ defmodule Cab.Sessions do
   ones, or everyone - in the engine's own check-in, until the spar is
   finished. `:ok`, `{:error, :forbidden}` or the engine's refusal.
   """
-  def check_in(%User{} = user, %Session{} = session, participant_ids, here?)
+  def check_in(%User{} = user, %Event{} = event, participant_ids, here?)
       when is_list(participant_ids) and is_boolean(here?) do
-    club = session_club(session)
+    club = event_club(event)
 
     result =
       with true <- Clubs.covers?(Clubs.role_for(club, user), :owner) || {:error, :forbidden},
            true <-
-             is_nil(session.finished_at) ||
+             is_nil(event.finished_at) ||
                {:error, :conflict,
                 dgettext("errors", "This spar is finished, so its people stay on record.")},
            {:ok, actor} <- Clubs.club_actor(club),
-           {:ok, _} <- mark_present(actor, session, participant_ids, here?) do
+           {:ok, _} <- mark_present(actor, event, participant_ids, here?) do
         :ok
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   defp mark_present(_actor, _session, [], _here?), do: {:ok, :none}
 
-  defp mark_present(actor, session, [id], here?),
-    do: EngineApi.check_in(actor, session.engine_event_id, id, here?)
+  defp mark_present(actor, event, [id], here?),
+    do: EngineApi.check_in(actor, event.engine_event_id, id, here?)
 
-  defp mark_present(actor, session, ids, here?),
-    do: EngineApi.check_in_many(actor, session.engine_event_id, ids, here?)
+  defp mark_present(actor, event, ids, here?),
+    do: EngineApi.check_in_many(actor, event.engine_event_id, ids, here?)
 
   @doc """
   The head reopens sign-ups: only possible while `:closed` (no rooms
-  yet). Returns `{:ok, session}` or `{:error, :conflict, message}`.
+  yet). Returns `{:ok, event}` or `{:error, :conflict, message}`.
   """
-  def reopen_signups(%Session{} = session) do
+  def reopen_signups(%Event{} = event) do
     result =
-      with {:ok, state} <- state(session) do
+      with {:ok, state} <- state(event) do
         case state.stage do
           :closed ->
-            session
+            event
             |> Ecto.Changeset.change(signups_closed_at: nil)
             |> Repo.update()
 
@@ -855,33 +855,33 @@ defmodule Cab.Sessions do
         end
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
-  Registration: the user registers themselves for this session - no
+  Registration: the user registers themselves for this event - no
   role; the head decides who judges and who speaks at allocation.
-  Only while the session is `:signup` (409 gate once sign-ups close).
+  Only while the event is `:signup` (409 gate once sign-ups close).
   Their engine counterpart is ensured lazily; the engine enforces one
   registration per user per event.
   """
-  def signup(%User{} = user, %Session{} = session) do
+  def signup(%User{} = user, %Event{} = event) do
     display_name = presence(user.name) || user.username
 
     result =
-      with {:ok, state} <- state(session),
+      with {:ok, state} <- state(event),
            :ok <- require_stage(state, :signup),
            {:ok, actor} <- actor_for(user) do
         EngineApi.add_participant(
           actor,
-          session.engine_event_id,
+          event.engine_event_id,
           display_name,
           @signup_role,
           actor
         )
       end
 
-    result |> count_signups(session, 1) |> notify(session)
+    result |> count_signups(event, 1) |> notify(event)
   end
 
   @doc """
@@ -891,21 +891,21 @@ defmodule Cab.Sessions do
   (`Cab.Invitations`). Only while `:signup`. Returns the engine
   participant, `raw_claim_token` included.
   """
-  def add_unclaimed(%User{} = head, %Session{} = session, display_name) do
+  def add_unclaimed(%User{} = head, %Event{} = event, display_name) do
     result =
-      with {:ok, state} <- state(session),
+      with {:ok, state} <- state(event),
            :ok <- require_stage(state, :signup),
-           {:ok, head_actor} <- owner_actor(head, session_club(session)) do
+           {:ok, head_actor} <- owner_actor(head, event_club(event)) do
         EngineApi.add_participant(
           head_actor,
-          session.engine_event_id,
+          event.engine_event_id,
           display_name,
           @signup_role,
           nil
         )
       end
 
-    result |> count_signups(session, 1) |> notify(session)
+    result |> count_signups(event, 1) |> notify(event)
   end
 
   @doc """
@@ -914,51 +914,51 @@ defmodule Cab.Sessions do
   club head. Only while `:signup`. Returns the engine participant,
   `raw_claim_token` included - the guest's link keeps both.
   """
-  def add_guest(%Session{} = session, display_name) do
-    club = session_club(session)
+  def add_guest(%Event{} = event, display_name) do
+    club = event_club(event)
 
     result =
-      with {:ok, state} <- state(%{session | club: club}),
+      with {:ok, state} <- state(%{event | club: club}),
            :ok <- require_stage(state, :signup),
            {:ok, head_actor} <- Clubs.club_actor(club) do
         EngineApi.add_participant(
           head_actor,
-          session.engine_event_id,
+          event.engine_event_id,
           display_name,
           @signup_role,
           nil
         )
       end
 
-    result |> count_signups(session, 1) |> notify(session)
+    result |> count_signups(event, 1) |> notify(event)
   end
 
   @doc """
   An invited person declines: off the waitlist their place goes like
-  any removal; seated, the place stays (its scores are the session's
+  any removal; seated, the place stays (its scores are the event's
   record) but their name is overwritten. Runs as the club head.
   """
-  def release_unclaimed(%Session{} = session, participant_id) do
-    club = session_club(session)
+  def release_unclaimed(%Event{} = event, participant_id) do
+    club = event_club(event)
 
     result =
-      with {:ok, state} <- state(%{session | club: club}),
+      with {:ok, state} <- state(%{event | club: club}),
            {:ok, _participant} <- find_participant(state.signups, participant_id),
            {:ok, head_actor} <- Clubs.club_actor(club),
            {:ok, _} <-
-             EngineApi.update_participant(head_actor, session.engine_event_id, participant_id, %{
+             EngineApi.update_participant(head_actor, event.engine_event_id, participant_id, %{
                display_name: @removed_name
              }) do
         if MapSet.member?(seated_ids(state.rooms), participant_id) do
           :ok
         else
           with {:ok, _} <-
-                 EngineApi.delete_participant(head_actor, session.engine_event_id, participant_id),
-               do: count_signups(:ok, session, -1)
+                 EngineApi.delete_participant(head_actor, event.engine_event_id, participant_id),
+               do: count_signups(:ok, event, -1)
         end
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
@@ -967,27 +967,27 @@ defmodule Cab.Sessions do
   callers may register other users) but carries the member's engine
   user id, so the signup is indistinguishable from a self-signup.
   """
-  def signup_for(%User{} = head, %Session{} = session, username) do
-    club = session_club(session)
+  def signup_for(%User{} = head, %Event{} = event, username) do
+    club = event_club(event)
 
     result =
-      with {:ok, state} <- state(session),
+      with {:ok, state} <- state(event),
            :ok <- require_stage(state, :signup),
            {:ok, member} <- approved_member(club, username),
            {:ok, member_actor} <- actor_for(member),
-           {:ok, head_actor} <- owner_actor(head, session_club(session)) do
+           {:ok, head_actor} <- owner_actor(head, event_club(event)) do
         display_name = presence(member.name) || member.username
 
         EngineApi.add_participant(
           head_actor,
-          session.engine_event_id,
+          event.engine_event_id,
           display_name,
           @signup_role,
           member_actor
         )
       end
 
-    result |> count_signups(session, 1) |> notify(session)
+    result |> count_signups(event, 1) |> notify(event)
   end
 
   defp approved_member(club, username) do
@@ -1004,38 +1004,38 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  REMOVE - the one verb for taking a person out of a session: the head
+  REMOVE - the one verb for taking a person out of an event: the head
   removes anyone, a person removes themselves. Only people on the
   waitlist go: everyone before rooms exist, afterwards whoever is not
-  seated in a room (a seated person's scores are the session's
+  seated in a room (a seated person's scores are the event's
   record). Removal keeps no personal data: the engine row's name is
   overwritten before the engine archives it, and a guest's cab
   account and personal link are deleted. The engine calls run as the
   club head after the gateway authorises.
   """
-  def remove_signup(%User{} = user, %Session{} = session, participant_id)
+  def remove_signup(%User{} = user, %Event{} = event, participant_id)
       when is_integer(participant_id) do
-    club = session_club(session)
+    club = event_club(event)
 
     result =
-      with {:ok, state} <- state(%{session | club: club}),
+      with {:ok, state} <- state(%{event | club: club}),
            {:ok, participant} <- find_participant(state.signups, participant_id),
            :ok <- authorize_remove(participant, user, club),
            :ok <- require_waitlisted(state, participant),
            {:ok, head_actor} <- Clubs.club_actor(club),
            {:ok, _} <-
-             EngineApi.update_participant(head_actor, session.engine_event_id, participant_id, %{
+             EngineApi.update_participant(head_actor, event.engine_event_id, participant_id, %{
                display_name: @removed_name
              }),
            {:ok, _} <-
-             EngineApi.delete_participant(head_actor, session.engine_event_id, participant_id) do
+             EngineApi.delete_participant(head_actor, event.engine_event_id, participant_id) do
         Cab.Links.purge_guest(participant["id"])
-        Cab.Invitations.forget_participant(session, participant_id)
-        Cab.Registrations.forget_participant(session, participant_id)
+        Cab.Invitations.forget_participant(event, participant_id)
+        Cab.Registrations.forget_participant(event, participant_id)
         :ok
       end
 
-    result |> count_signups(session, -1) |> notify(session)
+    result |> count_signups(event, -1) |> notify(event)
   end
 
   @doc """
@@ -1043,12 +1043,12 @@ defmodule Cab.Sessions do
   the rules are the single removal's. Everyone who can go goes; the
   rest come back with the reason they stay, in the order asked.
   """
-  def remove_signups(%User{} = user, %Session{} = session, participant_ids)
+  def remove_signups(%User{} = user, %Event{} = event, participant_ids)
       when is_list(participant_ids) do
     participant_ids
     |> Enum.uniq()
     |> Enum.reduce(%{removed: [], refused: []}, fn participant_id, acc ->
-      case remove_signup(user, session, participant_id) do
+      case remove_signup(user, event, participant_id) do
         :ok -> %{acc | removed: [participant_id | acc.removed]}
         error -> %{acc | refused: [{participant_id, refusal(error)} | acc.refused]}
       end
@@ -1112,18 +1112,18 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  The session as the pages and the JSON API see it, composed from
+  The event as the pages and the JSON API see it, composed from
   engine state plus the gateway's registration window:
   `%{engine_event, round, signups, rooms, stage}` where stage is `:signup`
   (no rooms, sign-ups open), `:closed` (no rooms, sign-ups closed),
   `:running` (rooms made) or `:done` (event completed). Reads run as
   the club head's node user.
   """
-  def state(%Session{} = session) do
-    club = session_club(session)
+  def state(%Event{} = event) do
+    club = event_club(event)
 
     with {:ok, actor} <- Clubs.club_actor(club),
-         [event_r, round_r, signups_r, rooms_r] <- state_reads(actor, session),
+         [event_r, round_r, signups_r, rooms_r] <- state_reads(actor, event),
          {:ok, engine_event} <- event_r,
          {:ok, round} <- round_r,
          {:ok, signups} <- signups_r,
@@ -1133,13 +1133,13 @@ defmodule Cab.Sessions do
          engine_event: engine_event,
          round: round,
          signups: signups,
-         rooms: rooms |> number_rooms() |> attach_preps(session),
-         stage: stage(engine_event, rooms, session)
+         rooms: rooms |> number_rooms() |> attach_preps(event),
+         stage: stage(engine_event, rooms, event)
        }}
     end
   end
 
-  # rooms carry their number inside the session ("no": 1, 2, ...) in
+  # rooms carry their number inside the event ("no": 1, 2, ...) in
   # creation order; the engine id stays the room's address
   defp number_rooms(rooms) do
     rooms
@@ -1161,8 +1161,8 @@ defmodule Cab.Sessions do
   end
 
   @doc "Sets when the room's prep ends in the engine; `nil` removes the timer."
-  def set_prep_until(%Session{} = session, room_id, ends_at) do
-    club = session_club(session)
+  def set_prep_until(%Event{} = event, room_id, ends_at) do
+    club = event_club(event)
     value = ends_at && ends_at |> DateTime.truncate(:second) |> DateTime.to_iso8601()
 
     result =
@@ -1170,28 +1170,28 @@ defmodule Cab.Sessions do
         EngineApi.set_room_prep(actor, room_id, value)
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   # the four engine reads are independent once the round id is known
   # (stamped at open) - fan them out instead of paying their sum
-  defp state_reads(actor, %Session{engine_round_id: round_id} = session)
+  defp state_reads(actor, %Event{engine_round_id: round_id} = event)
        when is_integer(round_id) do
     fan_out([
-      fn -> EngineApi.get_event(actor, session.engine_event_id) end,
-      fn -> round_by_sequence(actor, session.engine_event_id, 1) end,
-      fn -> EngineApi.list_participants(actor, session.engine_event_id) end,
+      fn -> EngineApi.get_event(actor, event.engine_event_id) end,
+      fn -> round_by_sequence(actor, event.engine_event_id, 1) end,
+      fn -> EngineApi.list_participants(actor, event.engine_event_id) end,
       fn -> EngineApi.list_rooms(actor, round_id) end
     ])
   end
 
   # legacy row without the stamp: the rooms read waits for the round
-  defp state_reads(actor, %Session{} = session) do
+  defp state_reads(actor, %Event{} = event) do
     [event_r, round_r, signups_r] =
       fan_out([
-        fn -> EngineApi.get_event(actor, session.engine_event_id) end,
-        fn -> round_by_sequence(actor, session.engine_event_id, 1) end,
-        fn -> EngineApi.list_participants(actor, session.engine_event_id) end
+        fn -> EngineApi.get_event(actor, event.engine_event_id) end,
+        fn -> round_by_sequence(actor, event.engine_event_id, 1) end,
+        fn -> EngineApi.list_participants(actor, event.engine_event_id) end
       ])
 
     rooms_r = with {:ok, round} <- round_r, do: EngineApi.list_rooms(actor, round["id"])
@@ -1206,16 +1206,16 @@ defmodule Cab.Sessions do
 
   # most flows only need the round's id - the stamp answers without
   # an engine call; legacy rows fall back to the lookup
-  defp session_round_id(_actor, %Session{engine_round_id: id}) when is_integer(id), do: {:ok, id}
+  defp event_round_id(_actor, %Event{engine_round_id: id}) when is_integer(id), do: {:ok, id}
 
-  defp session_round_id(actor, %Session{} = session) do
-    with {:ok, round} <- round_by_sequence(actor, session.engine_event_id, 1),
+  defp event_round_id(actor, %Event{} = event) do
+    with {:ok, round} <- round_by_sequence(actor, event.engine_event_id, 1),
          do: {:ok, round["id"]}
   end
 
   defp stage(%{"status" => "completed"}, _rooms, _session), do: :done
-  defp stage(_engine_event, [], %Session{signups_closed_at: nil}), do: :signup
-  defp stage(_engine_event, [], %Session{}), do: :closed
+  defp stage(_engine_event, [], %Event{signups_closed_at: nil}), do: :signup
+  defp stage(_engine_event, [], %Event{}), do: :closed
   defp stage(_engine_event, _rooms, _session), do: :running
 
   # the lifecycle gates: sign-ups while :signup, composition while
@@ -1242,15 +1242,15 @@ defmodule Cab.Sessions do
   Returns `{:ok, rooms_created}`, `{:error, :conflict, message}` or a
   changeset-style `{:error, %{rooms: message}}`.
   """
-  def make_rooms(%User{} = head, %Session{} = session, rooms_spec) do
+  def make_rooms(%User{} = head, %Event{} = event, rooms_spec) do
     result =
-      with {:ok, state} <- state(session),
+      with {:ok, state} <- state(event),
            :ok <- require_stage(state, :closed),
-           {:ok, rooms} <- parse_composition(rooms_spec, state.signups, Format.of(session)),
-           {:ok, actor} <- owner_actor(head, session_club(session)),
-           :ok <- assign_roles(actor, session, state.signups, rooms),
-           {:ok, count} <- create_composition(actor, state, rooms, Format.of(session)) do
-        record(session,
+           {:ok, rooms} <- parse_composition(rooms_spec, state.signups, Format.of(event)),
+           {:ok, actor} <- owner_actor(head, event_club(event)),
+           :ok <- assign_roles(actor, event, state.signups, rooms),
+           {:ok, count} <- create_composition(actor, state, rooms, Format.of(event)) do
+        record(event,
           started_at: DateTime.utc_now(:second),
           rooms_count: count,
           room_ids: created_room_ids(actor, state.round)
@@ -1259,12 +1259,12 @@ defmodule Cab.Sessions do
         {:ok, count}
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   # the drag decides roles: chairs become adjudicators, everyone in a
   # team a speaker - only rows whose engine role differs are written
-  defp assign_roles(actor, session, signups, rooms) do
+  defp assign_roles(actor, event, signups, rooms) do
     wanted =
       Map.merge(
         Map.new(Enum.flat_map(rooms, &List.flatten(&1.teams)), &{&1, "speaker"}),
@@ -1274,7 +1274,7 @@ defmodule Cab.Sessions do
     signups
     |> Enum.filter(fn p -> wanted[p["id"]] && wanted[p["id"]] != p["role"] end)
     |> Enum.reduce_while(:ok, fn p, :ok ->
-      case EngineApi.update_participant(actor, session.engine_event_id, p["id"], %{
+      case EngineApi.update_participant(actor, event.engine_event_id, p["id"], %{
              role: wanted[p["id"]]
            }) do
         {:ok, _} -> {:cont, :ok}
@@ -1308,7 +1308,7 @@ defmodule Cab.Sessions do
       end)
 
     judges = Enum.map(rooms, &by_id[&1.adjudicator_participant_id])
-    create_session_rooms(actor, state.round, dedupe_names(specs), judges, format)
+    create_event_rooms(actor, state.round, dedupe_names(specs), judges, format)
   end
 
   defp parse_composition(rooms_spec, participants, format)
@@ -1416,7 +1416,7 @@ defmodule Cab.Sessions do
   # temporary teams (the engine purges them with the room on
   # delete_rooms/2 and they never lock speakers) - the
   # delete-and-recompose loop depends on it.
-  defp create_session_rooms(actor, round, team_specs, judges, format) do
+  defp create_event_rooms(actor, round, team_specs, judges, format) do
     with {:ok, format_id} <- EngineApi.format_id(actor, format.code) do
       create_format_rooms(actor, round, team_specs, judges, format, format_id)
     end
@@ -1448,16 +1448,16 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  Deletes the session's rooms so the head can recompose: only
+  Deletes the event's rooms so the head can recompose: only
   possible while every room is still `pending` (the engine refuses
   judging/completed/confirmed rooms); the inline temporary teams go
   with their rooms, freeing the speakers for the next pairing.
   Returns `{:ok, rooms_deleted}`.
   """
-  def delete_rooms(%User{} = head, %Session{} = session) do
+  def delete_rooms(%User{} = head, %Event{} = event) do
     result =
-      with {:ok, actor} <- owner_actor(head, session_club(session)),
-           {:ok, round_id} <- session_round_id(actor, session),
+      with {:ok, actor} <- owner_actor(head, event_club(event)),
+           {:ok, round_id} <- event_round_id(actor, event),
            {:ok, rooms} <- EngineApi.list_rooms(actor, round_id) do
         cond do
           rooms == [] ->
@@ -1474,49 +1474,49 @@ defmodule Cab.Sessions do
                        {:error, message} -> {:halt, {:error, message}}
                      end
                    end) do
-              record(session, started_at: nil, rooms_count: 0, room_ids: [])
+              record(event, started_at: nil, rooms_count: 0, room_ids: [])
               {:ok, count}
             end
         end
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
-  Deletes (cancels) a session nobody signed up for: the engine event
+  Deletes (cancels) an event nobody signed up for: the engine event
   is archived (soft delete - owner-only) and the gateway row removed,
-  so the club is back to "no session". Only while the session has no
+  so the club is back to "no event". Only while the event has no
   sign-ups, no rooms and so no ballots (`deletable?/1`); otherwise, and
-  for a finished session (the club's history), `{:error, :conflict,
+  for a finished event (the club's history), `{:error, :conflict,
   message}`.
   """
-  def cancel(%User{} = head, %Session{} = session) do
+  def cancel(%User{} = head, %Event{} = event) do
     result =
-      with :ok <- require_unfinished(session),
-           {:ok, state} <- state(session),
+      with :ok <- require_unfinished(event),
+           {:ok, state} <- state(event),
            :ok <- require_deletable(state),
-           {:ok, actor} <- owner_actor(head, session_club(session)),
-           {:ok, _} <- EngineApi.delete_event(actor, session.engine_event_id) do
-        Repo.delete(session)
+           {:ok, actor} <- owner_actor(head, event_club(event)),
+           {:ok, _} <- EngineApi.delete_event(actor, event.engine_event_id) do
+        Repo.delete(event)
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
-  # a finished session is the club's history: it stays
-  defp require_unfinished(%Session{finished_at: %DateTime{}}),
+  # a finished event is the club's history: it stays
+  defp require_unfinished(%Event{finished_at: %DateTime{}}),
     do: {:error, :conflict, dgettext("errors", "A finished spar cannot be cancelled.")}
 
   defp require_unfinished(_session), do: :ok
 
-  @doc "Can the head delete this session - nobody signed up, no rooms, not finished?"
+  @doc "Can the head delete this event - nobody signed up, no rooms, not finished?"
   def deletable?(state), do: deletion_refusal(state) == nil
 
   @doc """
-  Why the head cannot delete the session (`state/1`), in words, or nil
-  when they can: a finished session stays as the club's history, and
-  a session with rooms (so maybe ballots) or sign-ups stays too.
+  Why the head cannot delete the event (`state/1`), in words, or nil
+  when they can: a finished event stays as the club's history, and
+  an event with rooms (so maybe ballots) or sign-ups stays too.
   """
   def deletion_refusal(%{stage: :done}),
     do: dgettext("errors", "A finished spar cannot be cancelled.")
@@ -1546,17 +1546,17 @@ defmodule Cab.Sessions do
 
   @doc """
   The room's judge sets that room's motion (per-room motions - rooms
-  of one session may debate different ones). Chair-guarded by the
+  of one event may debate different ones). Chair-guarded by the
   engine, with owner/organiser fall-through for the head.
   """
-  def set_room_motion(%User{} = user, %Session{} = session, room_id, motion_text, attrs \\ %{}) do
+  def set_room_motion(%User{} = user, %Event{} = event, room_id, motion_text, attrs \\ %{}) do
     result =
       with {:ok, motion_text, attrs} <- clean_motion(motion_text, attrs),
-           {:ok, actor} <- acting_for(user, session, room_id) do
+           {:ok, actor} <- acting_for(user, event, room_id) do
         EngineApi.set_room_motion(actor, room_id, motion_text, attrs)
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
@@ -1587,7 +1587,7 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  Submits a room's scored ballot in the session's format
+  Submits a room's scored ballot in the event's format
   (`Cab.Format`): every seat's score - two per team in og/oo/cg/co
   order in BP, three per team (gov, opp) in Australs - team ranks
   DERIVE from team totals (winner = rank 1, the judge never picks
@@ -1610,15 +1610,15 @@ defmodule Cab.Sessions do
   `{:error, %{scores: message}}` for invalid entries or tied totals,
   or `{:error, message}`.
   """
-  def submit_ballot(%User{} = user, %Session{} = session, room_id, scores) do
-    club = session_club(session)
-    format = Format.of(session)
+  def submit_ballot(%User{} = user, %Event{} = event, room_id, scores) do
+    club = event_club(event)
+    format = Format.of(event)
 
     result =
       with {:ok, entries} <- parse_ballot_entries(scores, format),
            {:ok, actor} <- ballot_actor(user, club),
            {:ok, head_actor} <- Clubs.club_actor(club),
-           {:ok, round_id} <- session_round_id(actor, session),
+           {:ok, round_id} <- event_round_id(actor, event),
            {:ok, rooms} <- EngineApi.list_rooms(actor, round_id),
            {:ok, room} <- find_room(rooms, room_id),
            :ok <- authorize_ballot(room, user, club),
@@ -1630,7 +1630,7 @@ defmodule Cab.Sessions do
         :ok
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   # editing a confirmed ballot: the lock/unlock dance is internal -
@@ -1880,17 +1880,17 @@ defmodule Cab.Sessions do
   defp format_total(total), do: "#{total}"
 
   @doc """
-  Closes the session: round and event completed; results land in club
+  Closes the event: round and event completed; results land in club
   history.
   """
-  def finish(%User{} = head, %Session{} = session) do
+  def finish(%User{} = head, %Event{} = event) do
     result =
-      with {:ok, actor} <- owner_actor(head, session_club(session)),
-           {:ok, state} <- state(session),
+      with {:ok, actor} <- owner_actor(head, event_club(event)),
+           {:ok, state} <- state(event),
            {:ok, _} <- EngineApi.update_round(actor, state.round["id"], %{status: "completed"}),
            {:ok, _} <-
-             EngineApi.update_event(actor, session.engine_event_id, %{status: "completed"}) do
-        record(session,
+             EngineApi.update_event(actor, event.engine_event_id, %{status: "completed"}) do
+        record(event,
           finished_at: DateTime.utc_now(:second),
           winner_name: winner_from_rooms(state.rooms),
           winner_user_ids: winner_user_ids(state)
@@ -1899,29 +1899,29 @@ defmodule Cab.Sessions do
         :ok
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   @doc """
-  REOPENS a finished session: the engine's event runs again and cab
+  REOPENS a finished event: the engine's event runs again and cab
   forgets that it finished and who won - every ballot and result
-  stays, so a ballot can be edited and the session finished again
+  stays, so a ballot can be edited and the event finished again
   (which records the winners anew). The engine keeps its round
-  completed, so a reopened session takes no new rooms. Head only (the
+  completed, so a reopened event takes no new rooms. Head only (the
   owner routes); `{:error, :conflict, message}` unless finished.
   """
-  def reopen_session(%User{} = head, %Session{} = session) do
+  def reopen_event(%User{} = head, %Event{} = event) do
     result =
-      with {:ok, actor} <- owner_actor(head, session_club(session)),
-           {:ok, state} <- state(session),
+      with {:ok, actor} <- owner_actor(head, event_club(event)),
+           {:ok, state} <- state(event),
            :ok <- require_finished(state),
            {:ok, _} <-
-             EngineApi.update_event(actor, session.engine_event_id, %{status: "in_progress"}) do
-        record(session, finished_at: nil, winner_name: nil, winner_user_ids: [])
+             EngineApi.update_event(actor, event.engine_event_id, %{status: "in_progress"}) do
+        record(event, finished_at: nil, winner_name: nil, winner_user_ids: [])
         :ok
       end
 
-    notify(result, session)
+    notify(result, event)
   end
 
   defp require_finished(%{stage: :done}), do: :ok
@@ -1930,20 +1930,20 @@ defmodule Cab.Sessions do
     do: {:error, :conflict, dgettext("errors", "Only a finished spar can be reopened.")}
 
   @doc """
-  A guest's place claimed after the session finished: if that place
+  A guest's place claimed after the event finished: if that place
   was on a winning team, the account that claimed it is credited with
   the win (the winners were recorded when the guest had no account).
   """
   def credit_claimed_win(
-        %Session{finished_at: %DateTime{}} = session,
+        %Event{finished_at: %DateTime{}} = event,
         participant_id,
         node_user_id
       )
       when is_integer(node_user_id) do
-    with {:ok, state} <- state(session),
+    with {:ok, state} <- state(event),
          true <- won_by?(state.rooms, participant_id),
-         false <- node_user_id in session.winner_user_ids do
-      record(session, winner_user_ids: session.winner_user_ids ++ [node_user_id])
+         false <- node_user_id in event.winner_user_ids do
+      record(event, winner_user_ids: event.winner_user_ids ++ [node_user_id])
     end
 
     :ok
@@ -1975,10 +1975,10 @@ defmodule Cab.Sessions do
     |> Enum.uniq()
   end
 
-  # writes a lifecycle fact onto the session row - unconditionally: the
+  # writes a lifecycle fact onto the event row - unconditionally: the
   # struct in hand may be stale, so a changeset diff could skip it
-  defp record(%Session{id: id}, changes) do
-    from(s in Session, where: s.id == ^id)
+  defp record(%Event{id: id}, changes) do
+    from(s in Event, where: s.id == ^id)
     |> Repo.update_all(set: Keyword.put(changes, :updated_at, DateTime.utc_now(:second)))
   end
 
@@ -1987,17 +1987,16 @@ defmodule Cab.Sessions do
   the engine once and records name, start, room count, finish and the
   winner. Idempotent. Returns `:ok` or `{:error, message}`.
   """
-  def backfill(%Session{} = session) do
-    with {:ok, state} <- state(session) do
+  def backfill(%Event{} = event) do
+    with {:ok, state} <- state(event) do
       done? = state.engine_event["status"] == "completed"
 
-      record(session,
+      record(event,
         name: state.engine_event["name"],
         rooms_count: length(state.rooms),
         signups_count: length(state.signups),
-        started_at:
-          if(state.rooms != [], do: session.started_at || session.updated_at, else: nil),
-        finished_at: if(done?, do: session.finished_at || session.updated_at, else: nil),
+        started_at: if(state.rooms != [], do: event.started_at || event.updated_at, else: nil),
+        finished_at: if(done?, do: event.finished_at || event.updated_at, else: nil),
         winner_name: if(done?, do: winner_from_rooms(state.rooms), else: nil),
         winner_user_ids: if(done?, do: winner_user_ids(state), else: [])
       )
@@ -2007,22 +2006,22 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  The session's stage from cab's own records - for lists and
+  The event's stage from cab's own records - for lists and
   overviews, no engine call. Detail pages use `state/1`, which reads
   the engine and is authoritative.
   """
-  def stage_of(%Session{finished_at: %DateTime{}}), do: :done
-  def stage_of(%Session{started_at: %DateTime{}}), do: :running
-  def stage_of(%Session{signups_closed_at: %DateTime{}}), do: :closed
-  def stage_of(%Session{}), do: :signup
+  def stage_of(%Event{finished_at: %DateTime{}}), do: :done
+  def stage_of(%Event{started_at: %DateTime{}}), do: :running
+  def stage_of(%Event{signups_closed_at: %DateTime{}}), do: :closed
+  def stage_of(%Event{}), do: :signup
 
   @doc """
-  The club's unfinished session, or nil: a running one first, else the
+  The club's unfinished event, or nil: a running one first, else the
   nearest scheduled date (unscheduled last, newest first).
   """
   def current_for_club(%Club{} = club) do
     Repo.one(
-      from s in Session,
+      from s in Event,
         where: s.club_id == ^club.id and is_nil(s.finished_at),
         order_by: [
           asc: is_nil(s.started_at),
@@ -2034,14 +2033,14 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  Each club's unfinished session and its stage, as
-  %{club_id => {session, stage, rooms}} - cab's own records, no engine
-  call; a club with no unfinished session maps to nil.
+  Each club's unfinished event and its stage, as
+  %{club_id => {event, stage, rooms}} - cab's own records, no engine
+  call; a club with no unfinished event maps to nil.
   """
   def next_by_club(clubs) do
     for club <- clubs, into: %{} do
       case current_for_club(club) do
-        %Session{} = session -> {club.id, {session, stage_of(session), session.rooms_count}}
+        %Event{} = event -> {club.id, {event, stage_of(event), event.rooms_count}}
         nil -> {club.id, nil}
       end
     end
@@ -2085,7 +2084,7 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  The session's winners in one line: the people for one room,
+  The event's winners in one line: the people for one room,
   "A & B (R1), C & D (R2)" for several, or `nil` while no ballot is in.
   """
   def winner_from_rooms(rooms) do
@@ -2105,9 +2104,9 @@ defmodule Cab.Sessions do
 
   @doc """
   The user's past participations, newest first - ONE engine call
-  (`GET /users/history`, self-scoped) mapped onto cab's session rows:
-  `%{date, club, club_uuid, session_uuid, role, won}`. `won` reads the
-  winner recorded at finish; judges never "win". Sessions cab does
+  (`GET /users/history`, self-scoped) mapped onto cab's event rows:
+  `%{date, club, club_uuid, event_uuid, role, won}`. `won` reads the
+  winner recorded at finish; judges never "win". Events cab does
   not know (foreign events) are dropped.
   """
   def user_history(%User{node_user_id: node_user_id} = user) when is_integer(node_user_id) do
@@ -2119,24 +2118,24 @@ defmodule Cab.Sessions do
           for engine_event <- data[key] || [], do: {engine_event["id"], role}
         end)
 
-      sessions =
+      events =
         Repo.all(
-          from s in Session,
+          from s in Event,
             where: s.engine_event_id in ^Enum.map(by_engine_event, &elem(&1, 0)),
             preload: :club
         )
         |> Map.new(&{&1.engine_event_id, &1})
 
       for {engine_event_id, role} <- by_engine_event,
-          session = sessions[engine_event_id],
-          session != nil do
+          event = events[engine_event_id],
+          event != nil do
         %{
-          date: session.finished_at || session.inserted_at,
-          club: session.club.name,
-          club_uuid: session.club.uuid,
-          session_uuid: session.uuid,
+          date: event.finished_at || event.inserted_at,
+          club: event.club.name,
+          club_uuid: event.club.uuid,
+          event_uuid: event.uuid,
           role: role,
-          won: role == "speaker" and node_user_id in session.winner_user_ids
+          won: role == "speaker" and node_user_id in event.winner_user_ids
         }
       end
       |> Enum.sort_by(& &1.date, {:desc, DateTime})
@@ -2150,9 +2149,9 @@ defmodule Cab.Sessions do
   @doc """
   The user's upcoming signups ACROSS CLUBS (the cabinet's schedule):
   the engine's self-scoped schedule read mapped back onto gateway
-  sessions - `%{session, club, role}` rows, soonest first. Sessions
+  events - `%{event, club, role}` rows, soonest first. Events
   the gateway does not know (foreign events) are dropped. A guest's
-  are the sessions of their live personal links.
+  are the events of their live personal links.
   """
   def user_schedule(%User{node_user_id: node_user_id} = user) when is_integer(node_user_id) do
     with {:ok, actor} <- actor_for(user),
@@ -2163,54 +2162,54 @@ defmodule Cab.Sessions do
           for engine_event <- data[key] || [], do: {engine_event["id"], role}
         end)
 
-      sessions =
+      events =
         Repo.all(
-          from s in Session,
+          from s in Event,
             where: s.engine_event_id in ^Enum.map(by_role, &elem(&1, 0)),
             preload: :club
         )
 
-      by_engine_event = Map.new(sessions, &{&1.engine_event_id, &1})
+      by_engine_event = Map.new(events, &{&1.engine_event_id, &1})
 
       for {engine_event_id, role} <- by_role,
-          session = by_engine_event[engine_event_id],
-          session != nil do
-        %{session: session, club: session.club, role: role}
+          event = by_engine_event[engine_event_id],
+          event != nil do
+        %{event: event, club: event.club, role: role}
       end
-      |> Enum.sort_by(&(&1.session.scheduled_at || &1.session.inserted_at), DateTime)
+      |> Enum.sort_by(&(&1.event.scheduled_at || &1.event.inserted_at), DateTime)
     else
       _ -> []
     end
   end
 
-  # a guest has no engine account: their sessions are their live links
+  # a guest has no engine account: their events are their live links
   def user_schedule(%User{} = user) do
-    for link <- Cab.Links.active_for_user(user), link.session != nil do
-      %{session: link.session, club: link.session.club, role: "guest"}
+    for link <- Cab.Links.active_for_user(user), link.event != nil do
+      %{event: link.event, club: link.event.club, role: "guest"}
     end
-    |> Enum.sort_by(&(&1.session.scheduled_at || &1.session.inserted_at), DateTime)
+    |> Enum.sort_by(&(&1.event.scheduled_at || &1.event.inserted_at), DateTime)
   end
 
   @doc """
-  Where the user sits now: every running session (started, not
+  Where the user sits now: every running event (started, not
   finished) they are in, its rooms read once - one
-  `%{session, club, state, room, role, room_team, participant_ids}`
+  `%{event, club, state, room, role, room_team, participant_ids}`
   per seat, `role` `:chair` (they adjudicate the room) or `:speaker`
   (in `room_team`), `participant_ids` the user's engine places in the
-  session. The rooms read names speakers without their accounts, so
+  event. The rooms read names speakers without their accounts, so
   the user's places come from the sign-ups. My page's Now.
   """
   def user_seats(%User{} = user) do
-    for %{session: session, club: club} <- Enum.uniq_by(user_schedule(user), & &1.session.id),
-        session.started_at != nil and is_nil(session.finished_at),
-        session = %{session | club: club},
-        {:ok, state} <- [state(session)],
+    for %{event: event, club: club} <- Enum.uniq_by(user_schedule(user), & &1.event.id),
+        event.started_at != nil and is_nil(event.finished_at),
+        event = %{event | club: club},
+        {:ok, state} <- [state(event)],
         mine = for(p <- state.signups, own_participant?(p, user), do: p["id"]),
         room <- state.rooms,
         seat = seat_in(room, user, mine),
         seat != nil do
       Map.merge(
-        %{session: session, club: club, state: state, room: room, participant_ids: mine},
+        %{event: event, club: club, state: state, room: room, participant_ids: mine},
         seat
       )
     end
@@ -2233,54 +2232,54 @@ defmodule Cab.Sessions do
   end
 
   @doc """
-  The club page's "Club Spars" table: EVERY session, latest first,
+  The club page's "Club Spars" table: EVERY event, latest first,
   with its status from cab's records - open (registration open) |
   full (open, the limit reached) | closed | running | finished. Pure
   database, no engine call.
   """
-  def club_sessions(%Club{} = club) do
-    for session <- list_for_club(club) do
+  def club_events(%Club{} = club) do
+    for event <- list_for_club(club) do
       %{
-        session_uuid: session.uuid,
-        name: session.name,
-        date: session.scheduled_at || session.inserted_at,
+        event_uuid: event.uuid,
+        name: event.name,
+        date: event.scheduled_at || event.inserted_at,
         status:
-          case stage_of(session) do
-            :signup -> if full?(session), do: :full, else: :open
+          case stage_of(event) do
+            :signup -> if full?(event), do: :full, else: :open
             :closed -> :closed
             :running -> :running
             :done -> :finished
           end,
-        winner: session.winner_name
+        winner: event.winner_name
       }
     end
   end
 
   @doc """
-  The FINISHED sessions (the standings selector), newest finish
+  The FINISHED events (the standings selector), newest finish
   first, from cab's records - the winner is the engine's, copied
   verbatim at finish (rule 0).
   """
   def archive(%Club{} = club) do
     Repo.all(
-      from s in Session,
+      from s in Event,
         where: s.club_id == ^club.id and not is_nil(s.finished_at),
         order_by: [desc: coalesce(s.scheduled_at, s.inserted_at), desc: s.id]
     )
-    |> Enum.map(fn session ->
+    |> Enum.map(fn event ->
       %{
-        session_uuid: session.uuid,
-        name: session.name,
-        date: session.scheduled_at || session.inserted_at,
-        winner: session.winner_name
+        event_uuid: event.uuid,
+        name: event.name,
+        date: event.scheduled_at || event.inserted_at,
+        winner: event.winner_name
       }
     end)
   end
 
-  defp session_club(%Session{} = session) do
-    case session.club do
+  defp event_club(%Event{} = event) do
+    case event.club do
       %Club{} = club -> club
-      _not_loaded -> Repo.get!(Club, session.club_id)
+      _not_loaded -> Repo.get!(Club, event.club_id)
     end
   end
 
@@ -2312,11 +2311,11 @@ defmodule Cab.Sessions do
 
   # the motion: the room's chair, or the head; a guest chair acts as the
   # club head (the engine would only see the head)
-  defp acting_for(%User{} = user, %Session{} = session, room_id) do
-    club = session_club(session)
+  defp acting_for(%User{} = user, %Event{} = event, room_id) do
+    club = event_club(event)
     guest? = Cab.Links.guest?(user.id)
 
-    with {:ok, state} <- state(%{session | club: club}),
+    with {:ok, state} <- state(%{event | club: club}),
          %{} = room <- Enum.find(state.rooms, &(&1["id"] == room_id)) || {:error, :forbidden} do
       cond do
         room_chair?(room, user) and guest? ->

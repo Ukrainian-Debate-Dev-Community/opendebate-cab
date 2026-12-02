@@ -12,18 +12,18 @@ defmodule CabWeb.Emails do
   alias Cab.Accounts.User
   alias Cab.Clubs.{Club, HeadInvitation}
   alias Cab.Links.Link
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   @doc "A guest's personal link, sent to the address the club head typed."
-  def guest_link(address, %Link{} = link, %Session{} = session, %Club{} = club) do
+  def guest_link(address, %Link{} = link, %Event{} = event, %Club{} = club) do
     deliver(
       address,
-      gettext("Your link to %{session}", session: session_name(session, club)),
+      gettext("Your link to %{event}", event: event_name(event, club)),
       gettext(
         """
         Hello %{name},
 
-        %{club} added you to %{session}. This personal link is your way in: it shows the spar, your seat and your room.
+        %{club} added you to %{event}. This personal link is your way in: it shows the spar, your seat and your room.
 
         %{url}
 
@@ -31,7 +31,7 @@ defmodule CabWeb.Emails do
         """,
         name: link.user.name,
         club: club.name,
-        session: session_name(session, club),
+        event: event_name(event, club),
         url: url(~p"/l/#{link.code}")
       )
     )
@@ -45,19 +45,19 @@ defmodule CabWeb.Emails do
   def guest_registered(
         address,
         %Link{} = link,
-        %Session{club: %Club{} = club} = session,
+        %Event{club: %Club{} = club} = event,
         event_name
       ) do
-    name = presence(event_name) || session_name(session, club)
+    name = presence(event_name) || event_name(event, club)
 
     deliver(
       address,
-      gettext("Your link to %{session}", session: name),
+      gettext("Your link to %{event}", event: name),
       gettext(
         """
         Hello %{name},
 
-        You are registered for %{session} at %{club}.%{date} This personal link is your way in: it shows the spar, your seat and your room.
+        You are registered for %{event} at %{club}.%{date} This personal link is your way in: it shows the spar, your seat and your room.
 
         %{url}
 
@@ -65,14 +65,14 @@ defmodule CabWeb.Emails do
         """,
         name: link.user.name,
         club: club.name,
-        session: name,
-        date: on_date(session.scheduled_at),
+        event: name,
+        date: on_date(event.scheduled_at),
         url: url(~p"/l/#{link.code}")
       )
     )
   end
 
-  # the date sentence, when the session has one
+  # the date sentence, when the event has one
   defp on_date(%DateTime{} = at),
     do: " " <> gettext("The spar is on %{date}.", date: Calendar.strftime(at, "%Y-%m-%d"))
 
@@ -81,26 +81,26 @@ defmodule CabWeb.Emails do
   defp presence(text) when is_binary(text) and text != "", do: text
   defp presence(_text), do: nil
 
-  @doc "Tells a registered user that a club head added them to a session."
-  def invitation(%User{email: address} = user, %Session{} = session, %Club{} = club)
+  @doc "Tells a registered user that a club head added them to an event."
+  def invitation(%User{email: address} = user, %Event{} = event, %Club{} = club)
       when is_binary(address) and address != "" do
     deliver(
       address,
-      gettext("%{club} added you to %{session}",
+      gettext("%{club} added you to %{event}",
         club: club.name,
-        session: session_name(session, club)
+        event: event_name(event, club)
       ),
       gettext(
         """
         Hello %{name},
 
-        The head of %{club} added you to %{session}. Accept or decline on your page in cab:
+        The head of %{club} added you to %{event}. Accept or decline on your page in cab:
 
         %{url}
         """,
         name: user.name || user.username,
         club: club.name,
-        session: session_name(session, club),
+        event: event_name(event, club),
         url: url(~p"/me")
       )
     )
@@ -150,6 +150,6 @@ defmodule CabWeb.Emails do
     end
   end
 
-  defp session_name(%Session{name: name}, _club) when is_binary(name) and name != "", do: name
-  defp session_name(_session, _club), do: gettext("a spar")
+  defp event_name(%Event{name: name}, _club) when is_binary(name) and name != "", do: name
+  defp event_name(_session, _club), do: gettext("a spar")
 end

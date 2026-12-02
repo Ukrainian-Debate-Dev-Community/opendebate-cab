@@ -16,7 +16,7 @@ msgstr ""
 msgid "%{count} characters at most."
 msgstr "Не більше ніж %{count} символів."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} person is already signed up: the limit cannot be lower."
 msgid_plural "%{count} people are already signed up: the limit cannot be lower."
@@ -29,22 +29,22 @@ msgstr[2] "Уже зареєстровано %{count} людей: обмежен
 msgid "%{name} is already invited."
 msgstr "%{name} вже запрошено."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "%{name} is not a member of this club."
 msgstr "%{name} не є членом цього клубу."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "%{name} is seated in a room. Only people still waiting can be removed."
 msgstr "%{name} вже сидить у кімнаті. Видалити можна лише тих, хто ще чекає."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "A finished spar cannot be cancelled."
 msgstr "Завершене засідання не можна скасувати."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "A full ballot is %{count} scores: %{seats} for each team position 1 to %{teams}."
 msgstr "Повний бюлетень - це %{count} балів: по %{seats} на кожну позицію команди від 1 до %{teams}."
@@ -69,37 +69,37 @@ msgstr "Не вдалося прив'язати цей спосіб входу. 
 msgid "Enter a name."
 msgstr "Введіть ім'я."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the date as YYYY-MM-DD."
 msgstr "Введіть дату у форматі РРРР-ММ-ДД."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the time as HH:MM."
 msgstr "Введіть час у форматі ГГ:ХХ."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every room must be an object."
 msgstr "Кожна кімната має бути об'єктом."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every room needs %{count} teams of one to %{seats} speakers (a team short of speakers has an iron)."
 msgstr "У кожній кімнаті має бути %{count} команди з одного до %{seats} спікерів (у команді, де бракує спікерів, є айрон)."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every room needs an adjudicator."
 msgstr "У кожній кімнаті має бути суддя."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every score must be an object."
 msgstr "Кожен бал має бути об'єктом."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every score needs a speaker_participant_id."
 msgstr "Кожен бал має містити speaker_participant_id."
@@ -119,72 +119,72 @@ msgstr "Гості приєднуються через своє персонал
 msgid "Keep at least one way to sign in."
 msgstr "Залиште хоча б один спосіб входу."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Only a finished spar can be reopened."
 msgstr "Знову відкрити можна лише завершене засідання."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Only the club head can remove other people."
 msgstr "Прибирати інших людей може лише голова клубу."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "People signed up for this spar, so it cannot be deleted. Only a spar nobody signed up for can be."
 msgstr "На це засідання вже зареєструвалися, тож його не можна видалити. Видалити можна лише засідання, на яке ніхто не зареєструвався."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Position must be 1 to %{teams}."
 msgstr "Позиція має бути від 1 до %{teams}."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Publish the room's motion first."
 msgstr "Спершу опублікуйте резолюцію кімнати."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration can only be closed while it is open."
 msgstr "Закрити реєстрацію можна лише тоді, коли вона відкрита."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration can only reopen while it is closed."
 msgstr "Відкрити реєстрацію знову можна лише тоді, коли вона закрита."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is full."
 msgstr "Усі місця зайнято."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is not open."
 msgstr "Реєстрацію не відкрито."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Rooms are made after registration closes."
 msgstr "Кімнати створюються після закриття реєстрації."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Rooms can only be deleted before any ballot is in."
 msgstr "Кімнати можна видалити лише до того, як надійде бодай один белот."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Rooms must be a non-empty list of room objects."
 msgstr "Кімнати мають бути непорожнім списком об'єктів кімнат."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Scores are whole points from %{min} to %{max}."
 msgstr "Бали є цілими числами від %{min} до %{max}."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Scores must be a list of %{count} entries."
 msgstr "Бали мають бути списком із %{count} записів."
@@ -194,12 +194,12 @@ msgstr "Бали мають бути списком із %{count} записів
 msgid "Sign in with your own account to claim a guest history."
 msgstr "Щоб забрати історію гостя, увійдіть у власний акаунт."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Someone is placed in two seats."
 msgstr "Когось розміщено на двох місцях."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Someone placed in a room isn't in this spar."
 msgstr "Хтось із розміщених у кімнаті не бере участі в цьому засіданні."
@@ -207,9 +207,9 @@ msgstr "Хтось із розміщених у кімнаті не бере у�
 #: lib/cab/accounts.ex
 #: lib/cab/clubs.ex
 #: lib/cab/engine_api.ex
+#: lib/cab/events.ex
 #: lib/cab/invitations.ex
 #: lib/cab/links.ex
-#: lib/cab/sessions.ex
 #, elixir-autogen, elixir-format
 msgid "Something went wrong, try again."
 msgstr "Щось пішло не так, спробуйте ще раз."
@@ -229,7 +229,7 @@ msgstr "Це запрошення вже не чекає на відповідь
 msgid "That is this account."
 msgstr "Це і є цей акаунт."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That person"
 msgstr "Ця людина"
@@ -239,17 +239,17 @@ msgstr "Ця людина"
 msgid "That person is not a member of this club."
 msgstr "Ця людина не є членом цього клубу."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That person isn't in this spar."
 msgstr "Цієї людини немає на засіданні."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That room is not part of this spar."
 msgstr "Ця кімната не належить до цього засідання."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That seat doesn't exist."
 msgstr "Такого місця немає."
@@ -274,22 +274,22 @@ msgstr "Двіжок ще не знає формату %{format}."
 msgid "The invitation was not saved. Try again."
 msgstr "Запрошення не збережено. Спробуйте ще раз."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The number of rooms is 1 to %{max}, or automatic."
 msgstr "Кількість кімнат: від 1 до %{max} або автоматично."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The participant limit is a whole number above zero, or empty for none."
 msgstr "Обмеження учасників має бути цілим числом, більшим за нуль, або порожнім, якщо його немає."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The rooms are fixed once the spar runs."
 msgstr "Після початку засідання кімнати не змінюються."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The start time can only change before the spar starts."
 msgstr "Час початку можна змінити лише до початку засідання."
@@ -299,7 +299,7 @@ msgstr "Час початку можна змінити лише до почат
 msgid "This account already has a different %{provider} sign-in linked."
 msgstr "До цього акаунта вже прив'язано інший вхід через %{provider}."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This ballot doesn't match the room's draw."
 msgstr "Цей белот не відповідає сітці кімнати."
@@ -314,22 +314,22 @@ msgstr "На цей запит на вступ уже відповіли."
 msgid "This personal link cannot be claimed."
 msgstr "Це персональне посилання не можна забрати."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This spar has no rooms to delete."
 msgstr "На цьому засіданні немає кімнат для видалення."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This spar has rooms, so it cannot be deleted. Only a spar nobody signed up for can be."
 msgstr "На цьому засіданні вже є кімнати, тож його не можна видалити. Видалити можна лише засідання, на яке ніхто не зареєструвався."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This spar is finished, so its people stay on record."
 msgstr "Засідання завершено, тож його учасники лишаються в записах."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Two teams share the total %{totals}. Teams can't tie, so adjust the scores."
 msgstr "Дві команди мають однакову суму %{totals}. Нічиїх не буває, тож виправте бали."
@@ -339,7 +339,7 @@ msgstr "Дві команди мають однакову суму %{totals}. Н
 msgid "Type an e-mail address to invite someone new."
 msgstr "Введіть адресу e-mail, щоб запросити нову людину."
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Type the motion."
 msgstr "Введіть резолюцію."

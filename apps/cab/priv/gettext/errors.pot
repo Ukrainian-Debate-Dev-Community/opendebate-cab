@@ -3,7 +3,7 @@
 msgid "%{count} characters at most."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} person is already signed up: the limit cannot be lower."
 msgid_plural "%{count} people are already signed up: the limit cannot be lower."
@@ -15,22 +15,22 @@ msgstr[1] ""
 msgid "%{name} is already invited."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "%{name} is not a member of this club."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "%{name} is seated in a room. Only people still waiting can be removed."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "A finished spar cannot be cancelled."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "A full ballot is %{count} scores: %{seats} for each team position 1 to %{teams}."
 msgstr ""
@@ -55,37 +55,37 @@ msgstr ""
 msgid "Enter a name."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the date as YYYY-MM-DD."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the time as HH:MM."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every room must be an object."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every room needs %{count} teams of one to %{seats} speakers (a team short of speakers has an iron)."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every room needs an adjudicator."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every score must be an object."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Every score needs a speaker_participant_id."
 msgstr ""
@@ -105,72 +105,72 @@ msgstr ""
 msgid "Keep at least one way to sign in."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Only a finished spar can be reopened."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Only the club head can remove other people."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "People signed up for this spar, so it cannot be deleted. Only a spar nobody signed up for can be."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Position must be 1 to %{teams}."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Publish the room's motion first."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration can only be closed while it is open."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration can only reopen while it is closed."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is full."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is not open."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Rooms are made after registration closes."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Rooms can only be deleted before any ballot is in."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Rooms must be a non-empty list of room objects."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Scores are whole points from %{min} to %{max}."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Scores must be a list of %{count} entries."
 msgstr ""
@@ -180,12 +180,12 @@ msgstr ""
 msgid "Sign in with your own account to claim a guest history."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Someone is placed in two seats."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Someone placed in a room isn't in this spar."
 msgstr ""
@@ -193,9 +193,9 @@ msgstr ""
 #: lib/cab/accounts.ex
 #: lib/cab/clubs.ex
 #: lib/cab/engine_api.ex
+#: lib/cab/events.ex
 #: lib/cab/invitations.ex
 #: lib/cab/links.ex
-#: lib/cab/sessions.ex
 #, elixir-autogen, elixir-format
 msgid "Something went wrong, try again."
 msgstr ""
@@ -215,7 +215,7 @@ msgstr ""
 msgid "That is this account."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That person"
 msgstr ""
@@ -225,17 +225,17 @@ msgstr ""
 msgid "That person is not a member of this club."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That person isn't in this spar."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That room is not part of this spar."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "That seat doesn't exist."
 msgstr ""
@@ -260,22 +260,22 @@ msgstr ""
 msgid "The invitation was not saved. Try again."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The number of rooms is 1 to %{max}, or automatic."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The participant limit is a whole number above zero, or empty for none."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The rooms are fixed once the spar runs."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "The start time can only change before the spar starts."
 msgstr ""
@@ -285,7 +285,7 @@ msgstr ""
 msgid "This account already has a different %{provider} sign-in linked."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This ballot doesn't match the room's draw."
 msgstr ""
@@ -300,22 +300,22 @@ msgstr ""
 msgid "This personal link cannot be claimed."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This spar has no rooms to delete."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This spar has rooms, so it cannot be deleted. Only a spar nobody signed up for can be."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "This spar is finished, so its people stay on record."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Two teams share the total %{totals}. Teams can't tie, so adjust the scores."
 msgstr ""
@@ -325,7 +325,7 @@ msgstr ""
 msgid "Type an e-mail address to invite someone new."
 msgstr ""
 
-#: lib/cab/sessions.ex
+#: lib/cab/events.ex
 #, elixir-autogen, elixir-format
 msgid "Type the motion."
 msgstr ""
