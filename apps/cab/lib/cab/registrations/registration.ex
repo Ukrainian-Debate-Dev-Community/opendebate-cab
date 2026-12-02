@@ -8,8 +8,7 @@ defmodule Cab.Registrations.Registration do
     field :engine_participant_id, :integer
 
     belongs_to :user, Cab.Accounts.User
-    # the column is still session_id until the events migration (E3)
-    belongs_to :event, Cab.Events.Event, source: :session_id
+    belongs_to :event, Cab.Events.Event
 
     timestamps(type: :utc_datetime)
   end

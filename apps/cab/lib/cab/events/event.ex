@@ -2,9 +2,13 @@ defmodule Cab.Events.Event do
   use Ecto.Schema
   import Ecto.Changeset
 
-  # the table is still sessions until the events migration (E3)
-  schema "sessions" do
+  # what the event is: a club's spar (one round) or a tournament
+  @kinds ~w(spar tournament)
+
+  schema "events" do
     field :uuid, Ecto.UUID
+    # spar | tournament (the kind_known check); spars only, for now
+    field :kind, :string, default: "spar"
     # engine owns the debate data; the gateway owns the registration
     # window (scheduled_at, signups_closed_at) and the lifecycle facts
     # it performs itself (below).
@@ -47,6 +51,8 @@ defmodule Cab.Events.Event do
     |> validate_required([:engine_event_id])
     |> validate_inclusion(:format, Cab.Format.keys())
     |> check_constraint(:format, name: :format_known)
+    |> validate_inclusion(:kind, @kinds)
+    |> check_constraint(:kind, name: :kind_known)
     |> validate_limit()
     |> put_uuid()
     |> unique_constraint(:uuid)

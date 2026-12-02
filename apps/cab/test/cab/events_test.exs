@@ -3,7 +3,8 @@ defmodule Cab.EventsTest do
 
   import Cab.Fixtures
 
-  alias Cab.Events
+  alias Cab.{Events, Repo}
+  alias Cab.Events.Event
 
   defp stub(fun) do
     Req.Test.stub(Core.Engine, fn conn ->
@@ -69,6 +70,29 @@ defmodule Cab.EventsTest do
     assert {:ok, _event} = Events.open(admin, club, "Admin night")
     # the head (engine user 9), never the admin (70), whom the engine does not know as owner
     assert_received {:as, 9}
+  end
+
+  test "an event is a spar unless it says otherwise; an unknown kind is refused",
+       %{club: club} do
+    assert %Event{kind: "spar"} = event_fixture(club, engine_event_id: 11)
+
+    refused =
+      %Event{club_id: club.id, engine_event_id: 12}
+      |> Ecto.Changeset.change(kind: "match")
+      |> Event.changeset()
+
+    refute refused.valid?
+    assert {"is invalid", _} = refused.errors[:kind]
+
+    # the database refuses it too, whatever the changeset says
+    assert_raise Ecto.ConstraintError, ~r/kind_known/, fn ->
+      Repo.insert!(%Event{
+        club_id: club.id,
+        engine_event_id: 13,
+        uuid: Ecto.UUID.generate(),
+        kind: "match"
+      })
+    end
   end
 
   test "open/3 creates event + one round + the gateway row", %{head: head, club: club} do
