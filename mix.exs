@@ -13,7 +13,7 @@ defmodule OpendebateCab.MixProject do
   def project do
     [
       apps_path: "apps",
-      version: "0.10.1",
+      version: "0.10.2",
       start_permanent: Mix.env() == :prod,
       listeners: [Phoenix.CodeReloader],
       deps: [],

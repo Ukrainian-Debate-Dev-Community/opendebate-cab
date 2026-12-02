@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.10.2 - 2026-12-02
+
+1 feature, 1 fix, 1 refactor, 1 chore; breaking: 0
+
+### Features
+
+- cab: a spar's own pages - Spar, You and Run under /spars/:uuid (#111) by @merv1n34k
+
+### Fixes
+
+- cab: a long Google picture address no longer blocks sign-in (#114) by @merv1n34k
+
+### Other
+
+- refactor(cab): Cab.Events replaces Cab.Sessions, split by concern (#113) by @merv1n34k
+- chore(deps): bump mdex to 0.15.0 for its security advisories (#112) by @merv1n34k
+
+### Contributors
+
+- @merv1n34k: 4 commits
+
 ## v0.10.1 - 2026-11-29
 
 2 features; breaking: 0

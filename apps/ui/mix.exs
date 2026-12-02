@@ -8,7 +8,7 @@ defmodule Ui.MixProject do
   def project do
     [
       app: :ui,
-      version: "0.10.1",
+      version: "0.10.2",
       build_path: "../../_build",
       config_path: "../../config/config.exs",
       deps_path: "../../deps",
