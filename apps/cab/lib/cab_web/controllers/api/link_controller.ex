@@ -8,7 +8,7 @@ defmodule CabWeb.Api.LinkController do
 
   plug ClubScope, source: :event, require: :owner
 
-  # GET /api/cab/v1/sessions/:uuid/links - head only: the event's
+  # GET /api/cab/v1/events/:uuid/links - head only: the event's
   # active guest links with each guest's name, signed-up role and
   # answers to the club's registration form
   def index(conn, _params) do
@@ -24,7 +24,7 @@ defmodule CabWeb.Api.LinkController do
     end
   end
 
-  # GET /api/cab/v1/sessions/:uuid/responses - head only: the guests'
+  # GET /api/cab/v1/events/:uuid/responses - head only: the guests'
   # answers to the club's registration form, the rows of the Responses
   # page. `columns` are the labels in form order (then labels only old
   # answers carry); each guest's `answers` map a label to the value.
@@ -45,7 +45,7 @@ defmodule CabWeb.Api.LinkController do
     })
   end
 
-  # POST /api/cab/v1/sessions/:uuid/links {"name"} - the head
+  # POST /api/cab/v1/events/:uuid/links {"name"} - the head
   # issues a guest registration + personal link by hand
   def create(conn, params) do
     with {:ok, link} <-

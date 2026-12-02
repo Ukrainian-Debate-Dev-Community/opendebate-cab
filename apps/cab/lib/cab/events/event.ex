@@ -5,6 +5,9 @@ defmodule Cab.Events.Event do
   # what the event is: a club's spar (one round) or a tournament
   @kinds ~w(spar tournament)
 
+  @doc "The kinds an event may be: spar, tournament."
+  def kinds, do: @kinds
+
   schema "events" do
     field :uuid, Ecto.UUID
     # spar | tournament (the kind_known check); spars only, for now

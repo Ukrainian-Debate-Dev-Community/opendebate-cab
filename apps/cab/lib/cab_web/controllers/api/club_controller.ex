@@ -31,8 +31,13 @@ defmodule CabWeb.Api.ClubController do
           profile(club),
           :history,
           Enum.map(history, fn row ->
-            # the documented key until the /events API (E4)
-            %{session_uuid: row.event_uuid, name: row.name, winner: row.winner}
+            # session_uuid: the old name, sent too until the release after next
+            %{
+              event_uuid: row.event_uuid,
+              session_uuid: row.event_uuid,
+              name: row.name,
+              winner: row.winner
+            }
           end)
         )
       )

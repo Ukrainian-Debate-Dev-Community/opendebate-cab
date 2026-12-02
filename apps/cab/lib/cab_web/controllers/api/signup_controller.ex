@@ -8,7 +8,7 @@ defmodule CabWeb.Api.SignupController do
 
   plug ClubScope, source: :event, require: :member
 
-  # POST /api/cab/v1/sessions/:uuid/signups {"username": optional - head
+  # POST /api/cab/v1/events/:uuid/signups {"username": optional - head
   # only, signs up any approved member}. No role: the head decides
   # who judges at allocation.
   def create(conn, %{"username" => username}) when is_binary(username) do
@@ -55,7 +55,7 @@ defmodule CabWeb.Api.SignupController do
     end
   end
 
-  # DELETE /api/cab/v1/sessions/:uuid/signups/:participant_id - the head
+  # DELETE /api/cab/v1/events/:uuid/signups/:participant_id - the head
   # removes anyone, a member removes their own signup
   def delete(conn, %{"participant_id" => participant_id}) do
     with {:ok, participant_id} <- parse_id(participant_id),
@@ -69,7 +69,7 @@ defmodule CabWeb.Api.SignupController do
     end
   end
 
-  # POST /api/cab/v1/sessions/:uuid/signups/remove {"participant_ids": [..]}
+  # POST /api/cab/v1/events/:uuid/signups/remove {"participant_ids": [..]}
   # - head only: removes everyone who can go, answers who stayed and why
   def remove_many(conn, params) do
     with :ok <- require_owner(conn),

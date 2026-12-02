@@ -8,11 +8,11 @@ defmodule CabWeb.Api.RoomController do
 
   plug ClubScope, [source: :event, require: :owner] when action in [:create, :delete]
   # room routes carry no club in the URL (engine room ids), so the
-  # club is resolved from the required "session_uuid" body field; the
+  # club is resolved from the required "event_uuid" body field ("session_uuid", its old name, still accepted); the
   # engine additionally enforces chair rights on its side
   plug ClubScope, [source: :room_event, require: :member] when action in [:motion, :ballot]
 
-  # POST /api/cab/v1/sessions/:uuid/rooms {"rooms": [{"adjudicator_participant_id",
+  # POST /api/cab/v1/events/:uuid/rooms {"rooms": [{"adjudicator_participant_id",
   # "teams": [[pid,pid] x4]}]} - the head's composition; the spec is
   # REQUIRED, cab never pairs anyone automatically
   def create(conn, %{"rooms" => rooms_spec}) do
@@ -25,7 +25,7 @@ defmodule CabWeb.Api.RoomController do
   def create(_conn, _params),
     do: {:error, %{rooms: "the rooms spec is required; nothing is allocated automatically"}}
 
-  # DELETE /api/cab/v1/sessions/:uuid/rooms - rebuild: pending rooms (and
+  # DELETE /api/cab/v1/events/:uuid/rooms - rebuild: pending rooms (and
   # their temporary teams) go away so the head can recompose
   def delete(conn, _params) do
     with {:ok, count} <- Events.delete_rooms(conn.assigns.current_user, conn.assigns.event) do
@@ -33,7 +33,7 @@ defmodule CabWeb.Api.RoomController do
     end
   end
 
-  # POST /api/cab/v1/rooms/:id/motion {"session_uuid", "motion_text"}
+  # POST /api/cab/v1/rooms/:id/motion {"event_uuid", "motion_text"}
   def motion(conn, %{"id" => id, "motion_text" => motion_text} = params) do
     with {:ok, room_id} <- room_id(id),
          {:ok, motion_text, attrs} <-
@@ -62,7 +62,7 @@ defmodule CabWeb.Api.RoomController do
 
   def motion(_conn, _params), do: {:error, "motion_text is required"}
 
-  # POST /api/cab/v1/rooms/:id/ballot {"session_uuid", "scores": [one per
+  # POST /api/cab/v1/rooms/:id/ballot {"event_uuid", "scores": [one per
   # seat - 8 in BP, 6 in Australs - {"position", "speaker_participant_id",
   # "iron", "score"}]} - ranks
   # derive from team totals, winner = rank 1, room ends confirmed

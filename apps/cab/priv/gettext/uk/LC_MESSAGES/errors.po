@@ -351,6 +351,26 @@ msgstr "Введіть резолюцію."
 msgid "Type their name for the invitation."
 msgstr "Введіть ім'я для запрошення."
 
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "Unknown club."
+msgstr "Невідомий клуб."
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "Unknown filter: %{key}."
+msgstr "Невідомий фільтр: %{key}."
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "Unknown kind: spar or tournament."
+msgstr "Невідомий вид: засідання або турнір."
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "Unknown status: open, full, closed, running or finished."
+msgstr "Невідомий стан: open, full, closed, running або finished."
+
 #: lib/cab/text.ex
 #, elixir-autogen, elixir-format
 msgid "Use plain text without control characters."
@@ -387,6 +407,11 @@ msgstr "зарезервовано"
 
 msgid "is still associated with this entry"
 msgstr "досі пов'язано з цим записом"
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "mine is true or false."
+msgstr "mine - це true або false."
 
 msgid "must be accepted"
 msgstr "потрібно прийняти"
