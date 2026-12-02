@@ -4,6 +4,9 @@ defmodule Cab.Accounts do
   an Identity row links each (provider, uid) pair to a User.
   """
 
+  # the longest display name kept from a sign-in provider
+  @name_max 120
+
   import Ecto.Query
   use Gettext, backend: CabWeb.Gettext
 
@@ -150,9 +153,11 @@ defmodule Cab.Accounts do
       attrs: %{
         # a username is shown on rosters, so never the e-mail address
         username: auth.info.nickname || slug(auth.info.name) || "member",
-        name: auth.info.name,
-        email: auth.info.email,
-        avatar_url: auth.info.image
+        # a provider's display name has no length of its own: cab keeps
+        # the first @name_max characters (the picture is not kept - cab
+        # draws initials, and Google's picture addresses outgrow a column)
+        name: cap(auth.info.name),
+        email: auth.info.email
       }
     }
   end
@@ -194,6 +199,9 @@ defmodule Cab.Accounts do
         limit: 1
     )
   end
+
+  defp cap(nil), do: nil
+  defp cap(name), do: String.slice(name, 0, @name_max)
 
   defp slug(nil), do: nil
 

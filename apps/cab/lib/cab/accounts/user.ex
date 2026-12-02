@@ -6,7 +6,6 @@ defmodule Cab.Accounts.User do
     field :username, :string
     field :name, :string
     field :email, :string
-    field :avatar_url, :string
     field :is_admin, :boolean, default: false
     field :node_user_id, :integer
     field :time_zone, :string
@@ -20,8 +19,12 @@ defmodule Cab.Accounts.User do
 
   def changeset(user, attrs) do
     user
-    |> cast(attrs, [:username, :name, :email, :avatar_url])
+    |> cast(attrs, [:username, :name, :email])
     |> validate_required([:username])
+    # the columns' own limit: a refusal, never a crash at insert
+    |> validate_length(:username, max: 255)
+    |> validate_length(:name, max: 255)
+    |> validate_length(:email, max: 255)
     |> unique_constraint(:username)
   end
 
