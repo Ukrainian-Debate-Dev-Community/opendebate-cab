@@ -18,6 +18,28 @@ defmodule Cab.AccountsTest do
     }
   end
 
+  test "a Google sign-in with a long picture address and a long name still makes the account" do
+    picture = "https://lh3.googleusercontent.com/a/" <> String.duplicate("x", 600) <> "=s96-c"
+    name = String.duplicate("Long Name ", 40)
+
+    assert {:ok, user} =
+             Accounts.upsert_from_oauth(
+               auth(%{provider: :google, info: %{nickname: nil, name: name, image: picture}})
+             )
+
+    assert String.length(user.name) == 120
+    assert String.starts_with?(name, user.name)
+
+    # signing in again (the picture changes) does not fail either
+    assert {:ok, _same} =
+             Accounts.upsert_from_oauth(
+               auth(%{
+                 provider: :google,
+                 info: %{nickname: nil, name: name, image: picture <> "2"}
+               })
+             )
+  end
+
   test "first oauth login creates user and identity" do
     assert {:ok, user} = Accounts.upsert_from_oauth(auth())
     assert user.username == "debater"
