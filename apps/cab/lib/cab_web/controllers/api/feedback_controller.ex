@@ -17,7 +17,7 @@ defmodule CabWeb.Api.FeedbackController do
   plug ClubScope, [source: :room_event, require: :authenticated] when action == :create
   plug ClubScope, [source: :event, require: :authenticated] when action == :index
 
-  # POST /api/cab/v1/rooms/:id/feedback {"session_uuid", "accuracy",
+  # POST /api/cab/v1/rooms/:id/feedback {"event_uuid", "accuracy",
   # "reasoning", "discussion"}
   def create(conn, %{"id" => id} = params) do
     attrs = Map.take(params, ["accuracy", "reasoning", "discussion"])
@@ -32,7 +32,7 @@ defmodule CabWeb.Api.FeedbackController do
     end
   end
 
-  # GET /api/cab/v1/sessions/:uuid/feedback
+  # GET /api/cab/v1/events/:uuid/feedback
   def index(conn, _params) do
     %{event: event, club: club, current_user: user} = conn.assigns
     event = %{event | club: club}

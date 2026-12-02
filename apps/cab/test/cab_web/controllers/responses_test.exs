@@ -167,7 +167,7 @@ defmodule CabWeb.ResponsesTest do
     data =
       conn
       |> log_in(head)
-      |> get(~p"/api/cab/v1/sessions/#{event.uuid}/responses")
+      |> get(~p"/api/cab/v1/events/#{event.uuid}/responses")
       |> json_response(200)
 
     assert data["uuid"] == event.uuid
@@ -198,7 +198,7 @@ defmodule CabWeb.ResponsesTest do
 
     page = ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses"
     csv = page <> "/csv"
-    api = ~p"/api/cab/v1/sessions/#{event.uuid}/responses"
+    api = ~p"/api/cab/v1/events/#{event.uuid}/responses"
 
     for path <- [page, csv] do
       assert redirected_to(get(conn, path)) == "/signin"

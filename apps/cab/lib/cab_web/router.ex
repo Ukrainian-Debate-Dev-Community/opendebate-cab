@@ -20,6 +20,10 @@ defmodule CabWeb.Router do
     plug :put_secure_browser_headers
   end
 
+  pipeline :sessions_deprecated do
+    plug CabWeb.Api.SessionsDeprecated
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
     plug :fetch_session
@@ -239,6 +243,44 @@ defmodule CabWeb.Router do
     post "/clubs/:uuid/join-requests", JoinRequestController, :create
     patch "/join-requests/:id", JoinRequestController, :update
 
+    get "/events", EventController, :index
+    post "/clubs/:uuid/events", EventController, :create
+    get "/events/:uuid", EventController, :show
+    delete "/events/:uuid", EventController, :delete
+    post "/events/:uuid/start", EventController, :start
+    post "/events/:uuid/close-signups", EventController, :close_signups
+    post "/events/:uuid/reopen-signups", EventController, :reopen_signups
+    post "/events/:uuid/reopen-registration", EventController, :reopen_registration
+    put "/events/:uuid/room-count", EventController, :room_count
+    post "/events/:uuid/signups", SignupController, :create
+    post "/events/:uuid/signups/remove", SignupController, :remove_many
+    delete "/events/:uuid/signups/:participant_id", SignupController, :delete
+    post "/events/:uuid/rooms", RoomController, :create
+    delete "/events/:uuid/rooms", RoomController, :delete
+    post "/events/:uuid/finish", EventController, :finish
+
+    post "/rooms/:id/motion", RoomController, :motion
+    post "/rooms/:id/ballot", RoomController, :ballot
+    post "/rooms/:id/feedback", FeedbackController, :create
+    get "/events/:uuid/feedback", FeedbackController, :index
+
+    # guest links (head only): list, add a guest by hand. A guest
+    # leaves through DELETE signups like everyone else. The public
+    # shared URL has no API twin - it IS an HTML flow.
+    get "/events/:uuid/people", PeopleController, :search
+    post "/events/:uuid/invitations", PeopleController, :invite
+
+    get "/events/:uuid/links", LinkController, :index
+    get "/events/:uuid/responses", LinkController, :responses
+    post "/events/:uuid/links", LinkController, :create
+  end
+
+  # the /sessions paths the API had until the /events ones (E4): the same
+  # actions, answered with a Deprecation header and the successor's
+  # Link; they go in the release after next
+  scope "/api/cab/v1", CabWeb.Api do
+    pipe_through [:api, :sessions_deprecated]
+
     post "/clubs/:uuid/sessions", EventController, :create
     get "/sessions/:uuid", EventController, :show
     delete "/sessions/:uuid", EventController, :delete
@@ -253,18 +295,9 @@ defmodule CabWeb.Router do
     post "/sessions/:uuid/rooms", RoomController, :create
     delete "/sessions/:uuid/rooms", RoomController, :delete
     post "/sessions/:uuid/finish", EventController, :finish
-
-    post "/rooms/:id/motion", RoomController, :motion
-    post "/rooms/:id/ballot", RoomController, :ballot
-    post "/rooms/:id/feedback", FeedbackController, :create
     get "/sessions/:uuid/feedback", FeedbackController, :index
-
-    # guest links (head only): list, add a guest by hand. A guest
-    # leaves through DELETE signups like everyone else. The public
-    # shared URL has no API twin - it IS an HTML flow.
     get "/sessions/:uuid/people", PeopleController, :search
     post "/sessions/:uuid/invitations", PeopleController, :invite
-
     get "/sessions/:uuid/links", LinkController, :index
     get "/sessions/:uuid/responses", LinkController, :responses
     post "/sessions/:uuid/links", LinkController, :create
