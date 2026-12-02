@@ -15,7 +15,7 @@ defmodule Cab.Clubs do
   alias Cab.Accounts
   alias Cab.Accounts.User
   alias Cab.Clubs.{Club, Membership}
-  alias Cab.{EngineApi, Repo, Sessions}
+  alias Cab.{EngineApi, Repo, Events}
 
   # ---------------------------------------------------------------
   # Clubs
@@ -233,7 +233,7 @@ defmodule Cab.Clubs do
   end
 
   @doc """
-  The role ladder: public -> participant/judge (session-scoped, not a
+  The role ladder: public -> participant/judge (event-scoped, not a
   club role) -> member -> owner -> admin. Every step keeps all pages
   and rights of the steps below it and adds its own.
   """
@@ -291,7 +291,7 @@ defmodule Cab.Clubs do
 
   @doc """
   The member changes their saved answers for the club (My page ->
-  My clubs -> Edit); session registrations start from them.
+  My clubs -> Edit); event registrations start from them.
   """
   def update_member_answers(%Membership{} = membership, params) do
     with {:ok, answers} <- check_member_answers(membership.club, %{"answers" => params}) do
@@ -405,10 +405,10 @@ defmodule Cab.Clubs do
   # ---------------------------------------------------------------
 
   @doc """
-  The club's finished sessions with their recorded winners - cab's
+  The club's finished events with their recorded winners - cab's
   own rows (the winner was copied from the engine at finish).
   """
-  def club_history(%Club{} = club), do: {:ok, Sessions.archive(club)}
+  def club_history(%Club{} = club), do: {:ok, Events.archive(club)}
 
   defp require_node_user(%User{node_user_id: id}) when is_integer(id), do: {:ok, id}
 

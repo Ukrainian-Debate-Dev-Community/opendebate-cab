@@ -1,6 +1,6 @@
 defmodule CabWeb.ClubPublicHTML do
   @moduledoc """
-  The club's public pages: the club page (profile + Club Sessions), the
+  The club's public pages: the club page (profile + Club Events), the
   club standings (teams, speakers, judges) and the join-request form.
   """
   use CabWeb, :html
@@ -27,30 +27,30 @@ defmodule CabWeb.ClubPublicHTML do
   defp form_open?(%{kind: kind, done: nil}) when kind in [:guest, :member, :account], do: true
   defp form_open?(_registration), do: false
 
-  # the session line shows above a form (and a running session)
+  # the event line shows above a form (and a running event)
   defp header?(%{done: %{}}), do: false
   defp header?(%{kind: kind}), do: kind in [:guest, :member, :account, :full, :running]
 
-  # the places left under the session's limit, while it takes sign-ups
-  defp places_left(%{kind: kind, session: session}) when kind in [:guest, :member, :account],
-    do: Cab.Sessions.places_left(session)
+  # the places left under the event's limit, while it takes sign-ups
+  defp places_left(%{kind: kind, event: event}) when kind in [:guest, :member, :account],
+    do: Cab.Events.places_left(event)
 
   defp places_left(_registration), do: nil
 
-  # the Register button's menu: the other sessions taking sign-ups the
+  # the Register button's menu: the other events taking sign-ups the
   # viewer is not registered for,
   # each opening this section for itself
-  defp session_menu(club, %{choices: choices, session: session}) do
-    for %{session: other, registered: false} <- choices, other.id != session.id do
+  defp event_menu(club, %{choices: choices, event: event}) do
+    for %{event: other, registered: false} <- choices, other.id != event.id do
       %{
-        label: session_title(other),
-        href: ~p"/c/#{club.uuid}?#{[session: other.uuid]}" <> "#register",
+        label: event_title(other),
+        href: ~p"/c/#{club.uuid}?#{[event: other.uuid]}" <> "#register",
         at: other.scheduled_at
       }
     end
   end
 
-  defp session_title(session), do: session.name || gettext("The next spar")
+  defp event_title(event), do: event.name || gettext("The next spar")
 
   @doc "The club page's lead line: city, formats and when it meets."
   def club_lead(club) do
@@ -71,8 +71,8 @@ defmodule CabWeb.ClubPublicHTML do
     ])
   end
 
-  @doc "The soonest session still taking or closing sign-ups (the club's next one), nil without one."
-  def next_session(rows) do
+  @doc "The soonest event still taking or closing sign-ups (the club's next one), nil without one."
+  def next_event(rows) do
     rows
     |> Enum.filter(&(&1.status in [:open, :full, :closed]))
     |> Enum.min_by(& &1.date, DateTime, fn -> nil end)
@@ -80,12 +80,12 @@ defmodule CabWeb.ClubPublicHTML do
 
   @doc """
   The club page's registration section (#register) for the chosen
-  session (with several taking sign-ups, Register's menu switches to
+  event (with several taking sign-ups, Register's menu switches to
   another): a form while it takes sign-ups (the guest form,
   or the member's / account's fields as themselves), the guest's
   personal link once registered, else where things stand. With a
   participant limit the places left show above the form, and a full
-  session says so instead of the form.
+  event says so instead of the form.
   """
   attr :club, :map, required: true
   attr :registration, :map, required: true
@@ -97,16 +97,14 @@ defmodule CabWeb.ClubPublicHTML do
         <div :if={@registration.notice && !@registration.done} class="pad">
           <.banner kind={:good}>
             {gettext("You are registered for")}
-            <b>{session_title(@registration.notice)}</b><span :if={@registration.notice.scheduled_at}>, <.local_time at={@registration.notice.scheduled_at} as={:short} /></span>.
+            <b>{event_title(@registration.notice)}</b><span :if={@registration.notice.scheduled_at}>, <.local_time at={@registration.notice.scheduled_at} as={:short} /></span>.
           </.banner>
         </div>
         <div :if={header?(@registration)} class="pad scope-card">
           <p>
-            <b>{session_title(@registration.session)}</b><span :if={
-              @registration.session.scheduled_at
-            }>,
+            <b>{event_title(@registration.event)}</b><span :if={@registration.event.scheduled_at}>,
             <.local_time
-              at={@registration.session.scheduled_at}
+              at={@registration.event.scheduled_at}
               as={:short}
             /></span>
           </p>
@@ -141,13 +139,11 @@ defmodule CabWeb.ClubPublicHTML do
           <% {:guest, nil} -> %>
             <CabWeb.RegistrationHTML.guest_form
               action={~p"/c/#{@club.uuid}/register"}
-              hidden={[{"session", @registration.session.uuid}]}
-              title={
-                gettext("Register for %{session}", session: session_title(@registration.session))
-              }
+              hidden={[{"event", @registration.event.uuid}]}
+              title={gettext("Register for %{event}", event: event_title(@registration.event))}
               fields={@registration.fields}
               logo={CabWeb.ClubProfile.logo_path(@club)}
-              menu={session_menu(@club, @registration)}
+              menu={event_menu(@club, @registration)}
               name={@registration.name}
               answers={@registration.values}
               errors={@registration.errors}
@@ -155,7 +151,7 @@ defmodule CabWeb.ClubPublicHTML do
             <div class="pad">
               {gettext("Have an account?")}
               <.link href={
-                ~p"/signin?#{[return_to: "/c/#{@club.uuid}?session=#{@registration.session.uuid}#register"]}"
+                ~p"/signin?#{[return_to: "/c/#{@club.uuid}?event=#{@registration.event.uuid}#register"]}"
               }>
                 {gettext("Sign in")}
               </.link>
@@ -165,10 +161,8 @@ defmodule CabWeb.ClubPublicHTML do
             <.form_for
               id="register-form"
               action={~p"/c/#{@club.uuid}/register"}
-              hidden={[{"session", @registration.session.uuid}]}
-              title={
-                gettext("Register for %{session}", session: session_title(@registration.session))
-              }
+              hidden={[{"event", @registration.event.uuid}]}
+              title={gettext("Register for %{event}", event: event_title(@registration.event))}
               logo={CabWeb.ClubProfile.logo_path(@club)}
               description={
                 if kind == :member,
@@ -195,7 +189,7 @@ defmodule CabWeb.ClubPublicHTML do
                 maxlength={Core.Forms.max_length(field)}
               />
               <:submit
-                menu={session_menu(@club, @registration)}
+                menu={event_menu(@club, @registration)}
                 note={
                   gettext(
                     "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
@@ -221,9 +215,9 @@ defmodule CabWeb.ClubPublicHTML do
             <div class="pad">
               <p>{gettext("You are registered for every spar open for registration:")}</p>
               <p :for={choice <- @registration.choices}>
-                <b>{session_title(choice.session)}</b><span :if={choice.session.scheduled_at}>,
+                <b>{event_title(choice.event)}</b><span :if={choice.event.scheduled_at}>,
                 <.local_time
-                  at={choice.session.scheduled_at}
+                  at={choice.event.scheduled_at}
                   as={:short}
                 /></span>
               </p>
@@ -237,7 +231,7 @@ defmodule CabWeb.ClubPublicHTML do
           <% {:running, _done} -> %>
             <div class="pad">
               {gettext("The spar is running.")}
-              <.link href={spar_path(@registration.session.uuid)}>
+              <.link href={spar_path(@registration.event.uuid)}>
                 {gettext("watch rooms")}
               </.link>
               <p>{gettext("No spars are open for registration right now.")}</p>

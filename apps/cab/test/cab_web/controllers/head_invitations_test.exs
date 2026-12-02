@@ -230,9 +230,9 @@ defmodule CabWeb.HeadInvitationsTest do
   test "a guest's personal link cannot head a club" do
     admin = admin_fixture()
     club = club_fixture(user_fixture())
-    session = session_fixture(club)
+    event = event_fixture(club)
     guest = user_fixture()
-    link_fixture(guest, session)
+    link_fixture(guest, event)
     {:ok, _, token} = HeadInvitations.invite(club, "g@example.com", "G", admin)
 
     assert HeadInvitations.accept(token, guest) == {:error, :guest}

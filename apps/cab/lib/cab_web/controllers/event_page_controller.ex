@@ -1,7 +1,7 @@
-defmodule CabWeb.SessionPageController do
+defmodule CabWeb.EventPageController do
   @moduledoc """
-  The session page's REST actions (the page itself is
-  `CabWeb.SessionLive`): cancel a registration, the room page, the
+  The event page's REST actions (the page itself is
+  `CabWeb.EventLive`): cancel a registration, the room page, the
   motion and the ballot.
 
   Its actions are identity-gated, not tree-gated: cancel removes only
@@ -13,8 +13,8 @@ defmodule CabWeb.SessionPageController do
   use CabWeb, :controller
 
   alias Cab.Accounts.User
-  alias Cab.Sessions
-  alias Cab.Sessions.Session
+  alias Cab.Events
+  alias Cab.Events.Event
   alias CabWeb.BallotForm
 
   plug CabWeb.ClubScope, source: :club, require: :public
@@ -26,35 +26,35 @@ defmodule CabWeb.SessionPageController do
   # which is where the viewer goes back to)
   def cancel_signup(
         conn,
-        %{"session_uuid" => session_uuid, "participant_id" => participant_id} = params
+        %{"event_uuid" => event_uuid, "participant_id" => participant_id} = params
       ) do
     club = conn.assigns.club
 
-    back = fn session ->
+    back = fn event ->
       if params["from"] == "club",
-        do: ~p"/c/#{club.uuid}?#{[session: session.uuid]}" <> "#register",
-        else: spar_path(session.uuid)
+        do: ~p"/c/#{club.uuid}?#{[event: event.uuid]}" <> "#register",
+        else: spar_path(event.uuid)
     end
 
     with %User{} = user <- conn.assigns.current_user,
-         %Session{} = session <- Sessions.get_for_club(club, session_uuid),
+         %Event{} = event <- Events.get_for_club(club, event_uuid),
          {pid, ""} <- Integer.parse(participant_id),
-         :ok <- Sessions.remove_signup(user, %{session | club: club}, pid) do
+         :ok <- Events.remove_signup(user, %{event | club: club}, pid) do
       conn
       |> put_flash(:info, gettext("Registration cancelled."))
-      |> redirect(to: back.(session))
+      |> redirect(to: back.(event))
     else
       nil ->
-        signin_or_404(conn, session_uuid)
+        signin_or_404(conn, event_uuid)
 
       {:error, :forbidden} ->
         conn |> CabWeb.ErrorHTML.respond(403)
 
       {:error, :conflict, message} ->
-        bounce(conn, session_uuid, message)
+        bounce(conn, event_uuid, message)
 
       {:error, message} ->
-        bounce(conn, session_uuid, error_message(message))
+        bounce(conn, event_uuid, error_message(message))
 
       _ ->
         conn |> CabWeb.ErrorHTML.respond(404)
@@ -62,22 +62,22 @@ defmodule CabWeb.SessionPageController do
   end
 
   # POST .../rooms/:id/motion - chair or head sets this room's motion
-  def motion(conn, %{"session_uuid" => session_uuid, "id" => id} = params) do
-    with_chaired_room(conn, session_uuid, id, fn conn, session, room ->
+  def motion(conn, %{"event_uuid" => event_uuid, "id" => id} = params) do
+    with_chaired_room(conn, event_uuid, id, fn conn, event, room ->
       attrs =
         %{infoslide: presence(params["infoslide"]), keyword: presence(params["keyword"])}
         |> Enum.reject(fn {_k, v} -> is_nil(v) end)
         |> Map.new()
 
-      case Sessions.set_room_motion(
+      case Events.set_room_motion(
              conn.assigns.current_user,
-             session,
+             event,
              room["id"],
              params["motion_text"],
              attrs
            ) do
         {:ok, _} ->
-          set_prep(session, room, params)
+          set_prep(event, room, params)
 
           conn
           |> put_flash(
@@ -87,12 +87,12 @@ defmodule CabWeb.SessionPageController do
               else: gettext("Motion published.")
             )
           )
-          |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{session.uuid}/rooms/#{room["id"]}")
+          |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{event.uuid}/rooms/#{room["id"]}")
 
         {:error, message} ->
           conn
           |> put_flash(:error, error_message(message))
-          |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{session.uuid}/rooms/#{room["id"]}")
+          |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{event.uuid}/rooms/#{room["id"]}")
       end
     end)
   end
@@ -100,31 +100,31 @@ defmodule CabWeb.SessionPageController do
   # GET .../rooms/:id/ballot - the room judge's ballot (chair or head)
   def ballot(conn, %{"id" => id} = params) do
     CabWeb.Hub.head_page(conn, fn conn ->
-      with_chaired_room(conn, params["session_uuid"], id, fn conn, session, room ->
-        if Sessions.motion?(room),
-          do: render_ballot(conn, session, room, nil, nil),
-          else: motion_first(conn, session, room)
+      with_chaired_room(conn, params["event_uuid"], id, fn conn, event, room ->
+        if Events.motion?(room),
+          do: render_ballot(conn, event, room, nil, nil),
+          else: motion_first(conn, event, room)
       end)
     end)
   end
 
   # no motion, no ballot: back to the room, where the motion is set
-  defp motion_first(conn, session, room) do
+  defp motion_first(conn, event, room) do
     conn
     |> put_flash(:error, gettext("Publish the room's motion first."))
-    |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{session.uuid}/rooms/#{room["id"]}")
+    |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/s/#{event.uuid}/rooms/#{room["id"]}")
   end
 
   # POST .../rooms/:id/ballot - redirect + flash, amber re-render
   def submit_ballot(conn, %{"id" => id} = params) do
-    with_chaired_room(conn, params["session_uuid"], id, fn conn, session, room ->
-      scores = BallotForm.scores_from_params(params["ballot"], Cab.Format.of(session))
+    with_chaired_room(conn, params["event_uuid"], id, fn conn, event, room ->
+      scores = BallotForm.scores_from_params(params["ballot"], Cab.Format.of(event))
 
-      case Sessions.submit_ballot(conn.assigns.current_user, session, room["id"], scores) do
+      case Events.submit_ballot(conn.assigns.current_user, event, room["id"], scores) do
         :ok ->
           conn
           |> put_flash(:info, gettext("Ballot submitted."))
-          |> redirect(to: spar_path(session.uuid))
+          |> redirect(to: spar_path(event.uuid))
 
         {:error, :forbidden} ->
           conn |> CabWeb.ErrorHTML.respond(403)
@@ -132,12 +132,12 @@ defmodule CabWeb.SessionPageController do
         {:error, %{scores: message}} ->
           conn
           |> put_status(422)
-          |> render_ballot(session, room, params["ballot"], message)
+          |> render_ballot(event, room, params["ballot"], message)
 
         {:error, message} ->
           conn
           |> put_status(422)
-          |> render_ballot(session, room, params["ballot"], error_message(message))
+          |> render_ballot(event, room, params["ballot"], error_message(message))
       end
     end)
   end
@@ -145,13 +145,13 @@ defmodule CabWeb.SessionPageController do
   # An empty field (a first publish, or a motion from before the
   # timer) sets prep to end 15 minutes from now; a typed time moves it
   # only when it changed. The browser sends the end as UTC.
-  defp set_prep(session, room, params) do
+  defp set_prep(event, room, params) do
     typed = params["prep_until"] |> to_string() |> String.trim()
 
     cond do
       typed == "" ->
-        Sessions.set_prep_until(
-          session,
+        Events.set_prep_until(
+          event,
           room["id"],
           DateTime.add(DateTime.utc_now(), 15, :minute)
         )
@@ -160,7 +160,7 @@ defmodule CabWeb.SessionPageController do
         case DateTime.from_iso8601(typed) do
           {:ok, ends_at, _offset} ->
             unless same_minute?(ends_at, room["prep_until"]),
-              do: Sessions.set_prep_until(session, room["id"], ends_at)
+              do: Events.set_prep_until(event, room["id"], ends_at)
 
           _unreadable ->
             :keep
@@ -177,26 +177,26 @@ defmodule CabWeb.SessionPageController do
       DateTime.truncate(current, :second) |> Map.put(:second, 0)
   end
 
-  defp render_ballot(conn, session, room, ballot_params, error) do
+  defp render_ballot(conn, event, room, ballot_params, error) do
     render(conn, :ballot,
-      session: session,
+      event: event,
       room: room,
-      teams: BallotForm.teams(room, Cab.Format.of(session), ballot_params),
-      format: Cab.Format.of(session),
+      teams: BallotForm.teams(room, Cab.Format.of(event), ballot_params),
+      format: Cab.Format.of(event),
       error: error,
-      page_title: gettext("Ballot — %{room}", room: CabWeb.SessionFormat.room_label(room))
+      page_title: gettext("Ballot — %{room}", room: CabWeb.EventFormat.room_label(room))
     )
   end
 
-  # Resolves the room INSIDE this session and gates it: only the
+  # Resolves the room INSIDE this event and gates it: only the
   # room's chair (member or guest) or the head sees a ballot page;
   # anonymous hits the auth wall (P1).
-  defp with_chaired_room(conn, session_uuid, id, fun) do
+  defp with_chaired_room(conn, event_uuid, id, fun) do
     club = conn.assigns.club
 
     with {room_id, ""} <- Integer.parse(id || ""),
-         %Session{} = session <- Sessions.get_for_club(club, session_uuid || ""),
-         {:ok, state} <- Sessions.state(%{session | club: club}),
+         %Event{} = event <- Events.get_for_club(club, event_uuid || ""),
+         {:ok, state} <- Events.state(%{event | club: club}),
          %{} = room <- Enum.find(state.rooms, &(&1["id"] == room_id)) do
       user = conn.assigns.current_user
 
@@ -207,8 +207,8 @@ defmodule CabWeb.SessionPageController do
           |> redirect(to: ~p"/signin")
           |> halt()
 
-        Sessions.room_chair?(room, user) or Cab.Clubs.covers?(conn.assigns.club_role, :owner) ->
-          fun.(conn, %{session | club: club}, room)
+        Events.room_chair?(room, user) or Cab.Clubs.covers?(conn.assigns.club_role, :owner) ->
+          fun.(conn, %{event | club: club}, room)
 
         true ->
           conn |> CabWeb.ErrorHTML.respond(403)
@@ -218,9 +218,9 @@ defmodule CabWeb.SessionPageController do
     end
   end
 
-  defp signin_or_404(conn, session_uuid) do
-    case {conn.assigns.current_user, Sessions.get_for_club(conn.assigns.club, session_uuid)} do
-      {nil, %Session{}} ->
+  defp signin_or_404(conn, event_uuid) do
+    case {conn.assigns.current_user, Events.get_for_club(conn.assigns.club, event_uuid)} do
+      {nil, %Event{}} ->
         conn
         |> put_flash(:error, gettext("Please sign in."))
         |> redirect(to: ~p"/signin")
@@ -231,10 +231,10 @@ defmodule CabWeb.SessionPageController do
     end
   end
 
-  defp bounce(conn, session_uuid, message) do
+  defp bounce(conn, event_uuid, message) do
     conn
     |> put_flash(:error, message)
-    |> redirect(to: spar_path(session_uuid))
+    |> redirect(to: spar_path(event_uuid))
   end
 
   defp presence(value) when is_binary(value) do

@@ -75,8 +75,8 @@ defmodule CabWeb do
       use Ui
       # cab's own: sidenav, selrow, club_logo, ballot, allocator
       import CabWeb.Ui
-      # The one source of session/room words
-      import CabWeb.SessionFormat
+      # The one source of event/room words
+      import CabWeb.EventFormat
       # a spar's pages: the spar, You, Run
       import CabWeb.SparPaths
 

@@ -1,21 +1,21 @@
 defmodule CabWeb.Api.FeedbackController do
   @moduledoc """
-  The feedback twins of the session pages. Sending is for a member of
+  The feedback twins of the event pages. Sending is for a member of
   one of the room's teams; reading returns only what the caller may
   see: the club head everything with the team and the progress, a team
-  its own feedback, an adjudicator theirs (once the session is finished
+  its own feedback, an adjudicator theirs (once the event is finished
   and without the team).
   """
 
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Feedback, Sessions}
+  alias Cab.{Clubs, Feedback, Events}
   alias CabWeb.ClubScope
 
   action_fallback CabWeb.Api.FallbackController
 
-  plug ClubScope, [source: :room_session, require: :authenticated] when action == :create
-  plug ClubScope, [source: :session, require: :authenticated] when action == :index
+  plug ClubScope, [source: :room_event, require: :authenticated] when action == :create
+  plug ClubScope, [source: :event, require: :authenticated] when action == :index
 
   # POST /api/cab/v1/rooms/:id/feedback {"session_uuid", "accuracy",
   # "reasoning", "discussion"}
@@ -24,7 +24,7 @@ defmodule CabWeb.Api.FeedbackController do
 
     with {room_id, ""} <- Integer.parse(to_string(id)),
          :ok <-
-           Feedback.submit(conn.assigns.current_user, conn.assigns.session, room_id, attrs) do
+           Feedback.submit(conn.assigns.current_user, conn.assigns.event, room_id, attrs) do
       conn |> put_status(201) |> json(%{room_id: room_id, status: "sent"})
     else
       :error -> {:error, gettext("That room is not part of this spar.")}
@@ -34,12 +34,12 @@ defmodule CabWeb.Api.FeedbackController do
 
   # GET /api/cab/v1/sessions/:uuid/feedback
   def index(conn, _params) do
-    %{session: session, club: club, current_user: user} = conn.assigns
-    session = %{session | club: club}
+    %{event: event, club: club, current_user: user} = conn.assigns
+    event = %{event | club: club}
 
-    with {:ok, state} <- Sessions.state(session) do
+    with {:ok, state} <- Events.state(event) do
       if Clubs.covers?(conn.assigns.club_role, :owner) do
-        feedback = Feedback.all(session)
+        feedback = Feedback.all(event)
 
         json(conn, %{
           feedback: Enum.map(feedback, &public_entry(&1, state, true)),
@@ -51,17 +51,17 @@ defmodule CabWeb.Api.FeedbackController do
       else
         own =
           for room <- state.rooms,
-              entry = Feedback.own_for_room(session, state, room, user),
+              entry = Feedback.own_for_room(event, state, room, user),
               entry != nil,
               do: public_entry(entry, state, true)
 
         on_me =
-          Enum.map(Feedback.on_adjudicator(session, state, user), &public_entry(&1, state, false))
+          Enum.map(Feedback.on_adjudicator(event, state, user), &public_entry(&1, state, false))
 
         json(conn, %{
           feedback: own,
           on_your_adjudication: on_me,
-          your_average: on_me != [] && Feedback.my_average(session, state, user)
+          your_average: on_me != [] && Feedback.my_average(event, state, user)
         })
       end
     end

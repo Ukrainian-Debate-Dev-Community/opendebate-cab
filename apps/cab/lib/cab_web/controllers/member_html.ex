@@ -1,12 +1,12 @@
 defmodule CabWeb.MemberHTML do
-  @moduledoc "The member roster and the shared Club Sessions table."
+  @moduledoc "The member roster and the shared Club Events table."
   use CabWeb, :html
 
   embed_templates "member_html/*"
 
   @doc """
-  The Club Sessions table - every session: name, date and time,
-  status in words ("registration full" once an open session's limit
+  The Club Events table - every event: name, date and time,
+  status in words ("registration full" once an open event's limit
   is reached), and the viewer's action (Register / Cancel
   registration while it takes sign-ups, else Open); shared by the
   club and owner pages.
@@ -16,7 +16,7 @@ defmodule CabWeb.MemberHTML do
 
   attr :mine, :map,
     default: %{},
-    doc: "session uuid => the viewer's participant id (open sessions)"
+    doc: "event uuid => the viewer's participant id (open events)"
 
   attr :owner, :boolean,
     default: false,

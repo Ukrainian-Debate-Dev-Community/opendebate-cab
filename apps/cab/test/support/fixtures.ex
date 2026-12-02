@@ -9,7 +9,7 @@ defmodule Cab.Fixtures do
   alias Cab.Clubs.{Club, Membership}
   alias Cab.Links.Link
   alias Cab.Repo
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   def user_fixture(attrs \\ %{}) do
     unique = System.unique_integer([:positive])
@@ -61,8 +61,8 @@ defmodule Cab.Fixtures do
   def field_id(%Club{} = club, label),
     do: Enum.find_value(Cab.Clubs.guest_form(club), &(&1["label"] == label && &1["id"]))
 
-  def session_fixture(%Club{} = club, opts \\ []) do
-    %Session{
+  def event_fixture(%Club{} = club, opts \\ []) do
+    %Event{
       club_id: club.id,
       opened_by_user_id: Keyword.get(opts, :opened_by_user_id),
       engine_event_id: Keyword.get(opts, :engine_event_id, 11),
@@ -79,18 +79,18 @@ defmodule Cab.Fixtures do
       signups_count: Keyword.get(opts, :signups_count, 0),
       format: Keyword.get(opts, :format, "bp")
     }
-    |> Session.changeset()
+    |> Event.changeset()
     |> Repo.insert!()
   end
 
-  @doc "A guest's personal link for the session (code generated server-side)."
-  def link_fixture(%User{} = guest, %Session{} = session, opts \\ []) do
+  @doc "A guest's personal link for the event (code generated server-side)."
+  def link_fixture(%User{} = guest, %Event{} = event, opts \\ []) do
     participant_id = Keyword.get(opts, :participant_id)
 
     %Link{
       user_id: guest.id,
-      club_id: session.club_id,
-      session_id: session.id,
+      club_id: event.club_id,
+      event_id: event.id,
       engine_participant_id: participant_id,
       claim_token: participant_id && "token-#{participant_id}"
     }
@@ -99,9 +99,9 @@ defmodule Cab.Fixtures do
     |> Map.put(:user, guest)
   end
 
-  @doc "A session whose sign-ups the head already closed (stage :closed while no rooms exist)."
-  def closed_session_fixture(%Club{} = club, opts \\ []) do
-    session_fixture(
+  @doc "An event whose sign-ups the head already closed (stage :closed while no rooms exist)."
+  def closed_event_fixture(%Club{} = club, opts \\ []) do
+    event_fixture(
       club,
       Keyword.put_new(opts, :signups_closed_at, DateTime.utc_now(:second))
     )

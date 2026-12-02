@@ -143,7 +143,7 @@ dev\:fresh: FORCE
 # Record lifecycle facts on cab session rows that predate them.
 # Safe to re-run; needs the engine up.
 dev\:backfill: FORCE
-	$(NIX) mix cab.backfill_sessions
+	$(NIX) mix cab.backfill_events
 
 # The full session roundtrip against the running local stack (make
 # dev:up; make dev:fresh first for a clean database). Re-runnable.

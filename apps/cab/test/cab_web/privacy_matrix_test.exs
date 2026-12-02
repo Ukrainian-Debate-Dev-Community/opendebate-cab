@@ -24,8 +24,8 @@ defmodule CabWeb.PrivacyMatrixTest do
     {"Front page", "/", List.duplicate(200, 7), nil},
     {"Global standings", "/standings/teams", List.duplicate(200, 7), nil},
     {"Club page", "/c/:club", List.duplicate(200, 7), nil},
-    {"Club standings (latest finished session)", "/c/:club/standings/teams",
-     List.duplicate(200, 7), [:signin, 403, 200, 403, 200, 200, 200]},
+    {"Club standings (latest finished event)", "/c/:club/standings/teams", List.duplicate(200, 7),
+     [:signin, 403, 200, 403, 200, 200, 200]},
     {"Club roster", "/c/:club/members", List.duplicate(200, 7),
      [:signin, 403, 403, 403, 200, 200, 200]},
     {"Join request form", "/c/:club/join", [:signin, 200, :signin, :signin, 200, 200, 200], nil},
@@ -52,7 +52,7 @@ defmodule CabWeb.PrivacyMatrixTest do
     {"API: club profile", "/api/cab/v1/clubs/:club", List.duplicate(200, 7), nil},
     {"API: club roster", "/api/cab/v1/clubs/:club/members", List.duplicate(200, 7),
      [401, 403, 403, 403, 200, 200, 200]},
-    {"API: session state", "/api/cab/v1/sessions/:live", List.duplicate(200, 7), nil},
+    {"API: event state", "/api/cab/v1/sessions/:live", List.duplicate(200, 7), nil},
     {"API: guest links", "/api/cab/v1/sessions/:live/links", [401, 403, 403, 403, 403, 200, 200],
      nil},
     {"API: form responses", "/api/cab/v1/sessions/:live/responses",
@@ -144,7 +144,7 @@ defmodule CabWeb.PrivacyMatrixTest do
     now = DateTime.utc_now(:second)
 
     finished =
-      session_fixture(club,
+      event_fixture(club,
         engine_event_id: 11,
         engine_round_id: 21,
         name: "Quiet night",
@@ -154,7 +154,7 @@ defmodule CabWeb.PrivacyMatrixTest do
       )
 
     live =
-      session_fixture(club,
+      event_fixture(club,
         engine_event_id: 12,
         engine_round_id: 22,
         name: "Live night",

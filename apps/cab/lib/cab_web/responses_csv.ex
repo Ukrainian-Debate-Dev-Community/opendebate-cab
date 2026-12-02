@@ -1,6 +1,6 @@
 defmodule CabWeb.ResponsesCsv do
   @moduledoc """
-  A session's form responses as a CSV file the head downloads
+  An event's form responses as a CSV file the head downloads
   (`Cab.Links.responses/1`): name, registration time, then one column
   per form field. Written by hand: semicolon-separated (what Excel
   expects in a Ukrainian or most European locales; Google Sheets and
@@ -31,14 +31,14 @@ defmodule CabWeb.ResponsesCsv do
   end
 
   @doc """
-  The download's file name: club, session name and date, e.g.
+  The download's file name: club, event name and date, e.g.
   "Kyiv Debate Club - Tuesday night - 2026-10-13 - responses.csv",
   without characters file systems refuse.
   """
-  def filename(club, session) do
-    date = Date.to_iso8601(session.scheduled_at || session.inserted_at)
+  def filename(club, event) do
+    date = Date.to_iso8601(event.scheduled_at || event.inserted_at)
 
-    [club.name, session.name, date, gettext("responses")]
+    [club.name, event.name, date, gettext("responses")]
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(" - ")
     |> String.replace(~r{[/\\:*?"<>|\x00-\x1F\x7F]+}u, "-")

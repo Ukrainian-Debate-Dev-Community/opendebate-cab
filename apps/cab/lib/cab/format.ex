@@ -1,10 +1,10 @@
 defmodule Cab.Format do
   @moduledoc """
-  The debate formats cab runs, one per session: the room's sides in the
+  The debate formats cab runs, one per event: the room's sides in the
   engine's position order (position 1 is the first side), the seats a
   team has, the score range and the engine's format, found by its code.
   A room seats every speaker and one judge. The words for sides and
-  roles are CabWeb.SessionFormat's.
+  roles are CabWeb.EventFormat's.
 
   - British Parliamentary (`bp`): four teams of two - OG, OO, CG, CO.
   - Australs (`aus`): Government v Opposition, three speakers a team
@@ -47,14 +47,14 @@ defmodule Cab.Format do
   @doc "Every format, BP first."
   def all, do: Enum.map(@formats, &struct!(__MODULE__, &1))
 
-  @doc "The formats' keys, as a session stores them."
+  @doc "The formats' keys, as an event stores them."
   def keys, do: Enum.map(@formats, & &1.key)
 
-  @doc "The format a session's key names (BP for anything unknown, as sessions began)."
+  @doc "The format an event's key names (BP for anything unknown, as events began)."
   def get(key) when is_binary(key), do: Enum.find(all(), &(&1.key == key)) || default()
   def get(_key), do: default()
 
-  @doc "The format of a session (or of anything carrying a `format` key)."
+  @doc "The format of an event (or of anything carrying a `format` key)."
   def of(%{format: key}), do: get(key)
   def of(_session), do: default()
 

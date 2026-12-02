@@ -1,5 +1,5 @@
 defmodule PublicWeb.HealthController do
-  @moduledoc "GET /healthz - for the container health check: no session, one database ping."
+  @moduledoc "GET /healthz - for the container health check: no event, one database ping."
   use PublicWeb, :controller
 
   def show(conn, _params) do

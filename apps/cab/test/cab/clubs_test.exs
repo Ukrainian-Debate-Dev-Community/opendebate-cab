@@ -199,24 +199,24 @@ defmodule Cab.ClubsTest do
   end
 
   describe "club_history/1" do
-    test "finished sessions with their recorded winners - no engine call" do
+    test "finished events with their recorded winners - no engine call" do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
 
       done =
-        session_fixture(club,
+        event_fixture(club,
           engine_event_id: 11,
           name: "Done night",
           finished_at: ~U[2026-10-08 20:00:00Z],
           winner_name: "Winners"
         )
 
-      _open = session_fixture(club, engine_event_id: 12)
+      _open = event_fixture(club, engine_event_id: 12)
 
       stub(fn _conn, _params -> raise "club_history must not call the engine" end)
 
       assert {:ok, [row]} = Clubs.club_history(club)
-      assert {row.session_uuid, row.name, row.winner} == {done.uuid, "Done night", "Winners"}
+      assert {row.event_uuid, row.name, row.winner} == {done.uuid, "Done night", "Winners"}
     end
   end
 

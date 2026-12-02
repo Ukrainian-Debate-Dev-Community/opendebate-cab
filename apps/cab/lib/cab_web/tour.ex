@@ -1,7 +1,7 @@
 defmodule CabWeb.Tour do
   @moduledoc """
   The guided tour (`/tour`): an autoplay walkthrough of cab for
-  newcomers and demos in three parts - a session played from start to
+  newcomers and demos in three parts - an event played from start to
   finish, the screen passing between the club head, a speaker and an
   adjudicator as each of them acts; the club around it; and more. The
   tour is data: steps of
@@ -66,7 +66,7 @@ defmodule CabWeb.Tour do
     end
   end
 
-  # three parts: one session played from start to finish (the head,
+  # three parts: one event played from start to finish (the head,
   # a speaker, an adjudicator taking turns), the club around it (a
   # newcomer joins, the head runs the club), and more of what cab does
   defp tour do
@@ -74,7 +74,7 @@ defmodule CabWeb.Tour do
     anna = gettext("Anna, a speaker")
     petro = gettext("Petro, an adjudicator")
     mark = gettext("Mark, a newcomer")
-    session = gettext("Debating a spar")
+    event = gettext("Debating a spar")
     clubs = gettext("Clubs")
     more = gettext("And more")
 
@@ -92,24 +92,24 @@ defmodule CabWeb.Tour do
           )
         ),
 
-        # ---- 1. playing a session --------------------------------
+        # ---- 1. playing an event --------------------------------
         card(
-          session,
+          event,
           gettext(
             "One Thursday night, from opening the spar to the results. Daria runs the club, Anna debates, Petro adjudicates."
           )
         ),
         step(
-          session,
+          event,
           "owner-club",
-          "#open-session-form",
+          "#open-event-form",
           gettext("Daria opens Thursday's spar: a name, the date, the format and a place limit."),
           as: daria,
-          fill: [{"#open-session-form input[name=name]", "Thursday night"}],
-          click: ~s(button[form="open-session-form"])
+          fill: [{"#open-event-form input[name=name]", "Thursday night"}],
+          click: ~s(button[form="open-event-form"])
         ),
         step(
-          session,
+          event,
           "owner-registration",
           "#shared-registration-url",
           gettext(
@@ -118,17 +118,17 @@ defmodule CabWeb.Tour do
           as: daria
         ),
         step(
-          session,
+          event,
           "me-register",
           "#me-registration",
           gettext(
             "Anna is a member: Thursday's spar shows on her My page, where she does everything from here on."
           ),
           as: anna,
-          click: "#open-sessions button[phx-click=open_register]"
+          click: "#open-events button[phx-click=open_register]"
         ),
         step(
-          session,
+          event,
           "me-register-form",
           "#me-register-form",
           gettext(
@@ -138,23 +138,23 @@ defmodule CabWeb.Tour do
           click: "#me-register-form button[type=submit]"
         ),
         step(
-          session,
+          event,
           "me-registered",
-          "#open-sessions",
+          "#open-events",
           gettext("Registered, with Cancel if her plans change."),
           as: anna
         ),
         step(
-          session,
+          event,
           "owner-registration",
-          "#session-people",
+          "#event-people",
           gettext(
             "Sign-ups reach Daria live - members, people she added by hand, guests with a personal link - and on the night she checks in who is here."
           ),
           as: daria
         ),
         step(
-          session,
+          event,
           "owner-registration",
           ".steps",
           gettext(
@@ -164,7 +164,7 @@ defmodule CabWeb.Tour do
           click: ".steps li:nth-child(2) a"
         ),
         step(
-          session,
+          event,
           "owner-rooms",
           ".dnd",
           gettext(
@@ -174,14 +174,14 @@ defmodule CabWeb.Tour do
           click: ~s(button[form="allocator-form"])
         ),
         step(
-          session,
+          event,
           "me-now",
           "[id^=now-draw-]",
           gettext("Without a reload Anna's My page shows her room, her side and her partner."),
           as: anna
         ),
         step(
-          session,
+          event,
           "me-chair",
           "#now-motion-71",
           gettext(
@@ -197,7 +197,7 @@ defmodule CabWeb.Tour do
           click: "#now-motion-71 button[type=submit]"
         ),
         step(
-          session,
+          event,
           "me-now",
           "#now-motion-box-71",
           gettext(
@@ -206,7 +206,7 @@ defmodule CabWeb.Tour do
           as: anna
         ),
         step(
-          session,
+          event,
           "me-ballot",
           "#now-ballot-71",
           gettext(
@@ -216,7 +216,7 @@ defmodule CabWeb.Tour do
           fill: scores(~w(76 75 75 76 74 73 72 71))
         ),
         step(
-          session,
+          event,
           "me-ballot",
           "#now-ballot-71",
           gettext(
@@ -228,7 +228,7 @@ defmodule CabWeb.Tour do
           click: ~s(button[form="now-ballot-71"])
         ),
         step(
-          session,
+          event,
           "me-result",
           "#now-result-71",
           gettext(
@@ -237,7 +237,7 @@ defmodule CabWeb.Tour do
           as: anna
         ),
         step(
-          session,
+          event,
           "me-result",
           "#now-feedback-71",
           gettext("Before the spar is finished, Anna's team rates the adjudicator."),
@@ -251,21 +251,21 @@ defmodule CabWeb.Tour do
           click: "#now-feedback-71 button[type=submit]"
         ),
         step(
-          session,
+          event,
           "me-feedback-sent",
           "#now-feedback-sent-71",
           gettext("Sent. Petro reads it, without the team's name, once the spar is over."),
           as: anna
         ),
         step(
-          session,
+          event,
           "owner-debates",
-          "#session-rooms",
+          "#event-rooms",
           gettext("Daria follows every room: motions out, ballots in, feedback arriving."),
           as: daria
         ),
         step(
-          session,
+          event,
           "owner-debates",
           "#feedback-missing",
           gettext(
@@ -275,7 +275,7 @@ defmodule CabWeb.Tour do
           click: ~s(.seg a[href$="/finish"])
         ),
         step(
-          session,
+          event,
           "results",
           "[id^=results-card-]",
           gettext(
@@ -401,7 +401,7 @@ defmodule CabWeb.Tour do
         step(
           more,
           "owner-finished",
-          "#session-picker",
+          "#event-picker",
           gettext(
             "Daria picks any of the club's spars here. A finished one can be reopened to fix a ballot, then finished again."
           ),

@@ -3,7 +3,7 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active="club"
 >
   <.chrome here={@club.name}>
@@ -39,12 +39,12 @@
     <.stats>
       <:stat label={gettext("Members")}>{length(@members)}</:stat>
       <:stat label={gettext("Club spars")}>{length(@recent)}</:stat>
-      <:stat :if={next_session(@recent)} label={gettext("Next spar")}>
-        <.local_time at={next_session(@recent).date} as={:short} />
+      <:stat :if={next_event(@recent)} label={gettext("Next spar")}>
+        <.local_time at={next_event(@recent).date} as={:short} />
       </:stat>
     </.stats>
 
-    <%!-- the registration beside the club when a session takes sign-ups --%>
+    <%!-- the registration beside the club when an event takes sign-ups --%>
     <div class={if @registration, do: "split", else: "stack"}>
       <div class="stack">
         <%!-- what the head, the numbers and the lead line do not say already --%>

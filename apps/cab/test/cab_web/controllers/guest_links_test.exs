@@ -1,6 +1,6 @@
 defmodule CabWeb.GuestLinksTest do
   @moduledoc """
-  M6 guest access: the shared /r/:session_uuid registration URL, the
+  M6 guest access: the shared /r/:event_uuid registration URL, the
   personal /l/:code link (identity + scope), the owner Registration
   surface and the /api/cab/v1 links twins.
   """
@@ -69,12 +69,12 @@ defmodule CabWeb.GuestLinksTest do
   end
 
   # ---------------------------------------------------------------
-  # Shared registration URL /r/:session_uuid (public)
+  # Shared registration URL /r/:event_uuid (public)
   # ---------------------------------------------------------------
 
   describe "shared registration URL" do
     test "serves the form anonymously while :signup", %{conn: conn, club: club} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -82,45 +82,45 @@ defmodule CabWeb.GuestLinksTest do
       assert html =~ ~s(id="register")
       assert html =~ ~s(id="guest-register-form")
       assert html =~ ~s(action="/c/#{club.uuid}/register")
-      assert html =~ ~s(name="session" value="#{session.uuid}")
+      assert html =~ ~s(name="event" value="#{event.uuid}")
       assert html =~ ~s(name="name")
       # no role choice: the head seats people at allocation
       refute html =~ ~s(name="as")
       refute html =~ "Registration is closed"
     end
 
-    test "several open sessions: choose one, the nearest first", %{conn: conn, club: club} do
-      later = session_fixture(club, name: "Later", scheduled_at: ~U[2026-11-05 18:00:00Z])
-      nearer = session_fixture(club, name: "Nearer", scheduled_at: ~U[2026-11-01 18:00:00Z])
-      closed = session_fixture(club, signups_closed_at: ~U[2026-10-20 18:00:00Z])
+    test "several open events: choose one, the nearest first", %{conn: conn, club: club} do
+      later = event_fixture(club, name: "Later", scheduled_at: ~U[2026-11-05 18:00:00Z])
+      nearer = event_fixture(club, name: "Nearer", scheduled_at: ~U[2026-11-01 18:00:00Z])
+      closed = event_fixture(club, signups_closed_at: ~U[2026-10-20 18:00:00Z])
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
 
-      # Register with a menu of the other open sessions
+      # Register with a menu of the other open events
       assert html =~ ~s(class="dd-btn go split")
       # the form registers for the nearest; the menu offers the others
-      assert html =~ ~s(href="/c/#{club.uuid}?session=#{later.uuid}#register")
-      # the Club Spars table offers Register on every open session
-      assert html =~ ~s(href="/c/#{club.uuid}?session=#{nearer.uuid}#register")
-      assert html =~ ~s(name="session" value="#{nearer.uuid}")
-      # a session closed for sign-ups is not offered
-      refute html =~ ~s(href="/c/#{club.uuid}?session=#{closed.uuid}#register")
+      assert html =~ ~s(href="/c/#{club.uuid}?event=#{later.uuid}#register")
+      # the Club Spars table offers Register on every open event
+      assert html =~ ~s(href="/c/#{club.uuid}?event=#{nearer.uuid}#register")
+      assert html =~ ~s(name="event" value="#{nearer.uuid}")
+      # an event closed for sign-ups is not offered
+      refute html =~ ~s(href="/c/#{club.uuid}?event=#{closed.uuid}#register")
 
-      chosen = conn |> get(~p"/c/#{club.uuid}?session=#{later.uuid}") |> html_response(200)
-      assert chosen =~ ~s(name="session" value="#{later.uuid}")
-      refute chosen =~ ~s(name="session" value="#{nearer.uuid}")
-      assert chosen =~ ~s(href="/c/#{club.uuid}?session=#{nearer.uuid}#register")
+      chosen = conn |> get(~p"/c/#{club.uuid}?event=#{later.uuid}") |> html_response(200)
+      assert chosen =~ ~s(name="event" value="#{later.uuid}")
+      refute chosen =~ ~s(name="event" value="#{nearer.uuid}")
+      assert chosen =~ ~s(href="/c/#{club.uuid}?event=#{nearer.uuid}#register")
     end
 
-    test "a link to a session the viewer has: one line, then the next form",
+    test "a link to an event the viewer has: one line, then the next form",
          %{conn: conn, club: club} do
       member = user_fixture(%{node_user_id: 44})
       membership_fixture(member, club)
-      mine = session_fixture(club, name: "Mine", scheduled_at: ~U[2026-11-01 18:00:00Z])
+      mine = event_fixture(club, name: "Mine", scheduled_at: ~U[2026-11-01 18:00:00Z])
 
       next =
-        session_fixture(club,
+        event_fixture(club,
           name: "Next",
           engine_event_id: 12,
           scheduled_at: ~U[2026-11-05 18:00:00Z]
@@ -148,17 +148,17 @@ defmodule CabWeb.GuestLinksTest do
       html =
         conn
         |> log_in(member)
-        |> get(~p"/c/#{club.uuid}?session=#{mine.uuid}")
+        |> get(~p"/c/#{club.uuid}?event=#{mine.uuid}")
         |> html_response(200)
 
       assert html =~ "You are registered for"
-      assert html =~ ~s(name="session" value="#{next.uuid}")
-      # the menu offers only sessions the viewer is not registered for
+      assert html =~ ~s(name="event" value="#{next.uuid}")
+      # the menu offers only events the viewer is not registered for
       refute html =~ ~s(class="dd-more")
     end
 
-    test "one open session: no choice to make", %{conn: conn, club: club} do
-      _session = session_fixture(club, engine_event_id: 11)
+    test "one open event: no choice to make", %{conn: conn, club: club} do
+      _session = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -166,12 +166,12 @@ defmodule CabWeb.GuestLinksTest do
     end
 
     test "the old /r registration URL is gone", %{conn: conn, club: club} do
-      session = session_fixture(club, engine_event_id: 11)
-      assert conn |> get("/r/#{session.uuid}") |> response(404)
+      event = event_fixture(club, engine_event_id: 11)
+      assert conn |> get("/r/#{event.uuid}") |> response(404)
     end
 
     test "any stage but :signup serves the closed notice", %{conn: conn, club: club} do
-      closed_session_fixture(club, engine_event_id: 11)
+      closed_event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -181,7 +181,7 @@ defmodule CabWeb.GuestLinksTest do
 
     test "POST creates guest user + engine participant + link and renders the personal URL",
          %{conn: conn, club: club} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       test_pid = self()
 
       stub_stage([], [], fn conn, params ->
@@ -206,8 +206,8 @@ defmodule CabWeb.GuestLinksTest do
               as: "speak",
               answers: %{"email" => "greta@example.com"}
             },
-            "session",
-            session.uuid
+            "event",
+            event.uuid
           )
         )
         |> html_response(200)
@@ -217,7 +217,7 @@ defmodule CabWeb.GuestLinksTest do
       assert signup["user_id"] == nil
 
       assert [%Link{} = link] = Repo.all(Link)
-      assert link.session_id == session.id
+      assert link.event_id == event.id
       assert link.club_id == club.id
       assert link.revoked_at == nil
       assert link.engine_participant_id == 41
@@ -239,7 +239,7 @@ defmodule CabWeb.GuestLinksTest do
 
     test "a blank name re-renders the form with the error; nothing is created",
          %{conn: conn, club: club} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html =
@@ -247,7 +247,7 @@ defmodule CabWeb.GuestLinksTest do
         |> anon()
         |> post(
           ~p"/c/#{club.uuid}/register",
-          Map.put(%{name: "   ", as: "speak"}, "session", session.uuid)
+          Map.put(%{name: "   ", as: "speak"}, "event", event.uuid)
         )
         |> html_response(422)
 
@@ -258,7 +258,7 @@ defmodule CabWeb.GuestLinksTest do
 
     test "POST after close serves the closed notice and leaves no guest rows",
          %{conn: conn, club: club} do
-      session = closed_session_fixture(club, engine_event_id: 11)
+      event = closed_event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       late =
@@ -266,7 +266,7 @@ defmodule CabWeb.GuestLinksTest do
         |> anon()
         |> post(
           ~p"/c/#{club.uuid}/register",
-          Map.put(%{name: "Late Larry", as: "speak"}, "session", session.uuid)
+          Map.put(%{name: "Late Larry", as: "speak"}, "event", event.uuid)
         )
 
       assert redirected_to(late) == "/c/#{club.uuid}"
@@ -283,13 +283,13 @@ defmodule CabWeb.GuestLinksTest do
   describe "personal link" do
     setup %{club: club} do
       guest = user_fixture(%{node_user_id: nil, name: "Greta Guest", username: "guest-greta"})
-      session = session_fixture(club, engine_event_id: 11)
-      link = link_fixture(guest, session, participant_id: 41)
-      %{guest: guest, session: session, link: link}
+      event = event_fixture(club, engine_event_id: 11)
+      link = link_fixture(guest, event, participant_id: 41)
+      %{guest: guest, event: event, link: link}
     end
 
     test "lands on the guest's hub with the guest identity; removed and unknown codes are 404",
-         %{conn: conn, club: club, session: session, link: link} do
+         %{conn: conn, club: club, event: event, link: link} do
       stub_stage([guest_signup(41, nil)])
 
       conn = get(conn, ~p"/l/#{link.code}")
@@ -297,10 +297,10 @@ defmodule CabWeb.GuestLinksTest do
       assert redirected_to(conn) == hub
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "anyone with it acts as you"
 
-      # the hub: this link's session, registered, with Cancel
+      # the hub: this link's event, registered, with Cancel
       html = conn |> get(hub) |> html_response(200)
       assert html =~ "Personal link"
-      assert html =~ ~s(id="open-sessions")
+      assert html =~ ~s(id="open-events")
       assert html =~ club.name
       assert html =~ "you are registered"
       assert html =~ ~s(phx-click="cancel_registration")
@@ -309,9 +309,9 @@ defmodule CabWeb.GuestLinksTest do
       refute html =~ ~s(id="my-clubs")
 
       # the spar page points the guest to their You
-      page = conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
+      page = conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
       assert page =~ "You are registered for this spar."
-      assert page =~ ~s(href="/spars/#{session.uuid}/you")
+      assert page =~ ~s(href="/spars/#{event.uuid}/you")
       refute page =~ "Cancel my registration"
 
       # another browser holds no identity for the hub: through the link first
@@ -325,7 +325,7 @@ defmodule CabWeb.GuestLinksTest do
     end
 
     test "a signed-in account is never replaced; the link offers to claim the history",
-         %{conn: conn, club: _club, session: session, link: link, head: head} do
+         %{conn: conn, club: _club, event: event, link: link, head: head} do
       stub_stage([guest_signup(41, nil)])
 
       html =
@@ -336,7 +336,7 @@ defmodule CabWeb.GuestLinksTest do
 
       assert html =~ "Add to my account"
       assert html =~ ~s(action="/l/#{link.code}/claim")
-      assert html =~ "/spars/#{session.uuid}"
+      assert html =~ "/spars/#{event.uuid}"
     end
 
     test "claiming hands the guest's place to the account by its token; guest and link are gone",
@@ -383,7 +383,7 @@ defmodule CabWeb.GuestLinksTest do
 
     test "claiming a finished night the guest's team won credits the win to the account",
          %{conn: conn, club: club, guest: guest} do
-      finished = session_fixture(club, engine_event_id: 11, finished_at: ~U[2026-10-08 20:00:00Z])
+      finished = event_fixture(club, engine_event_id: 11, finished_at: ~U[2026-10-08 20:00:00Z])
       link = link_fixture(guest, finished, participant_id: 41)
       account = user_fixture(%{node_user_id: 504, name: "Winning Greta"})
 
@@ -413,7 +413,7 @@ defmodule CabWeb.GuestLinksTest do
       claimed = conn |> log_in(account) |> post(~p"/l/#{link.code}/claim")
       assert redirected_to(claimed) == "/me"
 
-      assert 504 in Repo.get!(Cab.Sessions.Session, finished.id).winner_user_ids
+      assert 504 in Repo.get!(Cab.Events.Event, finished.id).winner_user_ids
     end
 
     test "an engine refusal keeps everything and says why",
@@ -470,8 +470,8 @@ defmodule CabWeb.GuestLinksTest do
     test "a guest identity cannot claim another guest's history",
          %{conn: conn, link: link} do
       other = user_fixture(%{node_user_id: nil, username: "guest-other"})
-      session = Cab.Repo.preload(link, :session).session
-      link_fixture(other, session, participant_id: 99)
+      event = Cab.Repo.preload(link, :event).event
+      link_fixture(other, event, participant_id: 99)
       stub_stage([guest_signup(41, nil)])
 
       refused = conn |> log_in(other) |> post(~p"/l/#{link.code}/claim")
@@ -479,10 +479,10 @@ defmodule CabWeb.GuestLinksTest do
     end
 
     test "a guest device may switch to another guest's link",
-         %{conn: conn, session: session, link: link} do
+         %{conn: conn, event: event, link: link} do
       stub_stage([guest_signup(41, nil)])
       other = user_fixture(%{node_user_id: nil, username: "guest-other"})
-      _other_link = link_fixture(other, session, participant_id: 99)
+      _other_link = link_fixture(other, event, participant_id: 99)
 
       conn = conn |> init_test_session(%{user_id: other.id}) |> get(~p"/l/#{link.code}")
 
@@ -491,7 +491,7 @@ defmodule CabWeb.GuestLinksTest do
     end
 
     test "link identity never satisfies the signed-in trees or the owner API",
-         %{conn: conn, club: club, session: session, link: link, guest: guest} do
+         %{conn: conn, club: club, event: event, link: link, guest: guest} do
       stub_stage([guest_signup(41, nil)])
 
       conn = get(conn, ~p"/l/#{link.code}")
@@ -503,14 +503,14 @@ defmodule CabWeb.GuestLinksTest do
       {:ok, private} = Cab.Clubs.update_club(club, %{"is_private" => "true"})
       assert conn |> get(~p"/c/#{private.uuid}/members") |> response(403)
       assert conn |> get(~p"/c/#{club.uuid}/owner") |> response(403)
-      assert_error_sent 403, fn -> get(conn, ~p"/spars/#{session.uuid}/run") end
+      assert_error_sent 403, fn -> get(conn, ~p"/spars/#{event.uuid}/run") end
 
-      denied = get(conn, ~p"/api/cab/v1/sessions/#{session.uuid}/links")
+      denied = get(conn, ~p"/api/cab/v1/sessions/#{event.uuid}/links")
       assert json_response(denied, 403)["error"] == "forbidden"
     end
 
     test "guest cancels their own registration through P6 while :signup",
-         %{conn: conn, club: club, session: session, link: link} do
+         %{conn: conn, club: club, event: event, link: link} do
       test_pid = self()
 
       stub_stage([guest_signup(41, nil)], [], fn conn, params ->
@@ -531,9 +531,9 @@ defmodule CabWeb.GuestLinksTest do
       conn = get(conn, ~p"/l/#{link.code}")
 
       conn =
-        conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/signups/41/remove")
+        conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/signups/41/remove")
 
-      assert redirected_to(conn) == "/spars/#{session.uuid}"
+      assert redirected_to(conn) == "/spars/#{event.uuid}"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Registration cancelled."
       assert_received {:renamed, "removed"}
       assert_received :removed
@@ -544,7 +544,7 @@ defmodule CabWeb.GuestLinksTest do
     end
 
     test "cancelling in the club page's section goes back to it",
-         %{conn: conn, club: club, session: session, link: link} do
+         %{conn: conn, club: club, event: event, link: link} do
       stub_stage([guest_signup(41, nil)], [], fn conn, _params ->
         case {conn.method, conn.request_path} do
           {"PUT", "/api/events/11/participants/41"} ->
@@ -563,24 +563,24 @@ defmodule CabWeb.GuestLinksTest do
       conn =
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/signups/41/remove?from=club")
+        |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/signups/41/remove?from=club")
 
-      assert redirected_to(conn) == "/c/#{club.uuid}?session=#{session.uuid}#register"
+      assert redirected_to(conn) == "/c/#{club.uuid}?event=#{event.uuid}#register"
     end
 
     test "guest cannot cancel someone else's signup",
-         %{conn: conn, club: club, session: session, link: link} do
+         %{conn: conn, club: club, event: event, link: link} do
       stub_stage([guest_signup(41, nil), guest_signup(42, 888, "speaker", "Other")])
 
       conn = get(conn, ~p"/l/#{link.code}")
-      conn = conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/signups/42/remove")
+      conn = conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/signups/42/remove")
       assert response(conn, 403)
     end
 
-    test "anonymous cancel hits the auth wall", %{conn: conn, club: club, session: session} do
+    test "anonymous cancel hits the auth wall", %{conn: conn, club: club, event: event} do
       stub_stage([guest_signup(41, nil)])
 
-      conn = conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/signups/41/remove")
+      conn = conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/signups/41/remove")
       assert redirected_to(conn) == "/signin"
     end
   end
@@ -650,13 +650,13 @@ defmodule CabWeb.GuestLinksTest do
   describe "guest judge ballot" do
     setup %{club: club} do
       guest = user_fixture(%{node_user_id: nil, name: "Judge Judy", username: "guest-judy"})
-      session = session_fixture(club, engine_event_id: 11)
-      link = link_fixture(guest, session, participant_id: 90)
-      %{guest: guest, session: session, link: link}
+      event = event_fixture(club, engine_event_id: 11)
+      link = link_fixture(guest, event, participant_id: 90)
+      %{guest: guest, event: event, link: link}
     end
 
     test "the chair guest fills the ballot on their hub; the form's post stays",
-         %{conn: conn, club: club, session: session, link: link} do
+         %{conn: conn, club: club, event: event, link: link} do
       test_pid = self()
 
       stub_stage(
@@ -678,7 +678,7 @@ defmodule CabWeb.GuestLinksTest do
         end
       )
 
-      session
+      event
       |> Ecto.Changeset.change(started_at: DateTime.utc_now(:second))
       |> Cab.Repo.update!()
 
@@ -693,16 +693,16 @@ defmodule CabWeb.GuestLinksTest do
       assert html =~ ~s(id="now-ballot-71")
 
       # the ballot page is the head's: the guest goes to the spar's You
-      away = conn |> get(~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/ballot")
-      assert redirected_to(away) == "/spars/#{session.uuid}/you"
+      away = conn |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
+      assert redirected_to(away) == "/spars/#{event.uuid}/you"
       assert Phoenix.Flash.get(away.assigns.flash, :info) =~ "under You"
 
       done =
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/ballot", ballot_params())
+        |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot", ballot_params())
 
-      assert redirected_to(done) == "/spars/#{session.uuid}"
+      assert redirected_to(done) == "/spars/#{event.uuid}"
       assert Phoenix.Flash.get(done.assigns.flash, :info) =~ "Ballot submitted."
       assert_received {:scores, params}
       assert [%{"rank" => 1, "room_team_id" => 101} | _rest] = params["teamRankings"]
@@ -710,42 +710,42 @@ defmodule CabWeb.GuestLinksTest do
     end
 
     test "a guest who is not the chair cannot send the ballot or the motion",
-         %{conn: conn, club: club, session: session, link: link} do
+         %{conn: conn, club: club, event: event, link: link} do
       stub_stage([guest_signup(41, nil)], [running_room(555, 91)])
 
       conn = get(conn, ~p"/l/#{link.code}")
 
       # the ballot page is the head's: to the spar's You
       assert conn
-             |> get(~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/ballot")
-             |> redirected_to() == "/spars/#{session.uuid}/you"
+             |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
+             |> redirected_to() == "/spars/#{event.uuid}/you"
 
       assert conn
              |> anon()
-             |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/ballot", ballot_params())
+             |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot", ballot_params())
              |> response(403)
 
       # nor may they set that room's motion
       assert conn
              |> anon()
-             |> post(~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71/motion", %{
+             |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/motion", %{
                motion_text: "THW x"
              })
              |> response(403)
     end
 
     test "cab itself refuses a guest the motion of a room they do not chair",
-         %{session: session, guest: guest} do
+         %{event: event, guest: guest} do
       # the engine would only see the club head, so the check is cab's
       stub_stage([guest_signup(41, nil)], [running_room(555, 91)], fn conn, _params ->
         if conn.request_path == "/api/rooms/71/motion", do: flunk("motion reached the engine")
       end)
 
-      assert {:error, :forbidden} = Cab.Sessions.set_room_motion(guest, session, 71, "THW x")
+      assert {:error, :forbidden} = Cab.Events.set_room_motion(guest, event, 71, "THW x")
     end
 
     test "the chair guest's motion goes to the engine as the club head",
-         %{session: session, guest: guest} do
+         %{event: event, guest: guest} do
       test_pid = self()
 
       stub_stage([guest_signup(90, nil, "adjudicator")], [running_room(nil)], fn conn, _params ->
@@ -759,7 +759,7 @@ defmodule CabWeb.GuestLinksTest do
         end
       end)
 
-      assert {:ok, _} = Cab.Sessions.set_room_motion(guest, session, 71, "THW trust guests")
+      assert {:ok, _} = Cab.Events.set_room_motion(guest, event, 71, "THW trust guests")
       assert_received {:motion, engine_conn}
       ["Bearer " <> token] = Plug.Conn.get_req_header(engine_conn, "authorization")
       {:ok, claims} = Joken.verify(token, Joken.Signer.create("HS256", "test-engine-secret"))
@@ -777,28 +777,28 @@ defmodule CabWeb.GuestLinksTest do
     test "owner page: the shared URL, the add form and one people table",
          %{conn: conn, club: club, head: head} do
       guest = user_fixture(%{node_user_id: nil, name: "Greta Guest", username: "guest-greta"})
-      session = session_fixture(club, engine_event_id: 11)
-      link = link_fixture(guest, session, participant_id: 41)
+      event = event_fixture(club, engine_event_id: 11)
+      link = link_fixture(guest, event, participant_id: 41)
       stub_stage([guest_signup(41, nil)])
 
       html =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{session.uuid}/run")
+        |> get(~p"/spars/#{event.uuid}/run")
         |> html_response(200)
 
       assert html =~ ~s(id="shared-registration-url")
-      # the head shares the session's short link
-      assert html =~ ~s(data-copy="#{Cab.Sessions.short_url(session)}")
+      # the head shares the event's short link
+      assert html =~ ~s(data-copy="#{Cab.Events.short_url(event)}")
 
       # guests and everyone else share one table: kind, seat, link, remove
-      assert html =~ ~s(id="session-people")
+      assert html =~ ~s(id="event-people")
       assert html =~ "People (1 person)"
       assert html =~ "Greta Guest"
       assert html =~ "guest"
       assert html =~ "waiting"
       assert html =~ link.code
-      assert html =~ "/c/#{club.uuid}/owner/sessions/#{session.uuid}/signups/41/remove"
+      assert html =~ "/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups/41/remove"
       refute html =~ "revoke"
       refute html =~ ~s(id="guest-links")
 
@@ -810,8 +810,8 @@ defmodule CabWeb.GuestLinksTest do
     test "owner removes a guest: the name is scrubbed, account and link are gone",
          %{conn: conn, club: club, head: head} do
       guest = user_fixture(%{node_user_id: nil, name: "Greta Guest"})
-      session = session_fixture(club, engine_event_id: 11)
-      link = link_fixture(guest, session, participant_id: 41)
+      event = event_fixture(club, engine_event_id: 11)
+      link = link_fixture(guest, event, participant_id: 41)
       test_pid = self()
 
       stub_stage([guest_signup(41, nil)], [], fn conn, params ->
@@ -831,9 +831,9 @@ defmodule CabWeb.GuestLinksTest do
       removed =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/signups/41/remove")
+        |> post(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups/41/remove")
 
-      assert redirected_to(removed) == "/spars/#{session.uuid}/run"
+      assert redirected_to(removed) == "/spars/#{event.uuid}/run"
       assert_received {:renamed, "removed"}
       assert Repo.get(User, guest.id) == nil
       assert Links.get_active_by_code(link.code) == nil
@@ -841,7 +841,7 @@ defmodule CabWeb.GuestLinksTest do
 
     test "owner adds a guest by name; the flash carries the personal URL",
          %{conn: conn, club: club, head: head} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       test_pid = self()
 
       stub_stage([], [], fn conn, params ->
@@ -858,22 +858,22 @@ defmodule CabWeb.GuestLinksTest do
       added =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/signups", %{
+        |> post(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups", %{
           q: "Handed Hanna"
         })
 
-      assert redirected_to(added) == "/spars/#{session.uuid}/run"
+      assert redirected_to(added) == "/spars/#{event.uuid}/run"
       assert_received {:signup, %{"role" => "speaker"} = signup}
       assert signup["user_id"] == nil
 
-      assert [link] = Links.list_for_session(session)
+      assert [link] = Links.list_for_event(event)
       assert Phoenix.Flash.get(added.assigns.flash, :info) =~ "/l/#{link.code}"
 
       # an empty field is refused with words
       neither =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions/#{session.uuid}/signups", %{q: " "})
+        |> post(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups", %{q: " "})
 
       assert Phoenix.Flash.get(neither.assigns.flash, :error) =~ "Type a member"
     end
@@ -887,12 +887,12 @@ defmodule CabWeb.GuestLinksTest do
     test "index: 401 anonymous, 403 member, 200 head with roles",
          %{conn: conn, club: club, head: head} do
       guest = user_fixture(%{node_user_id: nil, name: "Greta Guest"})
-      session = session_fixture(club, engine_event_id: 11)
-      link = link_fixture(guest, session, participant_id: 41)
+      event = event_fixture(club, engine_event_id: 11)
+      link = link_fixture(guest, event, participant_id: 41)
       stub_stage([guest_signup(41, nil)])
 
       assert conn
-             |> get(~p"/api/cab/v1/sessions/#{session.uuid}/links")
+             |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
              |> json_response(401)
 
       member = user_fixture()
@@ -900,13 +900,13 @@ defmodule CabWeb.GuestLinksTest do
 
       assert conn
              |> log_in(member)
-             |> get(~p"/api/cab/v1/sessions/#{session.uuid}/links")
+             |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
              |> json_response(403)
 
       body =
         conn
         |> log_in(head)
-        |> get(~p"/api/cab/v1/sessions/#{session.uuid}/links")
+        |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
         |> json_response(200)
 
       assert [entry] = body["links"]
@@ -918,7 +918,7 @@ defmodule CabWeb.GuestLinksTest do
 
     test "create: head issues a guest link; members may not",
          %{conn: conn, club: club, head: head} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
 
       stub_stage([], [], fn conn, params ->
         case {conn.method, conn.request_path} do
@@ -935,34 +935,34 @@ defmodule CabWeb.GuestLinksTest do
 
       assert conn
              |> log_in(member)
-             |> post(~p"/api/cab/v1/sessions/#{session.uuid}/links", %{name: "X"})
+             |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: "X"})
              |> json_response(403)
 
       body =
         conn
         |> log_in(head)
-        |> post(~p"/api/cab/v1/sessions/#{session.uuid}/links", %{name: "Api Anna"})
+        |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: "Api Anna"})
         |> json_response(201)
 
       assert body["name"] == "Api Anna"
       assert body["url"] =~ "/l/"
-      assert [_link] = Links.list_for_session(session)
+      assert [_link] = Links.list_for_event(event)
     end
 
     test "create without a name is 422; after close it is 409",
          %{conn: conn, club: club, head: head} do
-      session = closed_session_fixture(club, engine_event_id: 11)
+      event = closed_event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       assert conn
              |> log_in(head)
-             |> post(~p"/api/cab/v1/sessions/#{session.uuid}/links", %{name: ""})
+             |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: ""})
              |> json_response(422)
 
       conflict =
         conn
         |> log_in(head)
-        |> post(~p"/api/cab/v1/sessions/#{session.uuid}/links", %{name: "Late"})
+        |> post(~p"/api/cab/v1/sessions/#{event.uuid}/links", %{name: "Late"})
         |> json_response(409)
 
       assert conflict["error"] =~ "Registration is not open"
@@ -971,8 +971,8 @@ defmodule CabWeb.GuestLinksTest do
     test "a guest leaves through DELETE signups: link dead, account gone",
          %{conn: conn, club: club, head: head} do
       guest = user_fixture(%{node_user_id: nil, name: "Greta Guest"})
-      session = session_fixture(club, engine_event_id: 11)
-      link = link_fixture(guest, session, participant_id: 41)
+      event = event_fixture(club, engine_event_id: 11)
+      link = link_fixture(guest, event, participant_id: 41)
 
       stub_stage([guest_signup(41, nil)], [], fn conn, _params ->
         case {conn.method, conn.request_path} do
@@ -990,7 +990,7 @@ defmodule CabWeb.GuestLinksTest do
       body =
         conn
         |> log_in(head)
-        |> delete(~p"/api/cab/v1/sessions/#{session.uuid}/signups/41")
+        |> delete(~p"/api/cab/v1/sessions/#{event.uuid}/signups/41")
         |> json_response(200)
 
       assert body["status"] == "removed"

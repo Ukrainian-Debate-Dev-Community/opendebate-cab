@@ -1,7 +1,7 @@
 defmodule Cab.StandingsTest do
   @moduledoc """
   RULE 0 at the context level: standings are the engine's calculated
-  output verbatim for ONE session, plus plain counts. WHICH session
+  output verbatim for ONE event, plus plain counts. WHICH event
   is shown comes from cab's own records (finished_at) - no engine
   scan.
   """
@@ -10,7 +10,7 @@ defmodule Cab.StandingsTest do
 
   import Cab.Fixtures
 
-  alias Cab.{Sessions, Standings}
+  alias Cab.{Events, Standings}
 
   defp stub(fun) do
     Req.Test.stub(Core.Engine, fn conn ->
@@ -22,7 +22,7 @@ defmodule Cab.StandingsTest do
   defp ok(conn, data), do: Req.Test.json(conn, %{"status" => "success", "data" => data})
 
   defp finished(club, opts) do
-    session_fixture(
+    event_fixture(
       club,
       Keyword.merge([finished_at: DateTime.utc_now(:second), name: "Walk night"], opts)
     )
@@ -31,22 +31,22 @@ defmodule Cab.StandingsTest do
   test "latest_finished reads cab's records - no engine call" do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    _open = session_fixture(club, engine_event_id: 12)
+    _open = event_fixture(club, engine_event_id: 12)
     earlier = finished(club, engine_event_id: 10, finished_at: ~U[2026-10-01 20:00:00Z])
     latest = finished(club, engine_event_id: 11, finished_at: ~U[2026-10-08 20:00:00Z])
 
     # any engine call would crash this stub
     stub(fn _conn -> raise "the scope must not call the engine" end)
 
-    assert %{session: found, club: found_club} = Standings.latest_finished()
+    assert %{event: found, club: found_club} = Standings.latest_finished()
     assert found.id == latest.id
     assert found_club.id == club.id
-    assert %{session: %{id: id}} = Standings.latest_finished(club)
+    assert %{event: %{id: id}} = Standings.latest_finished(club)
     assert id == latest.id
 
-    # an unfinished session is never a scope; a finished one is
-    assert Standings.finished(%{session_fixture(club, engine_event_id: 13) | club: club}) == nil
-    assert %{session: %{id: e}} = Standings.finished(%{earlier | club: club})
+    # an unfinished event is never a scope; a finished one is
+    assert Standings.finished(%{event_fixture(club, engine_event_id: 13) | club: club}) == nil
+    assert %{event: %{id: e}} = Standings.finished(%{earlier | club: club})
     assert e == earlier.id
   end
 
@@ -112,19 +112,19 @@ defmodule Cab.StandingsTest do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
     membership_fixture(user_fixture(), club)
-    session_fixture(club, engine_event_id: 11, rooms_count: 2)
-    session_fixture(club, engine_event_id: 12, rooms_count: 1)
+    event_fixture(club, engine_event_id: 11, rooms_count: 2)
+    event_fixture(club, engine_event_id: 12, rooms_count: 1)
 
     gone = club_fixture(user_fixture())
     {:ok, _} = Cab.Clubs.archive_club(gone)
 
     stub(fn _conn -> raise "the clubs tab must not call the engine" end)
 
-    assert [%{club: %{id: id}, members: 2, sessions: 2, rooms: 3}] = Standings.clubs()
+    assert [%{club: %{id: id}, members: 2, events: 2, rooms: 3}] = Standings.clubs()
     assert id == club.id
   end
 
-  test "Sessions.archive lists finished sessions with recorded winners, newest first" do
+  test "Events.archive lists finished events with recorded winners, newest first" do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
 
@@ -144,12 +144,12 @@ defmodule Cab.StandingsTest do
         finished_at: ~U[2026-10-08 20:00:00Z]
       )
 
-    _open = session_fixture(club, engine_event_id: 12)
+    _open = event_fixture(club, engine_event_id: 12)
 
     stub(fn _conn -> raise "the archive must not call the engine" end)
 
-    assert [first, second] = Sessions.archive(club)
-    assert {first.session_uuid, first.name, first.winner} == {newer.uuid, "Done night", "Winners"}
-    assert second.session_uuid == older.uuid
+    assert [first, second] = Events.archive(club)
+    assert {first.event_uuid, first.name, first.winner} == {newer.uuid, "Done night", "Winners"}
+    assert second.event_uuid == older.uuid
   end
 end

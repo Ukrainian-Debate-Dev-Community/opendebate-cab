@@ -1,6 +1,6 @@
-defmodule CabWeb.SessionPageHTML do
+defmodule CabWeb.EventPageHTML do
   @moduledoc """
-  The session page, the room page (both rendered by LiveViews) and the
+  The event page, the room page (both rendered by LiveViews) and the
   ballot page. One room URL for every viewer: identity picks what
   renders and which actions appear.
   """
@@ -11,7 +11,7 @@ defmodule CabWeb.SessionPageHTML do
   import CabWeb.Ui, only: []
   alias CabWeb.Ui
 
-  embed_templates "session_page_html/*"
+  embed_templates "event_page_html/*"
 
   # the prep clock: 15 minutes from the motion's publication - the
   # engine ships created_at (ISO) with the motion; absent = no clock
@@ -64,15 +64,15 @@ defmodule CabWeb.SessionPageHTML do
     if ballot_in?(room), do: Enum.sort_by(teams, &(&1["rank"] || 9)), else: teams
   end
 
-  # the finished session's results card: every room's motion and its
+  # the finished event's results card: every room's motion and its
   # sides in place order with the speakers' points (engine values)
-  defp results_card(state, session, club, link) do
+  defp results_card(state, event, club, link) do
     Jason.encode!(%{
       kind: "results",
       club: club.name,
-      session: state.event["name"],
-      date: DateTime.to_iso8601(session.scheduled_at || session.inserted_at),
-      starts: session.scheduled_at && DateTime.to_iso8601(session.scheduled_at),
+      event: state.engine_event["name"],
+      date: DateTime.to_iso8601(event.scheduled_at || event.inserted_at),
+      starts: event.scheduled_at && DateTime.to_iso8601(event.scheduled_at),
       link: link,
       link_text: bare_url(link),
       qr: qr_rows(link),
@@ -88,14 +88,14 @@ defmodule CabWeb.SessionPageHTML do
             rows:
               for room_team <- result_rows(room) do
                 %{
-                  side: side_code(room_team["position"], Cab.Format.of(session)),
+                  side: side_code(room_team["position"], Cab.Format.of(event)),
                   place:
                     ballot_in?(room) && room_team["rank"] &&
-                      place_words(room_team["rank"], Cab.Format.of(session)),
+                      place_words(room_team["rank"], Cab.Format.of(event)),
                   winner: room_team["rank"] == 1,
                   points: team_points(room_team),
                   team_points:
-                    if(team_points?(Cab.Format.of(session)), do: rank_points(room, room_team)),
+                    if(team_points?(Cab.Format.of(event)), do: rank_points(room, room_team)),
                   speakers: Enum.map(speeches(room_team), &Map.take(&1, [:name, :points, :iron]))
                 }
               end
@@ -114,8 +114,8 @@ defmodule CabWeb.SessionPageHTML do
     end
   end
 
-  defp room_card(state, room, session, club) do
-    link = Cab.Sessions.short_url(session, room["no"])
+  defp room_card(state, room, event, club) do
+    link = Cab.Events.short_url(event, room["no"])
     motion = room["Motion"]
 
     qr = qr_rows(link)
@@ -123,10 +123,10 @@ defmodule CabWeb.SessionPageHTML do
     Jason.encode!(%{
       kind: "room",
       club: club.name,
-      session: state.event["name"],
-      date: DateTime.to_iso8601(session.scheduled_at || session.inserted_at),
+      event: state.engine_event["name"],
+      date: DateTime.to_iso8601(event.scheduled_at || event.inserted_at),
       # exact instants; the browser shows them in the viewer's timezone
-      starts: session.scheduled_at && DateTime.to_iso8601(session.scheduled_at),
+      starts: event.scheduled_at && DateTime.to_iso8601(event.scheduled_at),
       room: room_label(room),
       motion: motion && motion["motion_text"],
       infoslide: motion && motion["infoslide"],
@@ -135,7 +135,7 @@ defmodule CabWeb.SessionPageHTML do
       sides:
         for room_team <- sorted_teams(room) do
           %{
-            side: side_code(room_team["position"], Cab.Format.of(session)),
+            side: side_code(room_team["position"], Cab.Format.of(event)),
             people: speaker_list(room_team)
           }
         end,

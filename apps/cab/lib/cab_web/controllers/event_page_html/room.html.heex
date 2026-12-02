@@ -3,13 +3,13 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active={if Cab.Clubs.covers?(@club_role, :owner), do: "sessions", else: "club"}
 >
   <.chrome
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
-      {@state.event["name"], spar_path(@session.uuid)}
+      {@state.engine_event["name"], spar_path(@event.uuid)}
     ]}
     here={
       gettext("Room %{room} — %{status}",
@@ -29,7 +29,7 @@
     </:seg>
     <:seg
       :if={@can_edit_ballot}
-      href={~p"/c/#{@club.uuid}/s/#{@session.uuid}/rooms/#{@room["id"]}/ballot"}
+      href={~p"/c/#{@club.uuid}/s/#{@event.uuid}/rooms/#{@room["id"]}/ballot"}
       primary={@room["Motion"] != nil}
     >
       {if @room["status"] in ["completed", "confirmed"],
@@ -44,7 +44,7 @@
     <.section title={gettext("Draw")}>
       <.table id={"room-#{@room["id"]}-draw"} rows={sorted_teams(@room)}>
         <:col :let={room_team} label={gettext("Side")} code>
-          {side_code(room_team["position"], Cab.Format.of(@session))}
+          {side_code(room_team["position"], Cab.Format.of(@event))}
         </:col>
         <:col :let={room_team} :if={!ballot_in?(@room)} label={gettext("Speakers")}>
           {speaker_names(room_team)}
@@ -60,7 +60,7 @@
         </:col>
         <:col :let={room_team} :if={ballot_in?(@room)} label={gettext("Place")} num>
           {if room_team["rank"],
-            do: place_words(room_team["rank"], Cab.Format.of(@session)),
+            do: place_words(room_team["rank"], Cab.Format.of(@event)),
             else: "—"}
         </:col>
       </.table>
@@ -97,7 +97,7 @@
       </div>
       <.form_for
         id={"room-motion-#{@room["id"]}"}
-        action={~p"/c/#{@club.uuid}/s/#{@session.uuid}/rooms/#{@room["id"]}/motion"}
+        action={~p"/c/#{@club.uuid}/s/#{@event.uuid}/rooms/#{@room["id"]}/motion"}
         description={
           if @room["Motion"],
             do: nil,
@@ -109,14 +109,14 @@
           type={:text}
           label={gettext("Motion")}
           required
-          maxlength={Cab.Sessions.max_lengths().motion_text}
+          maxlength={Cab.Events.max_lengths().motion_text}
           value={get_in(@room, ["Motion", "motion_text"])}
         />
         <:block
           name={:infoslide}
           type={:longtext}
           label={gettext("Infoslide")}
-          maxlength={Cab.Sessions.max_lengths().infoslide}
+          maxlength={Cab.Events.max_lengths().infoslide}
           hint={gettext("Optional context read before prep.")}
           value={get_in(@room, ["Motion", "infoslide"])}
         />
@@ -125,7 +125,7 @@
           type={:text}
           label={gettext("Keyword")}
           hint={gettext("Optional tag for finding the motion later.")}
-          maxlength={Cab.Sessions.max_lengths().keyword}
+          maxlength={Cab.Events.max_lengths().keyword}
           value={get_in(@room, ["Motion", "keyword"])}
         />
         <:block
@@ -149,7 +149,7 @@
     <.section title={gettext("Share this room")}>
       <.share_card
         id={"room-card-#{@room["id"]}"}
-        card={room_card(@state, @room, @session, @club)}
+        card={room_card(@state, @room, @event, @club)}
       />
     </.section>
   </div>

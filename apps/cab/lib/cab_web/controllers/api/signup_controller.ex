@@ -1,12 +1,12 @@
 defmodule CabWeb.Api.SignupController do
   use CabWeb, :controller
 
-  alias Cab.Sessions
+  alias Cab.Events
   alias CabWeb.ClubScope
 
   action_fallback CabWeb.Api.FallbackController
 
-  plug ClubScope, source: :session, require: :member
+  plug ClubScope, source: :event, require: :member
 
   # POST /api/cab/v1/sessions/:uuid/signups {"username": optional - head
   # only, signs up any approved member}. No role: the head decides
@@ -14,8 +14,8 @@ defmodule CabWeb.Api.SignupController do
   def create(conn, %{"username" => username}) when is_binary(username) do
     with :ok <- require_owner(conn),
          {:ok, participant} <-
-           Sessions.claim_place(conn.assigns.session, fn ->
-             Sessions.signup_for(conn.assigns.current_user, conn.assigns.session, username)
+           Events.claim_place(conn.assigns.event, fn ->
+             Events.signup_for(conn.assigns.current_user, conn.assigns.event, username)
            end) do
       conn
       |> put_status(201)
@@ -28,17 +28,17 @@ defmodule CabWeb.Api.SignupController do
   # included
   def create(conn, params) do
     user = conn.assigns.current_user
-    session = conn.assigns.session
+    event = conn.assigns.event
 
-    case Cab.Registrations.register(user, session, answer_params(params)) do
+    case Cab.Registrations.register(user, event, answer_params(params)) do
       {:ok, participant_id} ->
         conn
         |> put_status(201)
         |> json(%{participant_id: participant_id})
 
       {:error, {:answers, codes}} ->
-        session = Cab.Repo.preload(session, :club)
-        {_kind, fields, _values} = Cab.Registrations.form_for(session.club, user)
+        event = Cab.Repo.preload(event, :club)
+        {_kind, fields, _values} = Cab.Registrations.form_for(event.club, user)
         {:error, answer_details(fields, codes)}
 
       error ->
@@ -60,9 +60,9 @@ defmodule CabWeb.Api.SignupController do
   def delete(conn, %{"participant_id" => participant_id}) do
     with {:ok, participant_id} <- parse_id(participant_id),
          :ok <-
-           Sessions.remove_signup(
+           Events.remove_signup(
              conn.assigns.current_user,
-             conn.assigns.session,
+             conn.assigns.event,
              participant_id
            ) do
       json(conn, %{participant_id: participant_id, status: "removed"})
@@ -74,7 +74,7 @@ defmodule CabWeb.Api.SignupController do
   def remove_many(conn, params) do
     with :ok <- require_owner(conn),
          {:ok, ids} <- participant_ids(params) do
-      result = Sessions.remove_signups(conn.assigns.current_user, conn.assigns.session, ids)
+      result = Events.remove_signups(conn.assigns.current_user, conn.assigns.event, ids)
 
       json(conn, %{
         removed: result.removed,

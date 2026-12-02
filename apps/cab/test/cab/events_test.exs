@@ -1,9 +1,9 @@
-defmodule Cab.SessionsTest do
+defmodule Cab.EventsTest do
   use Cab.DataCase, async: true
 
   import Cab.Fixtures
 
-  alias Cab.Sessions
+  alias Cab.Events
 
   defp stub(fun) do
     Req.Test.stub(Core.Engine, fn conn ->
@@ -66,7 +66,7 @@ defmodule Cab.SessionsTest do
       end
     end)
 
-    assert {:ok, _session} = Sessions.open(admin, club, "Admin night")
+    assert {:ok, _event} = Events.open(admin, club, "Admin night")
     # the head (engine user 9), never the admin (70), whom the engine does not know as owner
     assert_received {:as, 9}
   end
@@ -90,25 +90,25 @@ defmodule Cab.SessionsTest do
       end
     end)
 
-    assert {:ok, session} = Sessions.open(head, club, "Tuesday night")
-    assert session.engine_event_id == 11
+    assert {:ok, event} = Events.open(head, club, "Tuesday night")
+    assert event.engine_event_id == 11
     # the round id is stamped so later reads skip the rounds lookup
-    assert session.engine_round_id == 21
-    assert session.opened_by_user_id == head.id
-    assert Sessions.get_for_club(club, session.uuid).id == session.id
+    assert event.engine_round_id == 21
+    assert event.opened_by_user_id == head.id
+    assert Events.get_for_club(club, event.uuid).id == event.id
 
     # its short link exists from the start, and asking again gives the same
     assert %Cab.ShortLinks.ShortLink{code: code} =
-             Cab.Repo.get_by(Cab.ShortLinks.ShortLink, session_id: session.id)
+             Cab.Repo.get_by(Cab.ShortLinks.ShortLink, event_id: event.id)
 
-    assert Sessions.short_url(session) == CabWeb.Endpoint.url() <> "/" <> code
-    assert Sessions.short_url(session, 3) == CabWeb.Endpoint.url() <> "/" <> code <> "/3"
+    assert Events.short_url(event) == CabWeb.Endpoint.url() <> "/" <> code
+    assert Events.short_url(event, 3) == CabWeb.Endpoint.url() <> "/" <> code <> "/3"
     assert Cab.Repo.aggregate(Cab.ShortLinks.ShortLink, :count) == 1
   end
 
   test "state with a stamped round id fans the reads out and skips no data",
        %{club: club} do
-    session = session_fixture(club, engine_event_id: 11, engine_round_id: 21)
+    event = event_fixture(club, engine_event_id: 11, engine_round_id: 21)
 
     stub(fn conn, _params ->
       case {conn.method, conn.request_path} do
@@ -126,17 +126,17 @@ defmodule Cab.SessionsTest do
       end
     end)
 
-    assert {:ok, state} = Sessions.state(%{session | club: club})
+    assert {:ok, state} = Events.state(%{event | club: club})
     assert state.round["id"] == 21
     assert [%{"id" => 41}] = state.signups
-    # rooms are numbered inside the session; the engine id stays the address
+    # rooms are numbered inside the event; the engine id stays the address
     assert [%{"id" => 71, "no" => 1}] = state.rooms
     assert state.stage == :running
   end
 
   test "signup registers self without a role choice while :signup", %{club: club} do
     user = user_fixture(%{node_user_id: 44, name: "Ann B"})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     stub(fn conn, params ->
       state_stub(conn, []) ||
@@ -152,39 +152,39 @@ defmodule Cab.SessionsTest do
         end
     end)
 
-    assert {:ok, %{"id" => 41}} = Sessions.signup(user, session)
+    assert {:ok, %{"id" => 41}} = Events.signup(user, event)
   end
 
   test "signup is 409-gated once sign-ups close", %{club: club} do
     user = user_fixture(%{node_user_id: 44})
-    closed = closed_session_fixture(club, engine_event_id: 11)
+    closed = closed_event_fixture(club, engine_event_id: 11)
 
     stub(fn conn, _params -> state_stub(conn, []) end)
 
-    assert {:error, :conflict, message} = Sessions.signup(user, closed)
+    assert {:error, :conflict, message} = Events.signup(user, closed)
     assert message =~ "Registration is not open."
   end
 
-  test "successful writes announce the session; refused ones stay silent", %{club: club} do
-    session = session_fixture(club, engine_event_id: 11)
-    uuid = session.uuid
-    Sessions.subscribe(session)
+  test "successful writes announce the event; refused ones stay silent", %{club: club} do
+    event = event_fixture(club, engine_event_id: 11)
+    uuid = event.uuid
+    Events.subscribe(event)
 
     stub(fn conn, _params -> state_stub(conn, []) end)
 
-    assert {:ok, closed} = Sessions.close_signups(session)
+    assert {:ok, closed} = Events.close_signups(event)
     # the change notice carries the state the writer read once
-    assert_receive {:session_state, ^uuid, %{stage: _}}
+    assert_receive {:event_state, ^uuid, %{stage: _}}
 
     # a refused write (409 gate) broadcasts nothing
-    assert {:error, :conflict, _} = Sessions.close_signups(%{closed | club: club})
-    refute_receive {:session_state, _, _}, 50
+    assert {:error, :conflict, _} = Events.close_signups(%{closed | club: club})
+    refute_receive {:event_state, _, _}, 50
   end
 
   test "simultaneous changes share their state reads", %{club: club} do
-    session = session_fixture(club, engine_event_id: 11)
-    uuid = session.uuid
-    Sessions.subscribe(session)
+    event = event_fixture(club, engine_event_id: 11)
+    uuid = event.uuid
+    Events.subscribe(event)
     {:ok, reads} = Agent.start_link(fn -> 0 end)
 
     stub(fn conn, _params ->
@@ -197,102 +197,102 @@ defmodule Cab.SessionsTest do
     end)
 
     1..20
-    |> Enum.map(fn _ -> Task.async(fn -> Sessions.broadcast(session) end) end)
+    |> Enum.map(fn _ -> Task.async(fn -> Events.broadcast(event) end) end)
     |> Enum.each(&Task.await/1)
 
-    assert_receive {:session_state, ^uuid, _}
+    assert_receive {:event_state, ^uuid, _}
     # twenty changes, a handful of reads at most
     assert Agent.get(reads, & &1) <= 3
   end
 
   describe "allocator draft" do
     setup %{club: club} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
 
       signups =
         [%{"id" => 90, "role" => "adjudicator", "display_name" => "Judge"}] ++
           for(i <- 1..8, do: %{"id" => i, "role" => "speaker", "display_name" => "S#{i}"})
 
       stub(fn conn, _params -> state_stub(conn, signups) end)
-      %{session: session, signups: signups}
+      %{event: event, signups: signups}
     end
 
-    test "simultaneous drags from several tabs all land", %{session: session, signups: signups} do
+    test "simultaneous drags from several tabs all land", %{event: event, signups: signups} do
       slots = ["1:judge" | for(side <- ~w(og oo cg co), n <- [1, 2], do: "1:#{side}:#{n}")]
       pids = [90 | Enum.to_list(1..8)]
 
       Enum.zip(pids, slots)
-      |> Enum.map(fn {pid, slot} -> Task.async(fn -> Sessions.place(session, pid, slot) end) end)
+      |> Enum.map(fn {pid, slot} -> Task.async(fn -> Events.place(event, pid, slot) end) end)
       |> Enum.each(&({:ok, _} = Task.await(&1)))
 
-      draft = Sessions.draft(Cab.Sessions.get_by_uuid(session.uuid), signups)
+      draft = Events.draft(Cab.Events.get_by_uuid(event.uuid), signups)
       assert map_size(draft) == 9
       assert draft["1:judge"] == 90
     end
 
-    test "place, swap on an occupied slot, unplace", %{session: session, signups: signups} do
-      {:ok, session} = Sessions.place(session, 1, "1:og:1")
-      {:ok, session} = Sessions.place(session, 2, "1:oo:1")
-      assert Sessions.draft(session, signups) == %{"1:og:1" => 1, "1:oo:1" => 2}
+    test "place, swap on an occupied slot, unplace", %{event: event, signups: signups} do
+      {:ok, event} = Events.place(event, 1, "1:og:1")
+      {:ok, event} = Events.place(event, 2, "1:oo:1")
+      assert Events.draft(event, signups) == %{"1:og:1" => 1, "1:oo:1" => 2}
 
       # dropping 1 onto 2's slot swaps them
-      {:ok, session} = Sessions.place(session, 1, "1:oo:1")
-      assert Sessions.draft(session, signups) == %{"1:oo:1" => 1, "1:og:1" => 2}
+      {:ok, event} = Events.place(event, 1, "1:oo:1")
+      assert Events.draft(event, signups) == %{"1:oo:1" => 1, "1:og:1" => 2}
 
-      {:ok, session} = Sessions.unplace(session, 1)
-      assert Sessions.draft(session, signups) == %{"1:og:1" => 2}
+      {:ok, event} = Events.unplace(event, 1)
+      assert Events.draft(event, signups) == %{"1:og:1" => 2}
     end
 
-    test "anyone fits any slot; slots must exist", %{session: session} do
-      assert {:ok, _} = Sessions.place(session, 90, "1:og:1")
-      assert {:ok, _} = Sessions.place(session, 1, "1:judge")
-      assert {:error, "That seat doesn't exist."} = Sessions.place(session, 1, "3:og:1")
+    test "anyone fits any slot; slots must exist", %{event: event} do
+      assert {:ok, _} = Events.place(event, 90, "1:og:1")
+      assert {:ok, _} = Events.place(event, 1, "1:judge")
+      assert {:error, "That seat doesn't exist."} = Events.place(event, 1, "3:og:1")
     end
 
-    test "people who left the signups drop out of the draft", %{session: session} do
-      {:ok, session} = Sessions.place(session, 1, "1:og:1")
-      assert Sessions.draft(session, [%{"id" => 2, "role" => "speaker"}]) == %{}
+    test "people who left the signups drop out of the draft", %{event: event} do
+      {:ok, event} = Events.place(event, 1, "1:og:1")
+      assert Events.draft(event, [%{"id" => 2, "role" => "speaker"}]) == %{}
     end
 
     test "the head sets the room count by hand and back to automatic",
-         %{session: session, signups: signups} do
+         %{event: event, signups: signups} do
       # nine people: one room automatically
-      assert Sessions.rooms_for(session, signups) == 1
-      assert {:error, "That seat doesn't exist."} = Sessions.place(session, 1, "3:og:1")
+      assert Events.rooms_for(event, signups) == 1
+      assert {:error, "That seat doesn't exist."} = Events.place(event, 1, "3:og:1")
 
       # three rooms by hand (digits from a form work too); room 3 exists now
-      assert {:ok, session} = Sessions.set_draft_rooms(session, "3")
-      assert session.draft_rooms == 3
-      assert Sessions.rooms_for(session, signups) == 3
-      {:ok, _} = Sessions.place(session, 1, "1:og:1")
-      {:ok, session} = Sessions.place(session, 2, "3:og:1")
-      assert Sessions.draft(session, signups) == %{"1:og:1" => 1, "3:og:1" => 2}
+      assert {:ok, event} = Events.set_draft_rooms(event, "3")
+      assert event.draft_rooms == 3
+      assert Events.rooms_for(event, signups) == 3
+      {:ok, _} = Events.place(event, 1, "1:og:1")
+      {:ok, event} = Events.place(event, 2, "3:og:1")
+      assert Events.draft(event, signups) == %{"1:og:1" => 1, "3:og:1" => 2}
 
       # the choice survives a reload
-      assert Sessions.get_by_uuid(session.uuid).draft_rooms == 3
+      assert Events.get_by_uuid(event.uuid).draft_rooms == 3
 
       # fewer rooms: whoever sat past the new count goes back to the tray
-      assert {:ok, session} = Sessions.set_draft_rooms(session, 2)
-      assert session.draft_allocation == %{"1:og:1" => 1}
+      assert {:ok, event} = Events.set_draft_rooms(event, 2)
+      assert event.draft_allocation == %{"1:og:1" => 1}
 
       # automatic again: the count follows the sign-ups
-      assert {:ok, session} = Sessions.set_draft_rooms(session, "automatic")
-      assert session.draft_rooms == nil
-      assert Sessions.rooms_for(session, signups) == 1
-      assert Sessions.draft(session, signups) == %{"1:og:1" => 1}
+      assert {:ok, event} = Events.set_draft_rooms(event, "automatic")
+      assert event.draft_rooms == nil
+      assert Events.rooms_for(event, signups) == 1
+      assert Events.draft(event, signups) == %{"1:og:1" => 1}
 
       # sensible bounds: 1 to 20
       for bad <- [0, 21, -1, "x", "2.5", 1.5] do
         assert {:error, %{rooms: "The number of rooms is 1 to 20, or automatic."}} =
-                 Sessions.set_draft_rooms(session, bad)
+                 Events.set_draft_rooms(event, bad)
       end
 
-      assert {:ok, %{draft_rooms: 20}} = Sessions.set_draft_rooms(session, 20)
-      assert {:ok, %{draft_rooms: 1}} = Sessions.set_draft_rooms(session, 1)
+      assert {:ok, %{draft_rooms: 20}} = Events.set_draft_rooms(event, 20)
+      assert {:ok, %{draft_rooms: 1}} = Events.set_draft_rooms(event, 1)
     end
 
     test "start makes exactly the rooms of a count set by hand",
-         %{head: head, session: session, signups: signups} do
+         %{head: head, event: event, signups: signups} do
       test_pid = self()
 
       stub(fn conn, params ->
@@ -309,93 +309,93 @@ defmodule Cab.SessionsTest do
 
       # nine people would be one room anyway; the head says one, and
       # a second automatic room never appears
-      {:ok, session} = Sessions.set_draft_rooms(session, 1)
+      {:ok, event} = Events.set_draft_rooms(event, 1)
       slots = ["1:judge" | for(side <- ~w(og oo cg co), n <- [1, 2], do: "1:#{side}:#{n}")]
 
       for {pid, slot} <- Enum.zip([90 | Enum.to_list(1..8)], slots),
-          do: {:ok, _} = Sessions.place(session, pid, slot)
+          do: {:ok, _} = Events.place(event, pid, slot)
 
-      {:ok, session} = Sessions.set_draft_rooms(session, 2)
+      {:ok, event} = Events.set_draft_rooms(event, 2)
 
       # an empty second room is refused, nothing is created
       assert {:error, %{rooms: "Every room needs an adjudicator."}} =
-               Sessions.start_from_draft(head, session)
+               Events.start_from_draft(head, event)
 
       refute_received {:room, _}
       # the refused start leaves registration open
-      assert Sessions.get_by_uuid(session.uuid).signups_closed_at == nil
+      assert Events.get_by_uuid(event.uuid).signups_closed_at == nil
 
-      {:ok, session} = Sessions.set_draft_rooms(session, 1)
-      assert {:ok, 1} = Sessions.start_from_draft(head, session)
+      {:ok, event} = Events.set_draft_rooms(event, 1)
+      assert {:ok, 1} = Events.start_from_draft(head, event)
       assert_received {:room, %{"teams" => [_, _, _, _]}}
       refute_received {:room, _}
     end
 
     test "the room count is fixed once the rooms are made", %{club: club} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub(fn conn, _params -> state_stub(conn, [], [%{"id" => 71, "status" => "pending"}]) end)
 
       assert {:error, :conflict, "The rooms are fixed once the spar runs."} =
-               Sessions.set_draft_rooms(session, 2)
+               Events.set_draft_rooms(event, 2)
     end
   end
 
   test "room_count is the only automatic part: ceil(people / 9), at least one" do
     people = fn n -> for i <- 1..n, do: %{"id" => i, "role" => "speaker"} end
 
-    assert Sessions.room_count([]) == 1
-    assert Sessions.room_count(people.(9)) == 1
-    assert Sessions.room_count(people.(10)) == 2
+    assert Events.room_count([]) == 1
+    assert Events.room_count(people.(9)) == 1
+    assert Events.room_count(people.(10)) == 2
     # 13 speakers and a judge
-    assert Sessions.room_count(people.(14)) == 2
-    assert Sessions.room_count(people.(19)) == 3
+    assert Events.room_count(people.(14)) == 2
+    assert Events.room_count(people.(19)) == 3
   end
 
   test "an Australs room seats seven: six speakers and a judge" do
     people = fn n -> for i <- 1..n, do: %{"id" => i, "role" => "speaker"} end
     aus = Cab.Format.get("aus")
 
-    assert Sessions.room_count(people.(7), aus) == 1
-    assert Sessions.room_count(people.(8), aus) == 2
-    assert Sessions.room_count(people.(14), aus) == 2
-    assert Sessions.rooms_for(%Cab.Sessions.Session{format: "aus"}, people.(15)) == 3
+    assert Events.room_count(people.(7), aus) == 1
+    assert Events.room_count(people.(8), aus) == 2
+    assert Events.room_count(people.(14), aus) == 2
+    assert Events.rooms_for(%Cab.Events.Event{format: "aus"}, people.(15)) == 3
   end
 
   test "close_signups / reopen_signups flip the registration window", %{club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     stub(fn conn, _params -> state_stub(conn, []) end)
 
-    assert {:ok, closed} = Sessions.close_signups(session)
+    assert {:ok, closed} = Events.close_signups(event)
     assert %DateTime{} = closed.signups_closed_at
 
     # already closed -> conflict
-    assert {:error, :conflict, message} = Sessions.close_signups(%{closed | club: club})
+    assert {:error, :conflict, message} = Events.close_signups(%{closed | club: club})
     assert message =~ "only be closed while it is open"
 
-    assert {:ok, reopened} = Sessions.reopen_signups(%{closed | club: club})
+    assert {:ok, reopened} = Events.reopen_signups(%{closed | club: club})
     assert reopened.signups_closed_at == nil
 
     # reopen only while closed
-    assert {:error, :conflict, message} = Sessions.reopen_signups(%{reopened | club: club})
+    assert {:error, :conflict, message} = Events.reopen_signups(%{reopened | club: club})
     assert message =~ "only reopen while it is closed"
 
     # rooms made -> neither close nor reopen
     stub(fn conn, _params -> state_stub(conn, [], [%{"id" => 71, "status" => "pending"}]) end)
 
-    assert {:error, :conflict, _} = Sessions.close_signups(%{reopened | club: club})
+    assert {:error, :conflict, _} = Events.close_signups(%{reopened | club: club})
   end
 
   test "state/1 derives the stage from engine data + the registration window", %{club: club} do
-    open_session = session_fixture(club, engine_event_id: 11)
-    closed_session = closed_session_fixture(club, engine_event_id: 11)
+    open_event = event_fixture(club, engine_event_id: 11)
+    closed_event = closed_event_fixture(club, engine_event_id: 11)
 
-    for {session, event_status, rooms, expected} <- [
-          {open_session, "scheduled", [], :signup},
-          {closed_session, "scheduled", [], :closed},
-          {open_session, "scheduled", [%{"id" => 71, "status" => "pending"}], :running},
-          {closed_session, "scheduled", [%{"id" => 71, "status" => "pending"}], :running},
-          {closed_session, "completed", [%{"id" => 71, "status" => "confirmed"}], :done}
+    for {event, event_status, rooms, expected} <- [
+          {open_event, "scheduled", [], :signup},
+          {closed_event, "scheduled", [], :closed},
+          {open_event, "scheduled", [%{"id" => 71, "status" => "pending"}], :running},
+          {closed_event, "scheduled", [%{"id" => 71, "status" => "pending"}], :running},
+          {closed_event, "completed", [%{"id" => 71, "status" => "confirmed"}], :done}
         ] do
       stub(fn conn, _params ->
         case conn.request_path do
@@ -406,7 +406,7 @@ defmodule Cab.SessionsTest do
         end
       end)
 
-      assert {:ok, state} = Sessions.state(session)
+      assert {:ok, state} = Events.state(event)
       assert state.stage == expected
       assert state.signups == [%{"id" => 41, "role" => "speaker"}]
     end
@@ -432,7 +432,7 @@ defmodule Cab.SessionsTest do
 
   test "make_rooms/3 creates rooms exactly as composed, irons included",
        %{head: head, club: club} do
-    session = closed_session_fixture(club, engine_event_id: 11)
+    event = closed_event_fixture(club, engine_event_id: 11)
     {speakers, judges} = signup_cast()
     test_pid = self()
 
@@ -452,7 +452,7 @@ defmodule Cab.SessionsTest do
       }
     ]
 
-    assert {:ok, 1} = Sessions.make_rooms(head, session, composition)
+    assert {:ok, 1} = Events.make_rooms(head, event, composition)
     assert_received {:room, room_params}
     assert [%{"participant_id" => 99, "role" => "chair"}] = room_params["adjudicators"]
 
@@ -472,7 +472,7 @@ defmodule Cab.SessionsTest do
       }
     ]
 
-    assert {:ok, 1} = Sessions.make_rooms(head, session, iron_composition)
+    assert {:ok, 1} = Events.make_rooms(head, event, iron_composition)
     assert_received {:room, room_params}
 
     assert [
@@ -483,15 +483,15 @@ defmodule Cab.SessionsTest do
            ] = room_params["teams"]
 
     # the start is recorded on cab's row - lists read it, not the engine
-    recorded = Sessions.get_by_uuid(session.uuid)
+    recorded = Events.get_by_uuid(event.uuid)
     assert %DateTime{} = recorded.started_at
     assert recorded.rooms_count == 1
-    assert Sessions.stage_of(recorded) == :running
+    assert Events.stage_of(recorded) == :running
   end
 
   test "make_rooms/3 re-roles people to where the head dragged them",
        %{head: head, club: club} do
-    session = closed_session_fixture(club, engine_event_id: 11)
+    event = closed_event_fixture(club, engine_event_id: 11)
     {speakers, judges} = signup_cast()
     test_pid = self()
 
@@ -512,7 +512,7 @@ defmodule Cab.SessionsTest do
       %{"adjudicator_participant_id" => 8, "teams" => [[1, 2], [3, 4], [5, 6], [99]]}
     ]
 
-    assert {:ok, 1} = Sessions.make_rooms(head, session, composition)
+    assert {:ok, 1} = Events.make_rooms(head, event, composition)
     assert_received {:role, 8, "adjudicator"}
     assert_received {:role, 99, "speaker"}
     # people already in the right role are not rewritten
@@ -520,7 +520,7 @@ defmodule Cab.SessionsTest do
   end
 
   test "make_rooms/3 is gated on :closed", %{head: head, club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     {speakers, judges} = signup_cast()
 
     stub(fn conn, _params -> state_stub(conn, speakers ++ judges) end)
@@ -529,13 +529,13 @@ defmodule Cab.SessionsTest do
       %{"adjudicator_participant_id" => 99, "teams" => [[1, 2], [3, 4], [5, 6], [7, 8]]}
     ]
 
-    assert {:error, :conflict, message} = Sessions.make_rooms(head, session, composition)
+    assert {:error, :conflict, message} = Events.make_rooms(head, event, composition)
     assert message =~ "Rooms are made after registration closes"
   end
 
   test "make_rooms/3 validates the composition against the signups",
        %{head: head, club: club} do
-    session = closed_session_fixture(club, engine_event_id: 11)
+    event = closed_event_fixture(club, engine_event_id: 11)
     {speakers, judges} = signup_cast()
 
     stub(fn conn, _params -> state_stub(conn, speakers ++ judges) end)
@@ -547,47 +547,47 @@ defmodule Cab.SessionsTest do
     full = [[1, 2], [3, 4], [5, 6], [7, 8]]
 
     # a stranger cannot sit anywhere; nobody twice, chair included
-    assert {:error, %{rooms: message}} = Sessions.make_rooms(head, session, compose.(1, full))
+    assert {:error, %{rooms: message}} = Events.make_rooms(head, event, compose.(1, full))
     assert message =~ "placed in two seats"
 
     assert {:error, %{rooms: message}} =
-             Sessions.make_rooms(head, session, compose.(99, [[1, 2], [3, 4], [5, 6], [7, 999]]))
+             Events.make_rooms(head, event, compose.(99, [[1, 2], [3, 4], [5, 6], [7, 999]]))
 
     assert message =~ "isn't in this spar"
 
     assert {:error, %{rooms: message}} =
-             Sessions.make_rooms(head, session, compose.(99, [[1, 2], [3, 4], [5, 6], [7, 1]]))
+             Events.make_rooms(head, event, compose.(99, [[1, 2], [3, 4], [5, 6], [7, 1]]))
 
     assert message =~ "placed in two seats"
 
     # shape: 4 teams of 1-2 (irons allowed, empties not), adjudicator
     # required, non-empty list
     assert {:error, %{rooms: message}} =
-             Sessions.make_rooms(head, session, compose.(99, [[1, 2], [3, 4], [5, 6]]))
+             Events.make_rooms(head, event, compose.(99, [[1, 2], [3, 4], [5, 6]]))
 
     assert message =~ "teams of one to 2 speakers"
 
     assert {:error, %{rooms: message}} =
-             Sessions.make_rooms(head, session, compose.(99, [[1, 2], [3, 4], [5, 6], []]))
+             Events.make_rooms(head, event, compose.(99, [[1, 2], [3, 4], [5, 6], []]))
 
     assert message =~ "teams of one to 2 speakers"
 
     assert {:error, %{rooms: message}} =
-             Sessions.make_rooms(
+             Events.make_rooms(
                head,
-               session,
+               event,
                compose.(99, [[1, 2], [3, 4], [5, 6], [7, 8, 1]])
              )
 
     assert message =~ "teams of one to 2 speakers"
 
     assert {:error, %{rooms: message}} =
-             Sessions.make_rooms(head, session, [%{"teams" => full}])
+             Events.make_rooms(head, event, [%{"teams" => full}])
 
     assert message =~ "Every room needs an adjudicator."
 
-    assert {:error, %{rooms: _}} = Sessions.make_rooms(head, session, [])
-    assert {:error, %{rooms: _}} = Sessions.make_rooms(head, session, "nope")
+    assert {:error, %{rooms: _}} = Events.make_rooms(head, event, [])
+    assert {:error, %{rooms: _}} = Events.make_rooms(head, event, "nope")
 
     # integer-strings (the HTML compose form) parse fine - but then
     # the engine call runs, so stub the room POST too
@@ -601,7 +601,7 @@ defmodule Cab.SessionsTest do
     strings =
       compose.("99", [["1", "2"], ["3", "4"], ["5", "6"], ["7", "8"]])
 
-    assert {:ok, 1} = Sessions.make_rooms(head, session, strings)
+    assert {:ok, 1} = Events.make_rooms(head, event, strings)
   end
 
   test "signup_for signs an approved member up on the head's behalf",
@@ -609,7 +609,7 @@ defmodule Cab.SessionsTest do
     member = user_fixture(%{node_user_id: 44, name: "Ann B"})
     membership_fixture(member, club)
     outsider = user_fixture(%{node_user_id: 55})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
 
     stub(fn conn, params ->
@@ -621,7 +621,7 @@ defmodule Cab.SessionsTest do
         end
     end)
 
-    assert {:ok, %{"id" => 41}} = Sessions.signup_for(head, session, member.username)
+    assert {:ok, %{"id" => 41}} = Events.signup_for(head, event, member.username)
 
     # registered AS the head, FOR the member's engine user
     assert_received {:added, %{"id" => 9}, params}
@@ -633,9 +633,9 @@ defmodule Cab.SessionsTest do
            }
 
     # only approved members
-    assert {:error, message} = Sessions.signup_for(head, session, outsider.username)
+    assert {:error, message} = Events.signup_for(head, event, outsider.username)
     assert message =~ "is not a member of this club"
-    assert {:error, message} = Sessions.signup_for(head, session, "who-dis")
+    assert {:error, message} = Events.signup_for(head, event, "who-dis")
     assert message =~ "is not a member of this club"
   end
 
@@ -645,7 +645,7 @@ defmodule Cab.SessionsTest do
     membership_fixture(member, club)
     other = user_fixture(%{node_user_id: 55})
     membership_fixture(other, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
 
     participants = [
@@ -667,26 +667,26 @@ defmodule Cab.SessionsTest do
     end)
 
     # a member cannot remove someone else's signup
-    assert {:error, :forbidden} = Sessions.remove_signup(member, session, 42)
+    assert {:error, :forbidden} = Events.remove_signup(member, event, 42)
     refute_received {:deleted, _pid, _claims}
 
     # self-removal - the engine call still runs as the club head
     # (participant deletion is owner-only in the engine); the name is
     # overwritten first, so the archived row keeps nothing personal
-    assert :ok = Sessions.remove_signup(member, session, 41)
+    assert :ok = Events.remove_signup(member, event, 41)
     assert_received {:renamed, "41", "removed"}
     assert_received {:deleted, "41", %{"id" => 9}}
 
     # the head removes anyone
-    assert :ok = Sessions.remove_signup(head, session, 42)
+    assert :ok = Events.remove_signup(head, event, 42)
     assert_received {:deleted, "42", %{"id" => 9}}
 
     assert {:error, "That person isn't in this spar."} =
-             Sessions.remove_signup(head, session, 77)
+             Events.remove_signup(head, event, 77)
   end
 
   test "remove_signup: once rooms exist only the waitlist can go", %{head: head, club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
 
     participants = [
@@ -716,12 +716,12 @@ defmodule Cab.SessionsTest do
         end
     end)
 
-    assert {:error, :conflict, message} = Sessions.remove_signup(head, session, 41)
+    assert {:error, :conflict, message} = Events.remove_signup(head, event, 41)
     assert message =~ "Seated is seated in a room"
-    assert {:error, :conflict, _} = Sessions.remove_signup(head, session, 43)
+    assert {:error, :conflict, _} = Events.remove_signup(head, event, 43)
     refute_received {:deleted, _}
 
-    assert :ok = Sessions.remove_signup(head, session, 42)
+    assert :ok = Events.remove_signup(head, event, 42)
     assert_received {:deleted, "42"}
   end
 
@@ -729,7 +729,7 @@ defmodule Cab.SessionsTest do
        %{head: head, club: club} do
     member = user_fixture(%{node_user_id: 44})
     membership_fixture(member, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
 
     participants = [
@@ -761,7 +761,7 @@ defmodule Cab.SessionsTest do
 
     # a member: only their own signup goes
     assert %{removed: [41], refused: [{43, refused}]} =
-             Sessions.remove_signups(member, session, [41, 43])
+             Events.remove_signups(member, event, [41, 43])
 
     assert refused == "Only the club head can remove other people."
     assert_received {:deleted, "41"}
@@ -769,7 +769,7 @@ defmodule Cab.SessionsTest do
 
     # the head: everyone not seated, duplicates once, order kept
     assert %{removed: [43], refused: [{42, seated}, {77, missing}]} =
-             Sessions.remove_signups(head, session, [42, 43, 43, 77])
+             Events.remove_signups(head, event, [42, 43, 43, 77])
 
     assert seated =~ "Seated is seated in a room"
     assert missing == "That person isn't in this spar."
@@ -778,7 +778,7 @@ defmodule Cab.SessionsTest do
   end
 
   test "delete_rooms removes pending rooms only", %{head: head, club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
 
     rooms_stub = fn rooms ->
@@ -797,31 +797,31 @@ defmodule Cab.SessionsTest do
       end)
     end
 
-    session
+    event
     |> Ecto.Changeset.change(started_at: DateTime.utc_now(:second), rooms_count: 2)
     |> Cab.Repo.update!()
 
     rooms_stub.([%{"id" => 71, "status" => "pending"}, %{"id" => 72, "status" => "pending"}])
-    assert {:ok, 2} = Sessions.delete_rooms(head, session)
+    assert {:ok, 2} = Events.delete_rooms(head, event)
     assert_received {:deleted_room, "71"}
     assert_received {:deleted_room, "72"}
 
     # the recorded start is cleared with the rooms
-    recorded = Sessions.get_by_uuid(session.uuid)
+    recorded = Events.get_by_uuid(event.uuid)
     assert {recorded.started_at, recorded.rooms_count} == {nil, 0}
 
     rooms_stub.([%{"id" => 71, "status" => "pending"}, %{"id" => 72, "status" => "judging"}])
-    assert {:error, "Rooms can only be deleted" <> _} = Sessions.delete_rooms(head, session)
+    assert {:error, "Rooms can only be deleted" <> _} = Events.delete_rooms(head, event)
     refute_received {:deleted_room, _id}
 
     rooms_stub.([])
-    assert {:error, "This spar has no rooms to delete."} = Sessions.delete_rooms(head, session)
+    assert {:error, "This spar has no rooms to delete."} = Events.delete_rooms(head, event)
   end
 
   test "editing a confirmed ballot: head only, unconfirm + replace + reconfirm, never wiped",
        %{head: head, club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
     confirmed = %{engine_room() | "status" => "confirmed"}
 
@@ -850,12 +850,12 @@ defmodule Cab.SessionsTest do
     scores = ballot_scores([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
 
     # the chair cannot edit once confirmed - the ballot is the head's
-    assert {:error, :forbidden} = Sessions.submit_ballot(judge, session, 71, scores)
+    assert {:error, :forbidden} = Events.submit_ballot(judge, event, 71, scores)
     refute_received {:unconfirmed, _}
 
     # the head edits: cab unconfirms as the head, the resubmission
     # replaces the ballot atomically and it re-confirms right after
-    assert :ok = Sessions.submit_ballot(head, session, 71, scores)
+    assert :ok = Events.submit_ballot(head, event, 71, scores)
     assert_received {:unconfirmed, %{"id" => 9}}
     assert_received {:scores, %{"teamRankings" => [_ | _]}}
     assert_received :confirmed
@@ -863,7 +863,7 @@ defmodule Cab.SessionsTest do
 
   test "cancel archives the engine event and removes the gateway row",
        %{head: head, club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
 
     stub(fn conn, _params ->
@@ -875,13 +875,13 @@ defmodule Cab.SessionsTest do
         end
     end)
 
-    assert {:ok, _deleted} = Sessions.cancel(head, session)
+    assert {:ok, _deleted} = Events.cancel(head, event)
     assert_received :event_deleted
-    assert Sessions.get_by_uuid(session.uuid) == nil
+    assert Events.get_by_uuid(event.uuid) == nil
   end
 
-  test "only a session nobody signed up for can be deleted", %{head: head, club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+  test "only an event nobody signed up for can be deleted", %{head: head, club: club} do
+    event = event_fixture(club, engine_event_id: 11)
     test_pid = self()
     {:ok, world} = Agent.start_link(fn -> {[], []} end)
 
@@ -900,20 +900,20 @@ defmodule Cab.SessionsTest do
 
     # one sign-up is enough to keep it
     Agent.update(world, fn _ -> {[signup], []} end)
-    assert {:error, :conflict, message} = Sessions.cancel(head, session)
+    assert {:error, :conflict, message} = Events.cancel(head, event)
     assert message =~ "People signed up for this spar"
 
     # rooms (and with them any ballot) keep it too
     Agent.update(world, fn _ -> {[signup], [%{"id" => 71, "status" => "confirmed"}]} end)
-    assert {:error, :conflict, message} = Sessions.cancel(head, session)
+    assert {:error, :conflict, message} = Events.cancel(head, event)
     assert message =~ "This spar has rooms"
 
     refute_received :event_deleted
-    assert Sessions.get_by_uuid(session.uuid)
+    assert Events.get_by_uuid(event.uuid)
 
     # once everyone is gone again, it can go
     Agent.update(world, fn _ -> {[], []} end)
-    assert {:ok, _deleted} = Sessions.cancel(head, session)
+    assert {:ok, _deleted} = Events.cancel(head, event)
     assert_received :event_deleted
   end
 
@@ -993,14 +993,14 @@ defmodule Cab.SessionsTest do
   test "submit_ballot derives ranks from totals, submits as the judge and confirms as the head",
        %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     stub_ballot_room(engine_room(), self())
 
     # totals: p2 157 > p1 151 > p3 149 > p4 147
     scores =
       ballot_scores([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
 
-    assert :ok = Sessions.submit_ballot(judge, session, 71, scores)
+    assert :ok = Events.submit_ballot(judge, event, 71, scores)
 
     # the ballot goes in as the judge (engine chair guard applies)
     assert_received {:scores, %{"id" => 77}, params}
@@ -1045,7 +1045,7 @@ defmodule Cab.SessionsTest do
 
   test "an Australs ballot: six scores, the higher total wins", %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11, format: "aus")
+    event = event_fixture(club, engine_event_id: 11, format: "aus")
     stub_ballot_room(australs_room(), self())
 
     scores =
@@ -1058,7 +1058,7 @@ defmodule Cab.SessionsTest do
         }
       end
 
-    assert :ok = Sessions.submit_ballot(judge, session, 71, scores)
+    assert :ok = Events.submit_ballot(judge, event, 71, scores)
     assert_received {:scores, %{"id" => 77}, params}
 
     assert params["teamRankings"] == [
@@ -1070,9 +1070,9 @@ defmodule Cab.SessionsTest do
 
     # a BP-shaped ballot doesn't fit an Australs room
     assert {:error, %{scores: message}} =
-             Sessions.submit_ballot(
+             Events.submit_ballot(
                judge,
-               session,
+               event,
                71,
                ballot_scores([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
              )
@@ -1082,7 +1082,7 @@ defmodule Cab.SessionsTest do
 
   test "submit_ballot maps an iron speech onto the teammate's slot", %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     stub_ballot_room(engine_room(), self())
 
     # participant 301 speaks both OG speeches (iron) - second score
@@ -1094,7 +1094,7 @@ defmodule Cab.SessionsTest do
           %{"position" => 1, "speaker_participant_id" => 301, "iron" => true, "score" => 75.0}
         ]
 
-    assert :ok = Sessions.submit_ballot(judge, session, 71, scores)
+    assert :ok = Events.submit_ballot(judge, event, 71, scores)
     assert_received {:scores, _claims, params}
 
     speaks = Map.new(params["speakerScores"], &{&1["room_speaker_id"], &1["score"]})
@@ -1113,7 +1113,7 @@ defmodule Cab.SessionsTest do
 
   test "an iron team's marked speech goes to the engine as is_iron", %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     # the draw's OG is an iron: participant 301 holds both slots
     iron_room =
@@ -1138,7 +1138,7 @@ defmodule Cab.SessionsTest do
           %{"position" => 1, "speaker_participant_id" => 301, "iron" => true, "score" => 75.0}
         ]
 
-    assert :ok = Sessions.submit_ballot(judge, session, 71, scores)
+    assert :ok = Events.submit_ballot(judge, event, 71, scores)
     assert_received {:scores, _claims, params}
 
     irons = for %{"is_iron" => true} = s <- params["speakerScores"], do: s
@@ -1147,12 +1147,12 @@ defmodule Cab.SessionsTest do
 
   test "submit_ballot rejects tied team totals naming the total", %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     stub_ballot_room(engine_room(), self())
 
     scores = ballot_scores([{1, 151}, {2, 151}, {3, 149}, {4, 147}])
 
-    assert {:error, %{scores: message}} = Sessions.submit_ballot(judge, session, 71, scores)
+    assert {:error, %{scores: message}} = Events.submit_ballot(judge, event, 71, scores)
     assert message =~ "151"
     assert message =~ "Teams can't tie"
     refute_received {:scores, _claims, _params}
@@ -1160,7 +1160,7 @@ defmodule Cab.SessionsTest do
 
   test "submit_ballot validates score bounds and whole points", %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     for bad <- [49, 101, 75.5, nil, "76"] do
       scores =
@@ -1170,19 +1170,19 @@ defmodule Cab.SessionsTest do
             %{"position" => 1, "speaker_participant_id" => 302, "score" => 75.0}
           ]
 
-      assert {:error, %{scores: message}} = Sessions.submit_ballot(judge, session, 71, scores)
+      assert {:error, %{scores: message}} = Events.submit_ballot(judge, event, 71, scores)
       assert message =~ "whole points from 50 to 100"
     end
 
     # not two entries per team
     assert {:error, %{scores: message}} =
-             Sessions.submit_ballot(judge, session, 71, ballot_scores([{1, 151}, {2, 157}]))
+             Events.submit_ballot(judge, event, 71, ballot_scores([{1, 151}, {2, 157}]))
 
     assert message =~ "8 scores"
   end
 
   test "submit_ballot is judge-or-head only", %{club: club, head: head} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     scores = ballot_scores([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
 
     # a member who is neither the room's chair nor the head -> forbidden
@@ -1190,17 +1190,17 @@ defmodule Cab.SessionsTest do
     membership_fixture(outsider, club)
     stub_ballot_room(engine_room(77), self())
 
-    assert {:error, :forbidden} = Sessions.submit_ballot(outsider, session, 71, scores)
+    assert {:error, :forbidden} = Events.submit_ballot(outsider, event, 71, scores)
     refute_received {:scores, _claims, _params}
 
     # the head is not the chair but submits under full control
-    assert :ok = Sessions.submit_ballot(head, session, 71, scores)
+    assert :ok = Events.submit_ballot(head, event, 71, scores)
     assert_received {:scores, %{"id" => 9}, _params}
     assert_received {:confirmed, %{"id" => 9}}
   end
 
   test "set_prep_until moves the end of prep in the engine, or clears it", %{club: club} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     ends = DateTime.add(DateTime.utc_now(:second), 900, :second)
     test_pid = self()
 
@@ -1212,11 +1212,11 @@ defmodule Cab.SessionsTest do
       end
     end)
 
-    assert {:ok, _} = Sessions.set_prep_until(session, 71, ends)
+    assert {:ok, _} = Events.set_prep_until(event, 71, ends)
     assert_received {:prep, sent}
     assert {:ok, ^ends, _} = DateTime.from_iso8601(sent)
 
-    assert {:ok, _} = Sessions.set_prep_until(session, 71, nil)
+    assert {:ok, _} = Events.set_prep_until(event, 71, nil)
     assert_received {:prep, nil}
   end
 
@@ -1236,31 +1236,31 @@ defmodule Cab.SessionsTest do
     rooms = [room.(2, "confirmed", "Taras & Yurii"), room.(1, "completed", "Olena & Sofiia")]
 
     assert [{%{"no" => 1}, "Olena & Sofiia"}, {%{"no" => 2}, "Taras & Yurii"}] =
-             Sessions.winners_by_room(rooms)
+             Events.winners_by_room(rooms)
 
-    assert Sessions.winner_from_rooms(rooms) == "Olena & Sofiia (R1), Taras & Yurii (R2)"
+    assert Events.winner_from_rooms(rooms) == "Olena & Sofiia (R1), Taras & Yurii (R2)"
 
     # one room: just the team; a room still debating has no winner yet
-    assert Sessions.winner_from_rooms([room.(1, "completed", "Olena & Sofiia")]) ==
+    assert Events.winner_from_rooms([room.(1, "completed", "Olena & Sofiia")]) ==
              "Olena & Sofiia"
 
-    assert Sessions.winner_from_rooms([room.(1, "judging", "Olena & Sofiia")]) == nil
+    assert Events.winner_from_rooms([room.(1, "judging", "Olena & Sofiia")]) == nil
   end
 
   test "submit_ballot waits for the room's motion", %{club: club, head: head} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     scores = ballot_scores([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
     stub_ballot_room(Map.delete(engine_room(77), "Motion"), self())
 
     assert {:error, "Publish the room's motion first."} =
-             Sessions.submit_ballot(head, session, 71, scores)
+             Events.submit_ballot(head, event, 71, scores)
 
     refute_received {:scores, _claims, _params}
   end
 
   test "submit_ballot rejects foreign speakers and foreign rooms", %{club: club} do
     judge = user_fixture(%{node_user_id: 77})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     stub_ballot_room(engine_room(), self())
 
     scores =
@@ -1270,25 +1270,25 @@ defmodule Cab.SessionsTest do
           %{"position" => 1, "speaker_participant_id" => 302, "score" => 75.0}
         ]
 
-    assert {:error, %{scores: message}} = Sessions.submit_ballot(judge, session, 71, scores)
+    assert {:error, %{scores: message}} = Events.submit_ballot(judge, event, 71, scores)
     assert message =~ "doesn't match the room's draw"
 
     assert {:error, "That room is not part of this spar."} =
-             Sessions.submit_ballot(
+             Events.submit_ballot(
                judge,
-               session,
+               event,
                72,
                ballot_scores([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
              )
   end
 
-  test "user_history is ONE engine call mapped onto cab's recorded sessions",
+  test "user_history is ONE engine call mapped onto cab's recorded events",
        %{club: club} do
     speaker = user_fixture(%{node_user_id: 44})
     judge = user_fixture(%{node_user_id: 77})
 
-    session =
-      session_fixture(club,
+    event =
+      event_fixture(club,
         engine_event_id: 11,
         finished_at: ~U[2026-10-08 20:00:00Z],
         winner_user_ids: [44]
@@ -1312,25 +1312,25 @@ defmodule Cab.SessionsTest do
       end
     end)
 
-    assert [row] = Sessions.user_history(speaker)
+    assert [row] = Events.user_history(speaker)
     assert_received {:history_for, 44}
 
-    assert {row.club, row.role, row.won, row.session_uuid} ==
-             {club.name, "speaker", true, session.uuid}
+    assert {row.club, row.role, row.won, row.event_uuid} ==
+             {club.name, "speaker", true, event.uuid}
 
-    assert row.date == session.finished_at
+    assert row.date == event.finished_at
 
     # the judge participated but never competes for the win
-    assert [%{role: "adjudicator", won: false}] = Sessions.user_history(judge)
+    assert [%{role: "adjudicator", won: false}] = Events.user_history(judge)
 
     # a user without an engine counterpart never participated
-    assert Sessions.user_history(user_fixture(%{node_user_id: nil})) == []
+    assert Events.user_history(user_fixture(%{node_user_id: nil})) == []
   end
 
-  test "reopen_session runs a finished session's event again and forgets the winner",
+  test "reopen_event runs a finished event's event again and forgets the winner",
        %{head: head, club: club} do
-    session =
-      session_fixture(club,
+    event =
+      event_fixture(club,
         engine_event_id: 11,
         engine_round_id: 21,
         started_at: ~U[2026-10-09 18:00:00Z],
@@ -1360,22 +1360,22 @@ defmodule Cab.SessionsTest do
           ok(conn, [%{"id" => 71, "status" => "confirmed", "RoomTeams" => []}])
 
         {"PUT", "/api/events/11"} ->
-          send(test_pid, {:event, params})
+          send(test_pid, {:engine_event, params})
           ok(conn, %{"id" => 11})
       end
     end)
 
-    assert :ok = Sessions.reopen_session(head, session)
-    assert_received {:event, %{"status" => "in_progress"}}
+    assert :ok = Events.reopen_event(head, event)
+    assert_received {:engine_event, %{"status" => "in_progress"}}
 
-    reopened = Sessions.get_by_uuid(session.uuid)
+    reopened = Events.get_by_uuid(event.uuid)
 
     assert {reopened.finished_at, reopened.winner_name, reopened.winner_user_ids} ==
              {nil, nil, []}
 
-    assert Sessions.stage_of(reopened) == :running
+    assert Events.stage_of(reopened) == :running
 
-    # only a finished session reopens: the engine's event runs again
+    # only a finished event reopens: the engine's event runs again
     stub(fn conn, _params ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} -> ok(conn, %{"id" => 11, "status" => "in_progress"})
@@ -1385,13 +1385,13 @@ defmodule Cab.SessionsTest do
       end
     end)
 
-    assert {:error, :conflict, message} = Sessions.reopen_session(head, reopened)
+    assert {:error, :conflict, message} = Events.reopen_event(head, reopened)
     assert message =~ "Only a finished spar"
   end
 
   test "finish completes round and event and records the winner verbatim",
        %{head: head, club: club} do
-    session = session_fixture(club, engine_event_id: 11, engine_round_id: 21)
+    event = event_fixture(club, engine_event_id: 11, engine_round_id: 21)
     test_pid = self()
 
     stub(fn conn, params ->
@@ -1433,57 +1433,57 @@ defmodule Cab.SessionsTest do
           ok(conn, %{"id" => 21, "status" => "completed"})
 
         {"PUT", "/api/events/11"} ->
-          send(test_pid, {:event, params})
+          send(test_pid, {:engine_event, params})
           ok(conn, %{"id" => 11, "status" => "completed"})
       end
     end)
 
-    assert :ok = Sessions.finish(head, session)
+    assert :ok = Events.finish(head, event)
     assert_received {:round, %{"status" => "completed"}}
-    assert_received {:event, %{"status" => "completed"}}
+    assert_received {:engine_event, %{"status" => "completed"}}
 
-    recorded = Sessions.get_by_uuid(session.uuid)
+    recorded = Events.get_by_uuid(event.uuid)
     assert %DateTime{} = recorded.finished_at
     assert recorded.winner_name == "Winners"
     assert recorded.winner_user_ids == [444]
-    assert Sessions.stage_of(recorded) == :done
+    assert Events.stage_of(recorded) == :done
   end
 
-  describe "the club's current session" do
-    test "a running session first, else the nearest scheduled date", %{club: club} do
-      _far = session_fixture(club, scheduled_at: ~U[2026-12-01 18:00:00Z])
-      near = session_fixture(club, scheduled_at: ~U[2026-11-01 18:00:00Z])
-      _unscheduled = session_fixture(club)
-      assert Sessions.current_for_club(club).id == near.id
+  describe "the club's current event" do
+    test "a running event first, else the nearest scheduled date", %{club: club} do
+      _far = event_fixture(club, scheduled_at: ~U[2026-12-01 18:00:00Z])
+      near = event_fixture(club, scheduled_at: ~U[2026-11-01 18:00:00Z])
+      _unscheduled = event_fixture(club)
+      assert Events.current_for_club(club).id == near.id
 
-      running = session_fixture(club, started_at: ~U[2026-10-20 18:00:00Z])
-      assert Sessions.current_for_club(club).id == running.id
-      assert Sessions.focus_for_club(club).id == running.id
+      running = event_fixture(club, started_at: ~U[2026-10-20 18:00:00Z])
+      assert Events.current_for_club(club).id == running.id
+      assert Events.focus_for_club(club).id == running.id
     end
 
-    test "unscheduled sessions come after scheduled ones, newest first", %{club: club} do
-      _older = session_fixture(club)
-      newer = session_fixture(club)
-      assert Sessions.current_for_club(club).id == newer.id
+    test "unscheduled events come after scheduled ones, newest first", %{club: club} do
+      _older = event_fixture(club)
+      newer = event_fixture(club)
+      assert Events.current_for_club(club).id == newer.id
 
-      dated = session_fixture(club, scheduled_at: ~U[2027-01-01 18:00:00Z])
-      assert Sessions.current_for_club(club).id == dated.id
+      dated = event_fixture(club, scheduled_at: ~U[2027-01-01 18:00:00Z])
+      assert Events.current_for_club(club).id == dated.id
     end
 
-    test "with nothing unfinished, the session finished last", %{club: club} do
-      assert Sessions.focus_for_club(club) == nil
+    test "with nothing unfinished, the event finished last", %{club: club} do
+      assert Events.focus_for_club(club) == nil
 
-      _first = session_fixture(club, finished_at: ~U[2026-10-01 20:00:00Z])
-      last = session_fixture(club, finished_at: ~U[2026-10-08 20:00:00Z])
-      assert Sessions.current_for_club(club) == nil
-      assert Sessions.focus_for_club(club).id == last.id
+      _first = event_fixture(club, finished_at: ~U[2026-10-01 20:00:00Z])
+      last = event_fixture(club, finished_at: ~U[2026-10-08 20:00:00Z])
+      assert Events.current_for_club(club) == nil
+      assert Events.focus_for_club(club).id == last.id
     end
 
-    test "lists sessions by date, latest first", %{club: club} do
-      a = session_fixture(club, scheduled_at: ~U[2026-10-01 18:00:00Z])
-      c = session_fixture(club, scheduled_at: ~U[2026-11-01 18:00:00Z])
-      b = session_fixture(club, scheduled_at: ~U[2026-10-15 18:00:00Z])
-      assert Enum.map(Sessions.list_for_club(club), & &1.id) == [c.id, b.id, a.id]
+    test "lists events by date, latest first", %{club: club} do
+      a = event_fixture(club, scheduled_at: ~U[2026-10-01 18:00:00Z])
+      c = event_fixture(club, scheduled_at: ~U[2026-11-01 18:00:00Z])
+      b = event_fixture(club, scheduled_at: ~U[2026-10-15 18:00:00Z])
+      assert Enum.map(Events.list_for_club(club), & &1.id) == [c.id, b.id, a.id]
     end
   end
 end

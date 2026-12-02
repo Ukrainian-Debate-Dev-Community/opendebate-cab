@@ -11,7 +11,7 @@ defmodule CabWeb.CheckInTest do
   import Cab.Fixtures
   import Phoenix.LiveViewTest
 
-  alias Cab.Sessions
+  alias Cab.Events
 
   setup %{conn: conn} do
     Req.Test.set_req_test_to_shared()
@@ -21,7 +21,7 @@ defmodule CabWeb.CheckInTest do
     club = club_fixture(head, %{engine_organisation_id: 3})
     member = user_fixture(%{node_user_id: 44})
     membership_fixture(member, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     signups =
       for id <- 1..18,
@@ -40,7 +40,7 @@ defmodule CabWeb.CheckInTest do
       head: head,
       member: member,
       club: club,
-      session: %{session | club: club},
+      event: %{event | club: club},
       engine: engine
     }
   end
@@ -85,15 +85,15 @@ defmodule CabWeb.CheckInTest do
     end)
   end
 
-  defp head_page(conn, head, _club, session, stage \\ "registration") do
+  defp head_page(conn, head, _club, event, stage \\ "registration") do
     conn
     |> init_test_session(%{user_id: head.id})
-    |> live(~p"/spars/#{session.uuid}/run?#{[stage: stage]}")
+    |> live(~p"/spars/#{event.uuid}/run?#{[stage: stage]}")
   end
 
   test "the head checks people in one by one, the picked ones, then everyone",
-       %{conn: conn, head: head, club: club, session: session} do
-    {:ok, view, html} = head_page(conn, head, club, session)
+       %{conn: conn, head: head, club: club, event: event} do
+    {:ok, view, html} = head_page(conn, head, club, event)
     assert html =~ "Check-in"
     assert html =~ "0 of 18 checked in"
 
@@ -120,28 +120,28 @@ defmodule CabWeb.CheckInTest do
   end
 
   test "the draw counts those checked in and marks the rest",
-       %{conn: conn, head: head, club: club, session: session, engine: engine} do
+       %{conn: conn, head: head, club: club, event: event, engine: engine} do
     # 18 registered: two BP rooms; nine checked in: one
-    {:ok, state} = Sessions.state(session)
-    assert Sessions.rooms_for(session, state.signups) == 2
+    {:ok, state} = Events.state(event)
+    assert Events.rooms_for(event, state.signups) == 2
 
     mark(engine, Enum.to_list(1..9), true)
-    {:ok, state} = Sessions.state(session)
-    assert Sessions.rooms_for(session, state.signups) == 1
-    assert length(Sessions.present(state.signups)) == 9
+    {:ok, state} = Events.state(event)
+    assert Events.rooms_for(event, state.signups) == 1
+    assert length(Events.present(state.signups)) == 9
 
-    {:ok, _view, html} = head_page(conn, head, club, session, "rooms")
+    {:ok, _view, html} = head_page(conn, head, club, event, "rooms")
     assert html =~ "1 room(s), count automatic"
     # the ones not checked in stay placeable, marked absent
     assert html =~ ~s(class="chip absent")
   end
 
   test "only the head checks in, and not once the spar is finished",
-       %{member: member, head: head, session: session} do
-    assert {:error, :forbidden} = Sessions.check_in(member, session, [1], true)
+       %{member: member, head: head, event: event} do
+    assert {:error, :forbidden} = Events.check_in(member, event, [1], true)
 
-    done = %{session | finished_at: DateTime.utc_now(:second)}
-    assert {:error, :conflict, _message} = Sessions.check_in(head, done, [1], true)
+    done = %{event | finished_at: DateTime.utc_now(:second)}
+    assert {:error, :conflict, _message} = Events.check_in(head, done, [1], true)
     refute_received {:check_in, _, _}
   end
 end

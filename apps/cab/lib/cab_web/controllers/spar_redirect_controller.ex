@@ -9,9 +9,9 @@ defmodule CabWeb.SparRedirectController do
 
   import CabWeb.SparPaths
 
-  def spar(conn, %{"session_uuid" => uuid}), do: moved(conn, spar_path(uuid))
+  def spar(conn, %{"event_uuid" => uuid}), do: moved(conn, spar_path(uuid))
 
-  def run(conn, %{"session_uuid" => uuid}), do: moved(conn, spar_run_path(uuid))
+  def run(conn, %{"event_uuid" => uuid}), do: moved(conn, spar_run_path(uuid))
 
   defp moved(conn, path) do
     to = if conn.query_string == "", do: path, else: path <> "?" <> conn.query_string

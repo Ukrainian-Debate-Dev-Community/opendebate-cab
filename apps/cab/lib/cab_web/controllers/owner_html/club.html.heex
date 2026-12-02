@@ -3,13 +3,13 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active="club"
 >
   <.chrome crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]} here={gettext("Edit")}>
     <:seg href={~p"/c/#{@club.uuid}"} quiet>{gettext("View as public")}</:seg>
     <:seg href={~p"/c/#{@club.uuid}/owner/form"}>{gettext("Registration form")}</:seg>
-    <:seg form="open-session-form" primary={is_nil(@live)}>
+    <:seg form="open-event-form" primary={is_nil(@live)}>
       {gettext("Open new spar")}
     </:seg>
     <:seg form="club-profile-form" primary={not is_nil(@live)}>{gettext("Save")}</:seg>
@@ -33,7 +33,7 @@
       {gettext("The current spar lives under Spars.")}
     </.banner>
 
-    <%!-- the profile and the sessions; opening one beside them (first on phones) --%>
+    <%!-- the profile and the events; opening one beside them (first on phones) --%>
     <div class="split">
       <div class="stack">
         <.section title={gettext("Club profile")}>
@@ -146,7 +146,7 @@
       <div class="stack lead">
         <.section title={gettext("Open a spar")}>
           <.form_for
-            id="open-session-form"
+            id="open-event-form"
             action={~p"/c/#{@club.uuid}/owner/sessions"}
             description={gettext("Registration opens as soon as you open the spar.")}
             errors={@opening.errors}
@@ -155,7 +155,7 @@
               name={:name}
               type={:text}
               label={gettext("Spar name")}
-              maxlength={Cab.Sessions.max_lengths().name}
+              maxlength={Cab.Events.max_lengths().name}
               value={@opening.values["name"]}
               hint={gettext("Shown to members on the club page; defaults to the date.")}
             />

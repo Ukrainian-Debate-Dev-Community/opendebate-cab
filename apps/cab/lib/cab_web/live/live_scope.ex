@@ -14,7 +14,7 @@ defmodule CabWeb.LiveScope do
   import Phoenix.LiveView, only: [put_flash: 3, redirect: 2]
   use Gettext, backend: CabWeb.Gettext
 
-  alias Cab.{Accounts, Clubs, Sessions}
+  alias Cab.{Accounts, Clubs, Events}
 
   def on_mount(:club, params, session, socket) do
     user = session["user_id"] && Accounts.get_viewer(session["user_id"])
@@ -33,16 +33,16 @@ defmodule CabWeb.LiveScope do
          |> assign(:current_user, user)
          |> assign(:club, club)
          |> assign(:club_role, Clubs.role_for(club, user))
-         |> assign(:nav_session, Sessions.focus_for_club(club))}
+         |> assign(:nav_event, Events.focus_for_club(club))}
     end
   end
 
   # a spar's pages, whatever club runs it: the spar, its club and the
   # viewer's role there (anonymous may look; You and Run ask more)
-  def on_mount(:spar, %{"session_uuid" => uuid}, session, socket) do
+  def on_mount(:spar, %{"event_uuid" => uuid}, session, socket) do
     user = session["user_id"] && Accounts.get_viewer(session["user_id"])
 
-    case Sessions.get_by_uuid(uuid) do
+    case Events.get_by_uuid(uuid) do
       %{club: %{} = club} = spar
       when is_nil(club.archived_at) or (user != nil and user.is_admin) ->
         {:cont,
@@ -50,7 +50,7 @@ defmodule CabWeb.LiveScope do
          |> assign(:current_user, user)
          |> assign(:club, club)
          |> assign(:club_role, Clubs.role_for(club, user))
-         |> assign(:nav_session, Sessions.focus_for_club(club))
+         |> assign(:nav_event, Events.focus_for_club(club))
          |> assign(:spar, spar)}
 
       _missing ->

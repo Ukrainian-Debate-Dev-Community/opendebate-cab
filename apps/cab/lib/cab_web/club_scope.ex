@@ -12,12 +12,12 @@ defmodule CabWeb.ClubScope do
 
   Sources (how the club is found):
     * `:club` - `club_uuid`/`uuid` path param is a club uuid
-    * `:session` - `session_uuid`/`uuid` path param is a session uuid
-      (assigns `:session` too)
+    * `:event` - `event_uuid`/`uuid` path param is an event uuid
+      (assigns `:event` too)
     * `:join_request` - `id` path param is a membership id
       (assigns `:join_request` too)
-    * `:room_session` - `session_uuid` body param names the session
-      the room belongs to (assigns `:session` too)
+    * `:room_event` - `event_uuid` body param names the event
+      the room belongs to (assigns `:event` too)
 
   Requirements (what the tree demands), one strict ladder - every
   role covers all trees below it (`Cab.Clubs.covers?/2`):
@@ -33,7 +33,7 @@ defmodule CabWeb.ClubScope do
   import Plug.Conn
   import Phoenix.Controller, only: [json: 2, get_format: 1, put_flash: 3, redirect: 2]
 
-  alias Cab.{Clubs, Sessions}
+  alias Cab.{Clubs, Events}
 
   def init(opts) do
     %{
@@ -54,7 +54,7 @@ defmodule CabWeb.ClubScope do
 
           Enum.reduce(assigns, conn, fn {key, value}, conn -> assign(conn, key, value) end)
           |> assign(:club_role, role)
-          |> assign_nav_session(club)
+          |> assign_nav_event(club)
           |> enforce(role, required)
         end
 
@@ -69,12 +69,12 @@ defmodule CabWeb.ClubScope do
     club.archived_at != nil and not (user != nil and user.is_admin)
   end
 
-  # the sidenav's Rooms item needs the club's current session; HTML
+  # the sidenav's Rooms item needs the club's current event; HTML
   # pages only (the JSON API carries no shell)
-  defp assign_nav_session(conn, club) do
+  defp assign_nav_event(conn, club) do
     case get_format(conn) do
       "json" -> conn
-      _ -> assign(conn, :nav_session, Sessions.focus_for_club(club))
+      _ -> assign(conn, :nav_event, Events.focus_for_club(club))
     end
   end
 
@@ -89,13 +89,15 @@ defmodule CabWeb.ClubScope do
     end
   end
 
-  defp resolve(conn, :session) do
-    resolve_session(conn.path_params["session_uuid"] || conn.path_params["uuid"] || "")
+  defp resolve(conn, :event) do
+    resolve_event(conn.path_params["event_uuid"] || conn.path_params["uuid"] || "")
   end
 
-  defp resolve(conn, :room_session) do
-    case conn.params["session_uuid"] do
-      uuid when is_binary(uuid) -> resolve_session(uuid)
+  # the API's room calls name their event in the body: "session_uuid" as
+  # documented until the /events API (E4), "event_uuid" already accepted
+  defp resolve(conn, :room_event) do
+    case conn.params["event_uuid"] || conn.params["session_uuid"] do
+      uuid when is_binary(uuid) -> resolve_event(uuid)
       _ -> :error
     end
   end
@@ -110,10 +112,10 @@ defmodule CabWeb.ClubScope do
     end
   end
 
-  defp resolve_session(uuid) do
-    case Sessions.get_by_uuid(uuid) do
+  defp resolve_event(uuid) do
+    case Events.get_by_uuid(uuid) do
       nil -> :error
-      session -> {:ok, [club: session.club, session: session]}
+      event -> {:ok, [club: event.club, event: event]}
     end
   end
 

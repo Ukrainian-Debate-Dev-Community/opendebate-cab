@@ -9,7 +9,7 @@ defmodule Cab.FormTextTest do
 
   import Cab.Fixtures
 
-  alias Cab.{Accounts, Clubs, HeadInvitations, Links, Sessions}
+  alias Cab.{Accounts, Clubs, HeadInvitations, Links, Events}
 
   @blanks ["   ", "\u00A0\u00A0", "\u200B", "\u200B\u200C\u200D", "\uFEFF", " \u00A0\u200B "]
 
@@ -226,22 +226,22 @@ defmodule Cab.FormTextTest do
     setup do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head)
-      %{session: session_fixture(club)}
+      %{event: event_fixture(club)}
     end
 
-    test "is refused before the engine when blank, over-long or garbled", %{session: session} do
+    test "is refused before the engine when blank, over-long or garbled", %{event: event} do
       no_engine()
 
       for blank <- [nil | @blanks] do
-        assert {:error, %{name: "Enter a name."}} = Links.register_guest(session, blank)
-        assert {:error, %{name: "Enter a name."}} = Links.register_guest(session, blank, %{})
+        assert {:error, %{name: "Enter a name."}} = Links.register_guest(event, blank)
+        assert {:error, %{name: "Enter a name."}} = Links.register_guest(event, blank, %{})
       end
 
       assert {:error, %{name: "120 characters at most."}} =
-               Links.register_guest(session, String.duplicate("x", 121))
+               Links.register_guest(event, String.duplicate("x", 121))
 
       assert {:error, %{name: "Use plain text without control characters."}} =
-               Links.register_guest(session, "Greta\tGuest")
+               Links.register_guest(event, "Greta\tGuest")
     end
   end
 
@@ -274,52 +274,52 @@ defmodule Cab.FormTextTest do
     end
   end
 
-  describe "session name and motion" do
+  describe "event name and motion" do
     setup do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      %{head: head, club: club, session: session_fixture(club)}
+      %{head: head, club: club, event: event_fixture(club)}
     end
 
-    test "an over-long or garbled session name is refused before the engine",
+    test "an over-long or garbled event name is refused before the engine",
          %{head: head, club: club} do
       no_engine()
 
       assert {:error, "120 characters at most."} =
-               Sessions.open(head, club, String.duplicate("x", 121))
+               Events.open(head, club, String.duplicate("x", 121))
 
       assert {:error, "Use plain text without control characters."} =
-               Sessions.open(head, club, "Night\u0000")
+               Events.open(head, club, "Night\u0000")
     end
 
     test "the motion is required; infoslide and keyword are cleaned and capped" do
       for blank <- [nil | @blanks] do
-        assert Sessions.clean_motion(blank, %{}) == {:error, "Type the motion."}
+        assert Events.clean_motion(blank, %{}) == {:error, "Type the motion."}
       end
 
-      assert Sessions.clean_motion(" \u200BTHW ban cars\u00A0", %{
+      assert Events.clean_motion(" \u200BTHW ban cars\u00A0", %{
                "infoslide" => "\r\nCities.\r\n\tCars.\u200B",
                "keyword" => "\uFEFF"
              }) == {:ok, "THW ban cars", %{infoslide: "Cities.\n\tCars.", keyword: nil}}
 
-      assert Sessions.clean_motion("THW", %{infoslide: "  "}) == {:ok, "THW", %{infoslide: nil}}
+      assert Events.clean_motion("THW", %{infoslide: "  "}) == {:ok, "THW", %{infoslide: nil}}
 
-      assert Sessions.clean_motion(String.duplicate("x", 1001), %{}) ==
+      assert Events.clean_motion(String.duplicate("x", 1001), %{}) ==
                {:error, "1000 characters at most."}
 
-      assert Sessions.clean_motion("THW", %{"infoslide" => String.duplicate("x", 5001)}) ==
+      assert Events.clean_motion("THW", %{"infoslide" => String.duplicate("x", 5001)}) ==
                {:error, "5000 characters at most."}
 
-      assert Sessions.clean_motion("THW", %{"keyword" => String.duplicate("x", 33)}) ==
+      assert Events.clean_motion("THW", %{"keyword" => String.duplicate("x", 33)}) ==
                {:error, "32 characters at most."}
 
-      assert Sessions.clean_motion("THW\u0007", %{}) ==
+      assert Events.clean_motion("THW\u0007", %{}) ==
                {:error, "Use plain text without control characters."}
     end
 
-    test "a refused motion never reaches the engine", %{head: head, session: session} do
+    test "a refused motion never reaches the engine", %{head: head, event: event} do
       no_engine()
-      assert {:error, "Type the motion."} = Sessions.set_room_motion(head, session, 31, "\u200B")
+      assert {:error, "Type the motion."} = Events.set_room_motion(head, event, 31, "\u200B")
     end
   end
 end

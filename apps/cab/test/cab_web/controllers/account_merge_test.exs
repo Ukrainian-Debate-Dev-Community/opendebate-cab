@@ -93,9 +93,9 @@ defmodule CabWeb.AccountMergeTest do
     end
 
     # the provider hop already done: the callback with its result
-    defp callback(session, auth) do
+    defp callback(event, auth) do
       build_conn()
-      |> init_test_session(session)
+      |> init_test_session(event)
       |> Phoenix.Controller.fetch_flash()
       |> Plug.Conn.assign(:ueberauth_auth, auth)
       |> CabWeb.AuthController.callback(%{})

@@ -59,16 +59,16 @@
           <%= case @tonight[club.id] do %>
             <% nil -> %>
               {gettext("not planned yet")}
-            <% {session, :signup, _rooms} -> %>
-              <span :if={Cab.Sessions.full?(session)}>{gettext("registration full")}</span>
-              <span :if={!Cab.Sessions.full?(session)} class="next-reg">
+            <% {event, :signup, _rooms} -> %>
+              <span :if={Cab.Events.full?(event)}>{gettext("registration full")}</span>
+              <span :if={!Cab.Events.full?(event)} class="next-reg">
                 <.local_time
-                  :if={session.scheduled_at}
-                  at={session.scheduled_at}
+                  :if={event.scheduled_at}
+                  at={event.scheduled_at}
                   as={:weekday_time}
                 />
                 <.link
-                  href={~p"/c/#{club.uuid}?#{[session: session.uuid]}" <> "#register"}
+                  href={~p"/c/#{club.uuid}?#{[event: event.uuid]}" <> "#register"}
                   class="btn-quiet btn-sm"
                 >
                   {gettext("Register")}
@@ -76,9 +76,9 @@
               </span>
             <% {_session, :closed, _rooms} -> %>
               {gettext("registration closed")}
-            <% {session, :running, _rooms} -> %>
+            <% {event, :running, _rooms} -> %>
               {gettext("running")} —
-              <.link href={spar_path(session.uuid)}>
+              <.link href={spar_path(event.uuid)}>
                 {gettext("watch rooms")}
               </.link>
           <% end %>

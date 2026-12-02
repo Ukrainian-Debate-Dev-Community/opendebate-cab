@@ -81,23 +81,23 @@ defmodule CabWeb.RegistrationFormTest do
   # ---------------------------------------------------------------
 
   describe "editor" do
-    test "the club and session pages carry it in the top bar; only the head opens it",
+    test "the club and event pages carry it in the top bar; only the head opens it",
          %{conn: conn, club: club, head: head, member: member} do
       club_page = conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
       assert club_page =~ ~s(href="/c/#{club.uuid}/owner/form")
       assert club_page =~ "Registration form"
 
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
-      session_page =
+      event_page =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{session.uuid}/run")
+        |> get(~p"/spars/#{event.uuid}/run")
         |> html_response(200)
 
-      assert session_page =~ ~s(href="/c/#{club.uuid}/owner/form")
-      assert session_page =~ "Registration form"
+      assert event_page =~ ~s(href="/c/#{club.uuid}/owner/form")
+      assert event_page =~ "Registration form"
 
       members =
         conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner/members") |> html_response(200)
@@ -334,7 +334,7 @@ defmodule CabWeb.RegistrationFormTest do
         )
 
       card = Map.new(Cab.Clubs.guest_form(club), &{&1["label"], &1["id"]})["Student card"]
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -356,8 +356,8 @@ defmodule CabWeb.RegistrationFormTest do
             name: "Greta Guest",
             answers: %{"email" => "greta@example.com", card => "should be ignored"}
           },
-          "session",
-          session.uuid
+          "event",
+          event.uuid
         )
       )
       |> html_response(200)
@@ -375,7 +375,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "guests see the club's fields after the name; members theirs, without e-mail",
          %{conn: conn, club: club, member: member} do
       {club, ids} = with_form(club)
-      session_fixture(club, engine_event_id: 11)
+      event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
@@ -396,7 +396,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "a missing or invalid answer re-renders with values kept; nothing is created",
          %{conn: conn, club: club} do
       {club, ids} = with_form(club)
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html =
@@ -409,8 +409,8 @@ defmodule CabWeb.RegistrationFormTest do
               name: "Greta Guest",
               answers: %{ids["Phone"] => "12", ids["Days"] => ["Thursday"]}
             },
-            "session",
-            session.uuid
+            "event",
+            event.uuid
           )
         )
         |> html_response(422)
@@ -430,7 +430,7 @@ defmodule CabWeb.RegistrationFormTest do
         |> anon()
         |> post(
           ~p"/c/#{club.uuid}/register",
-          Map.put(%{name: " ", answers: %{}}, "session", session.uuid)
+          Map.put(%{name: " ", answers: %{}}, "event", event.uuid)
         )
         |> html_response(422)
 
@@ -441,7 +441,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "invisible, over-long or garbled name and answers are refused; nothing is created",
          %{conn: conn, club: club} do
       {club, ids} = with_form(club)
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       html =
@@ -454,8 +454,8 @@ defmodule CabWeb.RegistrationFormTest do
               name: "\u200B\u00A0",
               answers: %{"email" => "\uFEFF", ids["Phone"] => "12\u0000"}
             },
-            "session",
-            session.uuid
+            "event",
+            event.uuid
           )
         )
         |> html_response(422)
@@ -475,8 +475,8 @@ defmodule CabWeb.RegistrationFormTest do
               name: String.duplicate("x", 121),
               answers: %{"email" => "greta@example.com"}
             },
-            "session",
-            session.uuid
+            "event",
+            event.uuid
           )
         )
         |> html_response(422)
@@ -490,7 +490,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "a phone is checked for its country; without a +code it needs the deploy's country",
          %{conn: conn, club: club} do
       {club, ids} = with_form(club)
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       # no :default_phone_country in tests: a number without its +code
@@ -500,7 +500,7 @@ defmodule CabWeb.RegistrationFormTest do
           conn
           |> anon()
           |> post(~p"/c/#{club.uuid}/register", %{
-            session: session.uuid,
+            event: event.uuid,
             name: "Greta Guest",
             answers: %{"email" => "greta@example.com", ids["Phone"] => typed}
           })
@@ -515,7 +515,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "answers are kept on the guest's link and the personal link is e-mailed",
          %{conn: conn, club: club} do
       {club, ids} = with_form(club)
-      session = session_fixture(club, engine_event_id: 11, scheduled_at: ~U[2026-11-05 18:30:00Z])
+      event = event_fixture(club, engine_event_id: 11, scheduled_at: ~U[2026-11-05 18:30:00Z])
       stub_stage([])
 
       html =
@@ -532,8 +532,8 @@ defmodule CabWeb.RegistrationFormTest do
                 ids["Days"] => ["Thursday", "Monday"]
               }
             },
-            "session",
-            session.uuid
+            "event",
+            event.uuid
           )
         )
         |> html_response(200)
@@ -570,7 +570,7 @@ defmodule CabWeb.RegistrationFormTest do
 
     test "the e-mail speaks the request's language", %{conn: conn, club: club} do
       {club, _ids} = with_form(club)
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       conn
@@ -583,8 +583,8 @@ defmodule CabWeb.RegistrationFormTest do
             name: "Greta",
             answers: %{"email" => "g@example.com"}
           },
-          "session",
-          session.uuid
+          "event",
+          event.uuid
         )
       )
       |> html_response(200)
@@ -598,13 +598,13 @@ defmodule CabWeb.RegistrationFormTest do
 
     test "every club asks the e-mail; made optional and left empty, no e-mail",
          %{conn: conn, club: club} do
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       stub_stage([])
 
       refused =
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/register", Map.put(%{name: "Greta"}, "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(%{name: "Greta"}, "event", event.uuid))
         |> html_response(422)
 
       assert refused =~ "Your e-mail"
@@ -619,7 +619,7 @@ defmodule CabWeb.RegistrationFormTest do
       html =
         conn
         |> anon()
-        |> post(~p"/c/#{club.uuid}/register", Map.put(%{name: "Greta"}, "session", session.uuid))
+        |> post(~p"/c/#{club.uuid}/register", Map.put(%{name: "Greta"}, "event", event.uuid))
         |> html_response(200)
 
       refute html =~ "We also sent it"
@@ -635,9 +635,9 @@ defmodule CabWeb.RegistrationFormTest do
   describe "visibility" do
     setup %{club: club} do
       {club, ids} = with_form(club)
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
       guest = user_fixture(%{node_user_id: nil, name: "Greta Guest", username: "guest-greta"})
-      link = link_fixture(guest, session, participant_id: 41)
+      link = link_fixture(guest, event, participant_id: 41)
 
       {:ok, answers} =
         Core.Forms.validate_answers(Cab.Clubs.guest_form(club), %{
@@ -651,15 +651,15 @@ defmodule CabWeb.RegistrationFormTest do
         %{"id" => 41, "user_id" => nil, "role" => "speaker", "display_name" => "Greta Guest"}
       ])
 
-      %{club: club, session: session, link: link}
+      %{club: club, event: event, link: link}
     end
 
-    test "the head sees them on the session's People list and in the links API",
-         %{conn: conn, club: club, session: session, head: head} do
+    test "the head sees them on the event's People list and in the links API",
+         %{conn: conn, club: club, event: event, head: head} do
       html =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{session.uuid}/run")
+        |> get(~p"/spars/#{event.uuid}/run")
         |> html_response(200)
 
       assert html =~ "greta@example.com"
@@ -670,7 +670,7 @@ defmodule CabWeb.RegistrationFormTest do
       body =
         conn
         |> log_in(head)
-        |> get(~p"/api/cab/v1/sessions/#{session.uuid}/links")
+        |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
         |> json_response(200)
 
       assert [%{"answers" => [email, phone, first_time]}] = body["links"]
@@ -700,9 +700,9 @@ defmodule CabWeb.RegistrationFormTest do
     end
 
     test "members, the public and the guest never see them",
-         %{conn: conn, club: club, session: session, member: member, link: link} do
+         %{conn: conn, club: club, event: event, member: member, link: link} do
       pages = [
-        ~p"/spars/#{session.uuid}",
+        ~p"/spars/#{event.uuid}",
         ~p"/c/#{club.uuid}"
       ]
 
@@ -713,13 +713,13 @@ defmodule CabWeb.RegistrationFormTest do
         refute html =~ "765 43 21", "#{path} shows an answer"
       end
 
-      # the guest's own session page through their personal link
+      # the guest's own event page through their personal link
       guest_conn = get(conn, ~p"/l/#{link.code}")
-      own = guest_conn |> get(~p"/spars/#{session.uuid}") |> html_response(200)
+      own = guest_conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
       refute own =~ "greta@example.com"
 
       for path <- [
-            ~p"/api/cab/v1/sessions/#{session.uuid}",
+            ~p"/api/cab/v1/sessions/#{event.uuid}",
             ~p"/api/cab/v1/clubs/#{club.uuid}",
             ~p"/api/cab/v1/clubs"
           ] do
@@ -730,7 +730,7 @@ defmodule CabWeb.RegistrationFormTest do
 
       assert conn
              |> log_in(member)
-             |> get(~p"/api/cab/v1/sessions/#{session.uuid}/links")
+             |> get(~p"/api/cab/v1/sessions/#{event.uuid}/links")
              |> json_response(403)
 
       assert conn

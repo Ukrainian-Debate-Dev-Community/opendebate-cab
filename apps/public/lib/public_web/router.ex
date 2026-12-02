@@ -23,7 +23,7 @@ defmodule PublicWeb.Router do
     plug :put_secure_browser_headers
   end
 
-  # the event request form: the one public page with a session, only
+  # the event request form: the one public page with an event, only
   # for its CSRF token (the rest of the public site reads nothing)
   pipeline :public_form do
     plug :accepts, ["html"]
