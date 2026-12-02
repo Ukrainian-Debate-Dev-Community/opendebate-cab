@@ -283,7 +283,8 @@ defmodule CabWeb.MeLiveTest do
     assert_received :confirmed
   end
 
-  test "a member registers on My page, answering the club's question, then cancels", %{conn: conn} do
+  test "a member registers on the home page, answering the club's question, then cancels",
+       %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
 
@@ -345,28 +346,28 @@ defmodule CabWeb.MeLiveTest do
       end
     end)
 
-    {:ok, view, html} = conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/me")
-    assert html =~ ~s(id="me-registration")
+    {:ok, view, html} = conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/")
+    assert html =~ ~s(id="home-spars")
     assert html =~ "Friday"
 
     # the club asks its members a question: the form opens inline
     html = view |> element(~s(button[phx-click="open_register"])) |> render_click()
-    assert html =~ ~s(id="me-register-form")
+    assert html =~ ~s(id="home-register-form")
     assert html =~ "University"
     refute_received :signed_up
 
     # an answer left empty is refused there, nothing signed up
-    html = view |> form("#me-register-form", %{answers: %{uni => ""}}) |> render_submit()
-    assert html =~ ~s(id="me-register-form")
+    html = view |> form("#home-register-form", %{answers: %{uni => ""}}) |> render_submit()
+    assert html =~ ~s(id="home-register-form")
     refute_received :signed_up
 
-    html = view |> form("#me-register-form", %{answers: %{uni => "KPI"}}) |> render_submit()
+    html = view |> form("#home-register-form", %{answers: %{uni => "KPI"}}) |> render_submit()
     assert_received :signed_up
     assert html =~ "You are registered."
     assert html =~ "you are registered"
     refute html =~ "checked in"
 
-    # the head checks her in on the night: My page says so, live
+    # the head checks her in on the night: home says so, live
     Agent.update(signed, fn [participant] -> [Map.put(participant, "checked_in", true)] end)
     Cab.Events.broadcast(event)
     assert render(view) =~ "checked in"
@@ -460,7 +461,7 @@ defmodule CabWeb.MeLiveTest do
              conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/me")
   end
 
-  describe "My page's Now" do
+  describe "the home page's Now" do
     test "a speaker's line says where they debate and leads to the spar's You", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
@@ -468,9 +469,9 @@ defmodule CabWeb.MeLiveTest do
       anna = user_fixture(%{node_user_id: 55})
       stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
-      {:ok, _view, html} = conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/me")
+      {:ok, _view, html} = conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/")
 
-      assert html =~ ~s(id="me-now")
+      assert html =~ ~s(id="home-now")
       assert html =~ "The motion is out - R1"
       assert html =~ ~s(href="/spars/#{event.uuid}/you")
       # the work is on the spar's You, not here
@@ -485,7 +486,7 @@ defmodule CabWeb.MeLiveTest do
       judy = user_fixture(%{node_user_id: 66})
       stub_engine(self())
 
-      {:ok, _view, html} = conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/me")
+      {:ok, _view, html} = conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/")
 
       assert html =~ "Publish the motion - R1"
       assert html =~ ~r/id="now-publish_motion-#{event.uuid}-71"[^>]*class="due"/
@@ -500,7 +501,7 @@ defmodule CabWeb.MeLiveTest do
       closed = closed_event_fixture(club, engine_event_id: 12, name: "Friday")
       stub_engine(self())
 
-      {:ok, _view, html} = conn |> init_test_session(%{user_id: head.id}) |> live(~p"/me")
+      {:ok, _view, html} = conn |> init_test_session(%{user_id: head.id}) |> live(~p"/")
 
       assert html =~ "Check people in and make the draw"
       assert html =~ ~s(href="/spars/#{closed.uuid}/run?stage=registration")

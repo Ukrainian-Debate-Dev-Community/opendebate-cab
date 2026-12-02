@@ -54,9 +54,14 @@ defmodule CabWeb.Router do
   scope "/", CabWeb do
     pipe_through :browser
 
-    # global welcome: public = clubs directory, signed-in = + my
-    # clubs / my events
-    get "/", PageController, :home
+    # home, where people live: Now, invitations, spars and tournaments
+    # (a welcome and the public events for visitors)
+    live_session :home, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :viewer}] do
+      live "/", HomeLive, :index
+    end
+
+    # the clubs directory, each club with its next spar
+    get "/clubs", PageController, :clubs
 
     # the ONLY auth entry; /auth/:provider is just the hop
     get "/signin", SigninController, :show
@@ -64,7 +69,7 @@ defmodule CabWeb.Router do
     # an e-mailed invitation to head a club: sign in, become the head
     get "/head-invitations/:token", HeadInvitationController, :show
 
-    # my page, the participant's hub: an account's own, live
+    # my page: a person's own record (figures, history, feedback, clubs)
     live_session :me, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :account}] do
       live "/me", MeLive, :show
     end
@@ -224,7 +229,7 @@ defmodule CabWeb.Router do
 
     # the guest's hub: My page for that link's events, live
     live_session :guest_hub, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :guest_link}] do
-      live "/l/:code/hub", MeLive, :guest
+      live "/l/:code/hub", HomeLive, :guest
     end
   end
 

@@ -58,7 +58,7 @@ defmodule CabWeb.TourTest do
     html =
       conn
       |> init_test_session(%{user_id: viewer.id})
-      |> get(~p"/tour/frame/me-now")
+      |> get(~p"/tour/frame/me-figures")
       |> html_response(200)
 
     refute html =~ "real-viewer"

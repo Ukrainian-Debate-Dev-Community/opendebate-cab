@@ -10,33 +10,6 @@
     >
       {gettext("%{club}: a spar is open.", club: @open_club.name)}
     </.banner>
-    <.banner :if={@invitations > 0} kind={:info} href={~p"/me"} link={gettext("My page")}>
-      {ngettext(
-        "A club head added you to a spar.",
-        "Club heads added you to %{count} spars.",
-        @invitations
-      )} {gettext("Accept or decline on My page.")}
-    </.banner>
-
-    <div :if={!@current_user} class="welcome" id="welcome">
-      <h2>{gettext("Welcome to")} <span class="brand-script">cab</span></h2>
-      <p>
-        {CabWeb.Operator.get(:welcome) ||
-          gettext(
-            "Find a club, register for a spar, debate — and follow standings and your own results in one place."
-          )}
-      </p>
-      <p class="mut">
-        {gettext("Registering for a spar needs no account — the club shares one link.")}
-        <.link href={~p"/signin"}>{gettext("Sign in")}</.link>
-        {gettext("to keep your history, schedule and personal stats.")}
-      </p>
-      <p>
-        {gettext("New here?")}
-        <.link href={~p"/tour"}>{gettext("Watch a guided tour")}</.link>
-        {gettext("- it plays by itself.")}
-      </p>
-    </div>
 
     <.section title={gettext("Clubs")}>
       <.table

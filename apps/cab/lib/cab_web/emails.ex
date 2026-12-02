@@ -101,7 +101,7 @@ defmodule CabWeb.Emails do
         name: user.name || user.username,
         club: club.name,
         event: event_name(event, club),
-        url: url(~p"/me")
+        url: url(~p"/")
       )
     )
   end

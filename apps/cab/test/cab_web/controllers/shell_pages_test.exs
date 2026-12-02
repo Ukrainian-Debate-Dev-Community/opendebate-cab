@@ -35,18 +35,18 @@ defmodule CabWeb.ShellPagesTest do
   # ---------------------------------------------------------------
 
   describe "sidenav" do
-    test "global context: Clubs + Standings; Admin only for admins", %{conn: conn} do
+    test "global context: Home + Clubs + Standings; Admin only for admins", %{conn: conn} do
       html = conn |> get(~p"/") |> html_response(200)
 
       assert html =~ ~s(id="sidenav")
+      assert html =~ ">Home<"
       assert html =~ ">Clubs<"
       assert html =~ ~s(href="/standings/teams")
       refute html =~ ">Admin<"
       # anonymous profile block: Sign in only
       assert html =~ ~s(id="sidenav-profile")
       assert html =~ "Sign in"
-      refute html =~ ~s(href="/account")
-      refute html =~ ">My page<"
+      refute html =~ ~s(href="/me")
 
       Req.Test.stub(Core.Engine, fn req ->
         case req.request_path do
@@ -60,7 +60,7 @@ defmodule CabWeb.ShellPagesTest do
 
       user_html = conn |> log_in(user_fixture()) |> get(~p"/") |> html_response(200)
       refute user_html =~ ">Admin<"
-      assert user_html =~ ~s(href="/account")
+      assert user_html =~ ~s(href="/me")
       assert user_html =~ "Sign out"
 
       admin_html = conn |> log_in(admin_fixture()) |> get(~p"/") |> html_response(200)

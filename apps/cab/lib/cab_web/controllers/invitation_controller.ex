@@ -30,7 +30,7 @@ defmodule CabWeb.InvitationController do
           |> redirect(to: spar_path(event.uuid))
 
         {:error, message} ->
-          conn |> put_flash(:error, message) |> redirect(to: ~p"/me")
+          conn |> put_flash(:error, message) |> redirect(to: ~p"/")
       end
     end)
   end
@@ -42,10 +42,10 @@ defmodule CabWeb.InvitationController do
         :ok ->
           conn
           |> put_flash(:info, gettext("Invitation declined. Your name is removed."))
-          |> redirect(to: ~p"/me")
+          |> redirect(to: ~p"/")
 
         {:error, message} ->
-          conn |> put_flash(:error, message) |> redirect(to: ~p"/me")
+          conn |> put_flash(:error, message) |> redirect(to: ~p"/")
       end
     end)
   end

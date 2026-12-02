@@ -90,7 +90,7 @@ defmodule CabWeb.ClubProfileTest do
     # the format leads the page, under the club's name
     assert page =~ ~r/class="lead">[^<]*Karl Popper/
     assert page =~ "Language: Polish"
-    assert conn |> get(~p"/") |> html_response(200) =~ "Karl Popper"
+    assert conn |> get(~p"/clubs") |> html_response(200) =~ "Karl Popper"
 
     %{"clubs" => [api]} = conn |> get(~p"/api/cab/v1/clubs") |> json_response(200)
     assert api["format_other"] == "Karl Popper"
@@ -129,7 +129,7 @@ defmodule CabWeb.ClubProfileTest do
     assert page =~ "Language: English"
     assert page =~ "Audience: university students"
 
-    directory = conn |> get(~p"/") |> html_response(200)
+    directory = conn |> get(~p"/clubs") |> html_response(200)
     assert directory =~ "Australs"
   end
 

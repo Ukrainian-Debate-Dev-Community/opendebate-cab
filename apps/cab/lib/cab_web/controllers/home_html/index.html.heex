@@ -1,0 +1,169 @@
+<Layouts.app flash={@flash} current_user={@current_user} active={!@guest && "home"}>
+  <.chrome here={if @guest, do: gettext("Personal link"), else: gettext("Home")}></.chrome>
+
+  <div class="pbody">
+    <.flash_banners flash={@flash} />
+    <% dot = tab_dot(@seats, @inbox) %>
+    <div
+      :if={@current_user}
+      id="tab-dot"
+      phx-hook="TabDot"
+      data-due={to_string(dot.due)}
+      data-news={dot.news}
+      hidden
+    >
+    </div>
+
+    <%!-- a guest's home: this link's events only --%>
+    <.banner :if={@guest} kind={:info}>
+      {gettext(
+        "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
+      )}
+    </.banner>
+
+    <div :if={!@current_user} class="welcome" id="welcome">
+      <h2>{gettext("Welcome to")} <span class="brand-script">cab</span></h2>
+      <p>
+        {CabWeb.Operator.get(:welcome) ||
+          gettext(
+            "Find a club, register for a spar, debate — and follow standings and your own results in one place."
+          )}
+      </p>
+      <p class="mut">
+        {gettext("Registering for a spar needs no account — the club shares one link.")}
+        <.link href={~p"/signin"}>{gettext("Sign in")}</.link>
+        {gettext("to keep your history, schedule and personal stats.")}
+      </p>
+      <p>
+        {gettext("New here?")}
+        <.link href={~p"/tour"}>{gettext("Watch a guided tour")}</.link>
+        {gettext("- it plays by itself.")}
+      </p>
+    </div>
+
+    <%!-- NOW: what the person must do across every event, each line a
+         link to the event's You or Run, where it is done --%>
+    <.section :if={@inbox != []} id="home-now" title={gettext("Now")}>
+      <ul class="inbox">
+        <li :for={item <- @inbox} id={inbox_id(item)} class={item.due && "due"}>
+          <span class="inbox-text">
+            <b>{inbox_text(item)}</b>
+            <span class="mut">{item.event.name || item.club.name} · {item.club.name}</span>
+          </span>
+          <.link
+            navigate={inbox_href(item)}
+            class={if(item.due, do: "btn-go btn-sm", else: "btn-quiet btn-sm")}
+          >
+            {gettext("Open")}
+          </.link>
+        </li>
+      </ul>
+    </.section>
+
+    <%!-- a club head added the person to a spar: accept or decline here --%>
+    <.section :if={@invitations != []} id="home-invitations" title={gettext("Invitations")}>
+      <.table id="my-invitations" rows={@invitations}>
+        <:col :let={invitation} label={gettext("Spar")}>
+          <.link navigate={spar_path(invitation.event)}>
+            {invitation.event.name || gettext("Spar")}
+          </.link>
+          <.sub>{invitation.event.club.name}</.sub>
+        </:col>
+        <:col :let={invitation} label={gettext("Added by")}>
+          {invitation.invited_by &&
+            (invitation.invited_by.name || invitation.invited_by.username)}
+        </:col>
+        <:col :let={invitation}>
+          <.link
+            href={~p"/invitations/#{invitation.id}/accept"}
+            method="post"
+            class="btn-go btn-sm"
+          >
+            {gettext("Accept")}
+          </.link>
+          <.link
+            href={~p"/invitations/#{invitation.id}/decline"}
+            method="post"
+            class="btn-quiet btn-sm"
+          >
+            {gettext("Decline")}
+          </.link>
+        </:col>
+      </.table>
+      <div class="pad">
+        <p class="mut">
+          {gettext(
+            "A club head added you to these spars. Accept to keep them under your name; decline to have your name removed."
+          )}
+        </p>
+      </div>
+    </.section>
+
+    <%!-- the club's questions, open here when the person registers --%>
+    <.form_for
+      :if={@registering}
+      id="home-register-form"
+      action={~p"/c/#{@registering.event.club.uuid}/register"}
+      submit_event="register"
+      hidden={[{"event", @registering.event.uuid}]}
+      title={
+        gettext("Register for %{event}",
+          event: @registering.event.name || @registering.event.club.name
+        )
+      }
+      description={
+        if @registering.kind == :member,
+          do:
+            gettext(
+              "Your saved answers are filled in. Changes here are for this spar only; your defaults change on My page."
+            ),
+          else: gettext("You register with your account; one registration per spar.")
+      }
+      errors={@registering.errors}
+    >
+      <:block
+        :for={field <- @registering.fields}
+        name={answer_name(field)}
+        type={block_type(field)}
+        label={field_label(field)}
+        required={field["required"]}
+        hint={field["hint"]}
+        options={field["options"]}
+        value={@registering.values[field["id"]]}
+        input={input_type(field)}
+        placeholder={placeholder(field)}
+        prompt={prompt(field)}
+        maxlength={Core.Forms.max_length(field)}
+      />
+      <:submit note={
+        gettext(
+          "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
+        )
+      }>
+        {gettext("Register")}
+      </:submit>
+    </.form_for>
+
+    <%!-- the events: spars and tournaments side by side --%>
+    <div class="split">
+      <div class="stack">
+        <.events_column
+          id="home-spars"
+          title={if @guest, do: gettext("Your spar"), else: gettext("Spars")}
+          rows={@spars}
+          empty={gettext("No spars coming up.")}
+        />
+      </div>
+      <div :if={!@guest} class="stack">
+        <.events_column
+          id="home-tournaments"
+          title={gettext("Tournaments")}
+          rows={@tournaments}
+          empty={gettext("No tournaments yet.")}
+        />
+      </div>
+    </div>
+
+    <CabWeb.MeHTML.feedback_on_me :if={@guest} blocks={@feedback_on_me} />
+  </div>
+</Layouts.app>

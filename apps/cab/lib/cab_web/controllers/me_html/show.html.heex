@@ -1,140 +1,19 @@
-<Layouts.app flash={@flash} current_user={@current_user} active={!@guest && "me"}>
-  <.chrome here={if @guest, do: gettext("Personal link"), else: gettext("My page")}></.chrome>
+<Layouts.app flash={@flash} current_user={@current_user} active="me">
+  <.chrome here={gettext("My page")}>
+    <:seg href={~p"/account"}>{gettext("Account settings")}</:seg>
+  </.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
-    <% dot = tab_dot(@seats, @inbox) %>
-    <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
-    </div>
 
     <.page_head
-      kicker={if @guest, do: gettext("Personal link"), else: gettext("My page")}
+      kicker={gettext("My page")}
       title={@current_user.name || @current_user.username}
-      lead={if @current_user.name && !@guest, do: "@" <> @current_user.username}
+      lead={if @current_user.name, do: "@" <> @current_user.username}
     />
 
-    <%!-- a guest's hub: this link's events only, for now --%>
-    <.banner :if={@guest} kind={:info}>
-      {gettext(
-        "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
-      )}
-    </.banner>
-
-    <%!-- NOW: what the person must do across every event, each line a
-         link to the event's You or Run, where it is done --%>
-    <.section :if={@inbox != []} id="me-now" title={gettext("Now")}>
-      <ul class="inbox">
-        <li :for={item <- @inbox} id={inbox_id(item)} class={item.due && "due"}>
-          <span class="inbox-text">
-            <b>{inbox_text(item)}</b>
-            <span class="mut">{item.event.name || item.club.name} · {item.club.name}</span>
-          </span>
-          <.link
-            navigate={inbox_href(item)}
-            class={if(item.due, do: "btn-go btn-sm", else: "btn-quiet btn-sm")}
-          >
-            {gettext("Open")}
-          </.link>
-        </li>
-      </ul>
-    </.section>
-
-    <%!-- registration: every event taking sign-ups in the user's
-         clubs; registering (with the club's questions) and cancelling
-         happen right here --%>
-    <.section :if={@open_events != []} id="me-registration" title={gettext("Registration")}>
-      <.table id="open-events" rows={@open_events}>
-        <:col :let={row} label={gettext("Spar")}>
-          {row.event.name || row.club.name}
-          <.sub>
-            {row.club.name} · {format_name(Cab.Format.of(row.event).key)}
-            <span :if={row.event.scheduled_at}>
-              · <.local_time at={row.event.scheduled_at} as={:short} />
-            </span>
-          </.sub>
-        </:col>
-        <:col :let={row} label={gettext("Places")}>
-          <%= cond do %>
-            <% row.registered -> %>
-              {gettext("you are registered")}
-              <.sub :if={Map.get(row, :checked_in)}>{gettext("checked in")}</.sub>
-            <% Cab.Events.full?(row.event) -> %>
-              {gettext("full")}
-            <% left = Cab.Events.places_left(row.event) -> %>
-              {ngettext("%{count} place left", "%{count} places left", left)}
-            <% true -> %>
-              {gettext("open")}
-          <% end %>
-        </:col>
-        <:col :let={row}>
-          <button
-            :if={row.registered}
-            type="button"
-            class="btn-quiet btn-sm quiet"
-            phx-click="cancel_registration"
-            phx-value-event={row.event.uuid}
-            data-confirm={gettext("Cancel your registration?")}
-          >
-            {gettext("Cancel")}
-          </button>
-          <button
-            :if={!row.registered and !Cab.Events.full?(row.event)}
-            type="button"
-            class="btn-go btn-sm"
-            phx-click="open_register"
-            phx-value-event={row.event.uuid}
-          >
-            {gettext("Register")}
-          </button>
-        </:col>
-      </.table>
-      <.form_for
-        :if={@registering}
-        id="me-register-form"
-        action={~p"/c/#{@registering.event.club.uuid}/register"}
-        submit_event="register"
-        hidden={[{"event", @registering.event.uuid}]}
-        title={
-          gettext("Register for %{event}",
-            event: @registering.event.name || @registering.event.club.name
-          )
-        }
-        description={
-          if @registering.kind == :member,
-            do:
-              gettext(
-                "Your saved answers are filled in. Changes here are for this spar only; your defaults change on My page."
-              ),
-            else: gettext("You register with your account; one registration per spar.")
-        }
-        errors={@registering.errors}
-      >
-        <:block
-          :for={field <- @registering.fields}
-          name={answer_name(field)}
-          type={block_type(field)}
-          label={field_label(field)}
-          required={field["required"]}
-          hint={field["hint"]}
-          options={field["options"]}
-          value={@registering.values[field["id"]]}
-          input={input_type(field)}
-          placeholder={placeholder(field)}
-          prompt={prompt(field)}
-          maxlength={Core.Forms.max_length(field)}
-        />
-        <:submit note={
-          gettext(
-            "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
-          )
-        }>
-          {gettext("Register")}
-        </:submit>
-      </.form_for>
-    </.section>
-
     <%!-- one format's figures at a time, when there are several --%>
-    <nav :if={!@guest && length(@stats_formats) > 1} class="pills" aria-label={gettext("Format")}>
+    <nav :if={length(@stats_formats) > 1} class="pills" aria-label={gettext("Format")}>
       <.link
         :for={format <- @stats_formats}
         class={format == @stats_format && "on"}
@@ -146,7 +25,7 @@
 
     <%!-- the engine's figures as it reports them first, then counts of
          cab's own rows; on phones too: they are what this page is for --%>
-    <.stats :if={!@guest} id="me-stats" phones>
+    <.stats id="me-stats" phones>
       <:stat
         :if={@stats}
         label={gettext("Ranked debates")}
@@ -189,78 +68,14 @@
       <:stat label={gettext("My clubs")}>{length(@memberships)}</:stat>
       <:stat label={gettext("Spars")}>{length(@history)}</:stat>
     </.stats>
-    <p :if={!@guest && !@stats} class="mut">
+    <p :if={!@stats} class="mut">
       {gettext("No logged debates yet — stats appear after your first scored round.")}
     </p>
 
     <div class="split">
       <div class="stack">
-        <.section :if={@invitations != []} title={gettext("Invitations")}>
-          <.table id="my-invitations" rows={@invitations}>
-            <:col :let={invitation} label={gettext("Spar")}>
-              <.link href={spar_path(invitation.event.uuid)}>
-                {invitation.event.name || gettext("Spar")}
-              </.link>
-              <.sub>{invitation.event.club.name}</.sub>
-            </:col>
-            <:col :let={invitation} label={gettext("Added by")}>
-              {invitation.invited_by &&
-                (invitation.invited_by.name || invitation.invited_by.username)}
-            </:col>
-            <:col :let={invitation}>
-              <.link href={~p"/invitations/#{invitation.id}/accept"} method="post">{gettext(
-                "accept"
-              )}</.link>
-            </:col>
-            <:col :let={invitation}>
-              <.link href={~p"/invitations/#{invitation.id}/decline"} method="post">{gettext(
-                "decline"
-              )}</.link>
-            </:col>
-          </.table>
-          <div class="pad">
-            <p class="mut">
-              {gettext(
-                "A club head added you to these spars. Accept to see them on My page under your name; decline to have your name removed."
-              )}
-            </p>
-          </div>
-        </.section>
-        <.section :if={@schedule != []} title={gettext("My schedule")}>
-          <.table id="my-schedule" rows={@schedule}>
-            <:col :let={row} label={gettext("Spar")}>
-              <.link href={spar_path(row.event.uuid)}>
-                {row.club.name}
-              </.link>
-              <.sub :if={row.event.scheduled_at}>
-                <.local_time at={row.event.scheduled_at} as={:short} />
-              </.sub>
-            </:col>
-          </.table>
-        </.section>
-        <.section
-          :for={block <- @feedback_on_me}
-          title={
-            gettext("Feedback on your adjudication: %{event}",
-              event: block.event.name || block.event.club.name
-            )
-          }
-        >
-          <div :if={block.average} class="pad">
-            {gettext("Your average with the base vote:")} <b>{points_words(block.average)}</b>
-            <span class="mut">{gettext("(5 counts as one vote)")}</span>
-          </div>
-          <.table id={"feedback-on-me-#{block.event.uuid}"} rows={block.entries}>
-            <:col :let={entry} label={gettext("Room")}>
-              {feedback_room_label(block.state, entry)}
-            </:col>
-            <:col :let={entry} label={gettext("Accuracy")} num>{entry.accuracy}</:col>
-            <:col :let={entry} label={gettext("Reasoning")} num>{entry.reasoning}</:col>
-            <:col :let={entry} label={gettext("Average")} num>{points_words(entry.score)}</:col>
-            <:col :let={entry} label={gettext("Discussion")}>{entry.discussion}</:col>
-          </.table>
-        </.section>
-        <.section :if={!@guest} title={gettext("History")}>
+        <.feedback_on_me blocks={@feedback_on_me} />
+        <.section title={gettext("History")}>
           <.table id="me-history" rows={@history} empty={gettext("No spars debated yet.")}>
             <:col :let={row} label={gettext("Spar")}>
               <.link href={spar_path(row.event_uuid)}>
@@ -283,7 +98,7 @@
         </.section>
       </div>
       <div class="stack">
-        <.section :if={!@guest} title={gettext("My clubs")}>
+        <.section title={gettext("My clubs")}>
           <.table
             id="my-clubs"
             rows={@memberships}

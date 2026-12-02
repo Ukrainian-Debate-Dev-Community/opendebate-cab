@@ -64,10 +64,10 @@ defmodule CabWeb.Ui do
 
   @doc """
   The left sidenav - ONLY navigation: brand script cap -> home, plain
-  place-name items for the current context (global: Clubs / Standings
-  / My page / + Admin for admins; club: Club / Events (the head's) /
+  place-name items for the current context (global: Home / Clubs /
+  Standings / + Admin for admins; club: Club / Events (the head's) /
   Standings / Members) and the profile block
-  pinned to the bottom (avatar initials + username -> /account, sign
+  pinned to the bottom (avatar initials + username -> My page, sign
   out; anonymous: Sign in). No badges, counters or suffixes; the
   active item carries a left border.
   """
@@ -123,7 +123,8 @@ defmodule CabWeb.Ui do
             label={gettext("Members")}
           />
         <% else %>
-          <.nav_item active={@active} key="clubs" href={~p"/"} label={gettext("Clubs")} />
+          <.nav_item active={@active} key="home" href={~p"/"} label={gettext("Home")} />
+          <.nav_item active={@active} key="clubs" href={~p"/clubs"} label={gettext("Clubs")} />
           <.nav_item
             active={@active}
             key="standings"
@@ -131,14 +132,6 @@ defmodule CabWeb.Ui do
             label={gettext("Standings")}
           />
         <% end %>
-        <%!-- the signed-in person's own pages, in every context --%>
-        <.nav_item
-          :if={@current_user && !guest?(@current_user)}
-          active={@active}
-          key="me"
-          href={~p"/me"}
-          label={gettext("My page")}
-        />
         <.nav_item
           :if={@current_user && @current_user.is_admin}
           active={@active}
@@ -154,7 +147,8 @@ defmodule CabWeb.Ui do
                 <%= if guest?(@current_user) do %>
                   <span>{@current_user.name || @current_user.username}</span>
                 <% else %>
-                  <.link href={~p"/account"}>{@current_user.username}</.link>
+                  <%!-- the person's own page: their record, account settings --%>
+                  <.link href={~p"/me"} id="sidenav-me">{@current_user.username}</.link>
                 <% end %>
               </div>
               <.link :if={guest?(@current_user)} href={~p"/signin"}>

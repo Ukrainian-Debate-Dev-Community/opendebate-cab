@@ -45,6 +45,7 @@ defmodule CabWeb.Tour do
 
   @doc "Which page a frame is, as the tour names it beside whose screen it is."
   def where("me-" <> _rest), do: gettext("My page")
+  def where("home-" <> _rest), do: gettext("the home page")
   def where("you-" <> _rest), do: gettext("the spar's You tab")
   def where("guest-hub"), do: gettext("the personal link page")
   def where("owner-club"), do: gettext("the club settings")
@@ -120,28 +121,28 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-register",
-          "#me-registration",
+          "home-register",
+          "#home-spars",
           gettext(
-            "Anna is a member: Thursday's spar shows on her My page, where she does everything from here on."
+            "Anna is a member: Thursday's spar shows on her home page, where she does everything from here on."
           ),
           as: anna,
-          click: "#open-events button[phx-click=open_register]"
+          click: "#home-spars button[phx-click=open_register]"
         ),
         step(
           event,
-          "me-register-form",
-          "#me-register-form",
+          "home-register-form",
+          "#home-register-form",
           gettext(
             "The club's question comes prefilled with her saved answer. One click and she is in."
           ),
           as: anna,
-          click: "#me-register-form button[type=submit]"
+          click: "#home-register-form button[type=submit]"
         ),
         step(
           event,
-          "me-registered",
-          "#open-events",
+          "home-registered",
+          "#home-spars",
           gettext("Registered, with Cancel if her plans change."),
           as: anna
         ),
@@ -176,10 +177,10 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "me-now",
-          "#me-now",
+          "home-now",
+          "#home-now",
           gettext(
-            "Without a reload Anna's My page says it under Now: she debates in room 1. The line leads to the spar's You tab."
+            "Without a reload Anna's home page says it under Now: she debates in room 1. The line leads to the spar's You tab."
           ),
           as: anna
         ),
@@ -377,7 +378,7 @@ defmodule CabWeb.Tour do
         step(
           more,
           "guest-hub",
-          "#me-now",
+          "#home-now",
           gettext(
             "Guests need no account: a personal link opens a page of their own with the same Now - and from it the spar's You tab: the seat, the motion and, for a guest adjudicator, the ballot."
           ),
