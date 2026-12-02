@@ -1,10 +1,10 @@
 defmodule CabWeb.OwnerController do
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Links, Sessions}
+  alias Cab.{Clubs, Links, Events}
   alias Cab.Clubs.{Club, Membership}
   alias Core.Forms
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   plug CabWeb.ClubScope, source: :club, require: :owner
 
@@ -14,13 +14,13 @@ defmodule CabWeb.OwnerController do
   # ---------------------------------------------------------------
 
   # GET /c/:club_uuid/owner - the club page as an edit-in-place form,
-  # with the session archive and the open-session form below (v3.1:
-  # there is no separate owner Sessions page)
+  # with the event archive and the open-event form below (v3.1:
+  # there is no separate owner Events page)
   def club(conn, _params), do: render_club(conn)
 
   # a refused form comes back as typed, its errors on the fields:
   # `profile` the club as the profile form shows it, `opening` the
-  # open-session form's values and errors
+  # open-event form's values and errors
   defp render_club(conn, assigns \\ []) do
     club = conn.assigns.club
 
@@ -31,8 +31,8 @@ defmodule CabWeb.OwnerController do
         profile: club,
         profile_errors: %{},
         opening: %{values: %{}, errors: %{}},
-        archive: Sessions.club_sessions(club),
-        live: Sessions.current_for_club(club),
+        archive: Events.club_events(club),
+        live: Events.current_for_club(club),
         formats: Cab.Format.available(conn.assigns.current_user.node_user_id),
         page_title: gettext("%{club} — Edit", club: club.name)
       ]
@@ -176,22 +176,22 @@ defmodule CabWeb.OwnerController do
   end
 
   # ---------------------------------------------------------------
-  # Opening a session (the form lives on /owner)
+  # Opening an event (the form lives on /owner)
   # ---------------------------------------------------------------
 
   # POST /c/:club_uuid/owner/sessions - name + optional date/time and
-  # participant limit; lands on the new session's owner surface
-  def open_session(conn, params) do
+  # participant limit; lands on the new event's owner surface
+  def open_event(conn, params) do
     head = conn.assigns.current_user
 
     with {:ok, scheduled_at} <- parse_schedule(conn, params),
          {:ok, name, limit} <- opening_fields(params),
          {:ok, format} <- opening_format(params["format"], head),
-         {:ok, session} <-
-           Sessions.open(head, conn.assigns.club, name, scheduled_at, limit, format) do
+         {:ok, event} <-
+           Events.open(head, conn.assigns.club, name, scheduled_at, limit, format) do
       conn
       |> put_flash(:info, gettext("Spar opened. Registration is open."))
-      |> redirect(to: spar_run_path(session.uuid))
+      |> redirect(to: spar_run_path(event.uuid))
     else
       {:error, {:fields, errors}} ->
         conn
@@ -220,8 +220,8 @@ defmodule CabWeb.OwnerController do
 
   # the name and the limit, each refused on its own field
   defp opening_fields(params) do
-    name = Sessions.check_name(params["name"])
-    limit = Sessions.parse_participant_limit(params["max_participants"])
+    name = Events.check_name(params["name"])
+    limit = Events.parse_participant_limit(params["max_participants"])
 
     errors =
       for {field, {:error, message}} <- [name: name, max_participants: limit],
@@ -282,20 +282,20 @@ defmodule CabWeb.OwnerController do
   end
 
   # ---------------------------------------------------------------
-  # The owner session page and its lifecycle actions
+  # The owner event page and its lifecycle actions
   # ---------------------------------------------------------------
 
-  # POST .../owner/sessions/:session_uuid/start - the gold action:
+  # POST .../owner/sessions/:event_uuid/start - the gold action:
   # closes registration and creates the rooms from the dragged
   # allocator state (only the room count was automatic)
-  def start(conn, %{"session_uuid" => session_uuid} = params) do
-    with_session(conn, session_uuid, fn session ->
+  def start(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
       case params["rooms"] do
         %{} = rooms ->
-          case Sessions.start(
+          case Events.start(
                  conn.assigns.current_user,
-                 session,
-                 compose_spec(rooms, Cab.Format.of(session))
+                 event,
+                 compose_spec(rooms, Cab.Format.of(event))
                ) do
             {:ok, count} -> {:ok, gettext("Spar started with %{count} room(s).", count: count)}
             error -> error
@@ -307,23 +307,23 @@ defmodule CabWeb.OwnerController do
     end)
   end
 
-  # POST .../owner/sessions/:session_uuid/reopen-registration - from a
-  # running session with all rooms still pending: rooms die, the
+  # POST .../owner/sessions/:event_uuid/reopen-registration - from a
+  # running event with all rooms still pending: rooms die, the
   # public window opens again
-  def reopen_registration(conn, %{"session_uuid" => session_uuid}) do
-    with_session(conn, session_uuid, fn session ->
-      case Sessions.reopen_registration(conn.assigns.current_user, session) do
-        {:ok, _session} -> {:ok, gettext("Rooms deleted. Registration is open again.")}
+  def reopen_registration(conn, %{"event_uuid" => event_uuid}) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.reopen_registration(conn.assigns.current_user, event) do
+        {:ok, _event} -> {:ok, gettext("Rooms deleted. Registration is open again.")}
         error -> error
       end
     end)
   end
 
-  # POST .../owner/sessions/:session_uuid/close-signups
-  def close_signups(conn, %{"session_uuid" => session_uuid}) do
-    with_session(conn, session_uuid, fn session ->
-      case Sessions.close_signups(session) do
-        {:ok, _session} ->
+  # POST .../owner/sessions/:event_uuid/close-signups
+  def close_signups(conn, %{"event_uuid" => event_uuid}) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.close_signups(event) do
+        {:ok, _event} ->
           {:ok, gettext("Registration closed. Drag people into the rooms when ready.")}
 
         error ->
@@ -332,34 +332,34 @@ defmodule CabWeb.OwnerController do
     end)
   end
 
-  # POST .../owner/sessions/:session_uuid/reopen-signups
-  def reopen_signups(conn, %{"session_uuid" => session_uuid}) do
-    with_session(conn, session_uuid, fn session ->
-      case Sessions.reopen_signups(session) do
-        {:ok, _session} -> {:ok, gettext("Registration reopened.")}
+  # POST .../owner/sessions/:event_uuid/reopen-signups
+  def reopen_signups(conn, %{"event_uuid" => event_uuid}) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.reopen_signups(event) do
+        {:ok, _event} -> {:ok, gettext("Registration reopened.")}
         error -> error
       end
     end)
   end
 
-  # POST .../owner/sessions/:session_uuid/limit {"max_participants"} -
+  # POST .../owner/sessions/:event_uuid/limit {"max_participants"} -
   # while sign-ups are open; empty = no limit
-  def set_limit(conn, %{"session_uuid" => session_uuid} = params) do
-    with_session(conn, session_uuid, fn session ->
-      case Sessions.set_max_participants(session, params["max_participants"]) do
-        {:ok, %Session{max_participants: nil}} -> {:ok, gettext("Participant limit removed.")}
-        {:ok, _session} -> {:ok, gettext("Participant limit saved.")}
+  def set_limit(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.set_max_participants(event, params["max_participants"]) do
+        {:ok, %Event{max_participants: nil}} -> {:ok, gettext("Participant limit removed.")}
+        {:ok, _event} -> {:ok, gettext("Participant limit saved.")}
         error -> error
       end
     end)
   end
 
-  # POST .../owner/sessions/:session_uuid/schedule {"date", "time",
+  # POST .../owner/sessions/:event_uuid/schedule {"date", "time",
   # "zone"} - the planned start, moved or cleared
-  def reschedule(conn, %{"session_uuid" => session_uuid} = params) do
-    with_session(conn, session_uuid, fn session ->
+  def reschedule(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
       with {:ok, scheduled_at} <- parse_schedule(conn, params),
-           {:ok, _session} <- Sessions.reschedule(session, scheduled_at) do
+           {:ok, _event} <- Events.reschedule(event, scheduled_at) do
         {:ok, gettext("Start time saved.")}
       end
     end)
@@ -368,48 +368,48 @@ defmodule CabWeb.OwnerController do
   # the date/time block's wall clock, in the zone it was typed in
   defp parse_schedule(conn, params) do
     zone = Cab.TimeZones.for_form(params["zone"], conn.assigns.current_user)
-    Sessions.parse_schedule(params["date"], params["time"], zone)
+    Events.parse_schedule(params["date"], params["time"], zone)
   end
 
-  # POST .../owner/sessions/:session_uuid/signups {"q"} - the add field
+  # POST .../owner/sessions/:event_uuid/signups {"q"} - the add field
   # without JavaScript: an exact member username signs them up, an
   # exact registered user is invited, anything else becomes a guest
-  def add_person(conn, %{"session_uuid" => session_uuid} = params) do
-    with_session(conn, session_uuid, fn session ->
-      with {:ok, state} <- Sessions.state(session) do
+  def add_person(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
+      with {:ok, state} <- Events.state(event) do
         add_resolved(
           conn.assigns.current_user,
-          session,
-          Cab.Invitations.resolve(conn.assigns.club, session, state.signups, params["q"])
+          event,
+          Cab.Invitations.resolve(conn.assigns.club, event, state.signups, params["q"])
         )
       end
     end)
   end
 
   @doc false
-  def add_resolved(head, session, resolved) do
+  def add_resolved(head, event, resolved) do
     case resolved do
       {:member, user} ->
         with {:ok, _} <-
-               Sessions.claim_place(session, fn ->
-                 Sessions.signup_for(head, session, user.username)
+               Events.claim_place(event, fn ->
+                 Events.signup_for(head, event, user.username)
                end),
              do: {:ok, gettext("Registered %{name}.", name: user.name || user.username)}
 
       {:user, user} ->
         with {:ok, _} <-
-               Sessions.claim_place(session, fn -> Cab.Invitations.invite(head, session, user) end) do
+               Events.claim_place(event, fn -> Cab.Invitations.invite(head, event, user) end) do
           added =
             gettext("%{name} is in the spar. They accept on their My page.",
               name: user.name || user.username
             )
 
-          {:ok, added <> " " <> invitation_mail(user, session)}
+          {:ok, added <> " " <> invitation_mail(user, event)}
         end
 
       {:guest, name} ->
         with {:ok, link} <-
-               Sessions.claim_place(session, fn -> Links.register_guest(session, name) end),
+               Events.claim_place(event, fn -> Links.register_guest(event, name) end),
              do:
                {:ok,
                 gettext("%{name} added as a guest. Personal link: %{url}",
@@ -426,21 +426,21 @@ defmodule CabWeb.OwnerController do
   # the invite stands whether or not the e-mail goes out
   defp invitation_mail(%{email: email}, _session) when email in [nil, ""], do: ""
 
-  defp invitation_mail(user, session) do
-    session = Cab.Repo.preload(session, :club)
+  defp invitation_mail(user, event) do
+    event = Cab.Repo.preload(event, :club)
 
-    case CabWeb.Emails.invitation(user, session, session.club) do
+    case CabWeb.Emails.invitation(user, event, event.club) do
       :ok -> gettext("We e-mailed them.")
       {:error, _reason} -> gettext("The e-mail could not be sent.")
     end
   end
 
-  # POST .../owner/sessions/:session_uuid/signups/:participant_id/remove
-  def remove_signup(conn, %{"session_uuid" => session_uuid, "participant_id" => participant_id}) do
-    with_session(conn, session_uuid, fn session ->
+  # POST .../owner/sessions/:event_uuid/signups/:participant_id/remove
+  def remove_signup(conn, %{"event_uuid" => event_uuid, "participant_id" => participant_id}) do
+    with_event(conn, event_uuid, fn event ->
       case Integer.parse(participant_id) do
         {participant_id, ""} ->
-          case Sessions.remove_signup(conn.assigns.current_user, session, participant_id) do
+          case Events.remove_signup(conn.assigns.current_user, event, participant_id) do
             :ok -> {:ok, gettext("Registration removed.")}
             error -> error
           end
@@ -451,16 +451,16 @@ defmodule CabWeb.OwnerController do
     end)
   end
 
-  # POST .../owner/sessions/:session_uuid/rooms - the allocator form
+  # POST .../owner/sessions/:event_uuid/rooms - the allocator form
   # at :closed; the head's explicit composition, never auto-paired
-  def make_rooms(conn, %{"session_uuid" => session_uuid} = params) do
-    with_session(conn, session_uuid, fn session ->
+  def make_rooms(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
       case params["rooms"] do
         %{} = rooms ->
-          case Sessions.make_rooms(
+          case Events.make_rooms(
                  conn.assigns.current_user,
-                 session,
-                 compose_spec(rooms, Cab.Format.of(session))
+                 event,
+                 compose_spec(rooms, Cab.Format.of(event))
                ) do
             {:ok, count} -> {:ok, gettext("%{count} room(s) created.", count: count)}
             error -> error
@@ -516,11 +516,11 @@ defmodule CabWeb.OwnerController do
 
   defp presence(value), do: value
 
-  # POST .../owner/sessions/:session_uuid/rooms/delete - rebuild:
+  # POST .../owner/sessions/:event_uuid/rooms/delete - rebuild:
   # pending rooms go away so the head can recompose
-  def delete_rooms(conn, %{"session_uuid" => session_uuid}) do
-    with_session(conn, session_uuid, fn session ->
-      case Sessions.delete_rooms(conn.assigns.current_user, session) do
+  def delete_rooms(conn, %{"event_uuid" => event_uuid}) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.delete_rooms(conn.assigns.current_user, event) do
         {:ok, count} ->
           {:ok, gettext("%{count} room(s) deleted. Allocate the rooms again.", count: count)}
 
@@ -530,21 +530,21 @@ defmodule CabWeb.OwnerController do
     end)
   end
 
-  # GET .../owner/sessions/:session_uuid/delete - the confirm step
-  # before deleting a session nobody signed up for (no sign-ups, rooms
-  # or ballots); any other session goes back to its page with the reason
-  def confirm_delete(conn, %{"session_uuid" => session_uuid}) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        back = spar_run_path(session.uuid)
+  # GET .../owner/sessions/:event_uuid/delete - the confirm step
+  # before deleting an event nobody signed up for (no sign-ups, rooms
+  # or ballots); any other event goes back to its page with the reason
+  def confirm_delete(conn, %{"event_uuid" => event_uuid}) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        back = spar_run_path(event.uuid)
 
-        case Sessions.state(%{session | club: conn.assigns.club}) do
+        case Events.state(%{event | club: conn.assigns.club}) do
           {:ok, state} ->
-            case Sessions.deletion_refusal(state) do
+            case Events.deletion_refusal(state) do
               nil ->
-                render(conn, :delete_session,
-                  current: session,
-                  name: session.name || state.event["name"],
+                render(conn, :delete_event,
+                  current: event,
+                  name: event.name || state.engine_event["name"],
                   page_title: gettext("%{club} - Delete spar", club: conn.assigns.club.name)
                 )
 
@@ -561,14 +561,14 @@ defmodule CabWeb.OwnerController do
     end
   end
 
-  # POST .../owner/sessions/:session_uuid/cancel - deletes the session
+  # POST .../owner/sessions/:event_uuid/cancel - deletes the event
   # (twin of DELETE /api/cab/v1/sessions/:uuid); refused with the
   # reason once anyone signed up, rooms exist or it finished
-  def cancel_session(conn, %{"session_uuid" => session_uuid}) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        case Sessions.cancel(conn.assigns.current_user, session) do
-          {:ok, _session} ->
+  def cancel_event(conn, %{"event_uuid" => event_uuid}) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        case Events.cancel(conn.assigns.current_user, event) do
+          {:ok, _event} ->
             conn
             |> put_flash(:info, gettext("Spar deleted."))
             |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner")
@@ -576,12 +576,12 @@ defmodule CabWeb.OwnerController do
           {:error, :conflict, message} ->
             conn
             |> put_flash(:error, message)
-            |> redirect(to: spar_run_path(session.uuid))
+            |> redirect(to: spar_run_path(event.uuid))
 
           {:error, message} ->
             conn
             |> put_flash(:error, error_message(message))
-            |> redirect(to: spar_run_path(session.uuid))
+            |> redirect(to: spar_run_path(event.uuid))
         end
 
       nil ->
@@ -589,22 +589,22 @@ defmodule CabWeb.OwnerController do
     end
   end
 
-  # GET .../owner/sessions/:session_uuid/responses - the guests'
+  # GET .../owner/sessions/:event_uuid/responses - the guests'
   # answers to the club's registration form, one row per guest; twin of
   # GET /api/cab/v1/sessions/:uuid/responses. cab's own rows only.
-  def responses(conn, %{"session_uuid" => session_uuid}) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        %{columns: columns, rows: rows} = Links.responses(session)
+  def responses(conn, %{"event_uuid" => event_uuid}) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        %{columns: columns, rows: rows} = Links.responses(event)
 
         render(conn, :responses,
-          current: session,
+          current: event,
           columns: columns,
           rows: rows,
           page_title:
-            gettext("%{club} - Responses - %{session}",
+            gettext("%{club} - Responses - %{event}",
               club: conn.assigns.club.name,
-              session: session.name
+              event: event.name
             )
         )
 
@@ -613,34 +613,34 @@ defmodule CabWeb.OwnerController do
     end
   end
 
-  # GET .../owner/sessions/:session_uuid/responses/csv - the same rows
+  # GET .../owner/sessions/:event_uuid/responses/csv - the same rows
   # as a spreadsheet file
-  def responses_csv(conn, %{"session_uuid" => session_uuid}) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        filename = CabWeb.ResponsesCsv.filename(conn.assigns.club, session)
+  def responses_csv(conn, %{"event_uuid" => event_uuid}) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        filename = CabWeb.ResponsesCsv.filename(conn.assigns.club, event)
 
         conn
         |> put_resp_content_type("text/csv")
         |> put_resp_header("content-disposition", CabWeb.ResponsesCsv.disposition(filename))
         |> CabWeb.Caching.no_store()
-        |> send_resp(200, CabWeb.ResponsesCsv.encode(Links.responses(session)))
+        |> send_resp(200, CabWeb.ResponsesCsv.encode(Links.responses(event)))
 
       nil ->
         conn |> CabWeb.ErrorHTML.respond(404)
     end
   end
 
-  # POST .../owner/sessions/:session_uuid/finish - results live on
-  # the public session page
-  # POST .../owner/sessions/:uuid/reopen - a finished session runs again
+  # POST .../owner/sessions/:event_uuid/finish - results live on
+  # the public event page
+  # POST .../owner/sessions/:uuid/reopen - a finished event runs again
   # (its results stay); back to the head's page on its Debates
-  def reopen_session(conn, %{"session_uuid" => session_uuid}) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        back = spar_run_path(session.uuid)
+  def reopen_event(conn, %{"event_uuid" => event_uuid}) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        back = spar_run_path(event.uuid)
 
-        case Sessions.reopen_session(conn.assigns.current_user, session) do
+        case Events.reopen_event(conn.assigns.current_user, event) do
           :ok ->
             conn
             |> put_flash(:info, gettext("Spar reopened. Finish it again when you are done."))
@@ -658,24 +658,24 @@ defmodule CabWeb.OwnerController do
     end
   end
 
-  def finish(conn, %{"session_uuid" => session_uuid}) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        case Sessions.finish(conn.assigns.current_user, session) do
+  def finish(conn, %{"event_uuid" => event_uuid}) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        case Events.finish(conn.assigns.current_user, event) do
           :ok ->
             conn
             |> put_flash(:info, gettext("Spar finished."))
-            |> redirect(to: spar_path(session.uuid))
+            |> redirect(to: spar_path(event.uuid))
 
           {:error, :conflict, message} ->
             conn
             |> put_flash(:error, message)
-            |> redirect(to: spar_run_path(session.uuid))
+            |> redirect(to: spar_run_path(event.uuid))
 
           {:error, message} ->
             conn
             |> put_flash(:error, error_message(message))
-            |> redirect(to: spar_run_path(session.uuid))
+            |> redirect(to: spar_run_path(event.uuid))
         end
 
       nil ->
@@ -698,12 +698,12 @@ defmodule CabWeb.OwnerController do
     end
   end
 
-  defp with_session(conn, session_uuid, fun) do
-    case Sessions.get_for_club(conn.assigns.club, session_uuid) do
-      %Session{} = session ->
-        back = spar_run_path(session.uuid)
+  defp with_event(conn, event_uuid, fun) do
+    case Events.get_for_club(conn.assigns.club, event_uuid) do
+      %Event{} = event ->
+        back = spar_run_path(event.uuid)
 
-        case fun.(session) do
+        case fun.(event) do
           {:ok, info} -> conn |> put_flash(:info, info) |> redirect(to: back)
           {:error, :conflict, message} -> flash_error(conn, back, message)
           {:error, message} -> flash_error(conn, back, message)

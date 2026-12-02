@@ -3,7 +3,7 @@ defmodule CabWeb.Seats do
   A participant's seats in running spars and what they do there - the
   chair publishes the motion and submits the ballot, a speaker's team
   sends feedback on the adjudicator. My page shows every seat; a spar's
-  You (`CabWeb.SeatLive`) only that spar's (`:seat_spar`, a session id).
+  You (`CabWeb.SeatLive`) only that spar's (`:seat_spar`, an event id).
 
   The LiveView keeps `:seats`, `:ballot_drafts` (a refused ballot's
   typed rows and message, per room id) and `:feedback_drafts` (a refused
@@ -15,17 +15,17 @@ defmodule CabWeb.Seats do
   import Phoenix.Component, only: [assign: 3, update: 3]
   import Phoenix.LiveView, only: [put_flash: 3]
 
-  alias Cab.Sessions
+  alias Cab.Events
 
   # the chair publishes (or updates) their room's motion; a first
   # publish starts 15 minutes of prep
-  def handle_event("publish_motion", %{"session" => uuid, "room" => room} = params, socket) do
+  def handle_event("publish_motion", %{"event" => uuid, "room" => room} = params, socket) do
     with {room_id, ""} <- Integer.parse(room),
          %{} = seat <- chair_seat(socket.assigns.seats, uuid, room_id),
          {:ok, _} <-
-           Sessions.set_room_motion(
+           Events.set_room_motion(
              socket.assigns.current_user,
-             seat.session,
+             seat.event,
              room_id,
              params["motion_text"],
              motion_attrs(params)
@@ -34,8 +34,8 @@ defmodule CabWeb.Seats do
 
       if first?,
         do:
-          Sessions.set_prep_until(
-            seat.session,
+          Events.set_prep_until(
+            seat.event,
             room_id,
             DateTime.add(DateTime.utc_now(), 15, :minute)
           )
@@ -55,12 +55,12 @@ defmodule CabWeb.Seats do
 
   # the chair's ballot, inline: ranks derive from the totals; a refused
   # one keeps what was typed, with the message
-  def handle_event("submit_ballot", %{"session" => uuid, "room" => room} = params, socket) do
+  def handle_event("submit_ballot", %{"event" => uuid, "room" => room} = params, socket) do
     with {room_id, ""} <- Integer.parse(room),
          %{} = seat <- chair_seat(socket.assigns.seats, uuid, room_id) do
-      scores = CabWeb.BallotForm.scores_from_params(params["ballot"], Cab.Format.of(seat.session))
+      scores = CabWeb.BallotForm.scores_from_params(params["ballot"], Cab.Format.of(seat.event))
 
-      case Sessions.submit_ballot(socket.assigns.current_user, seat.session, room_id, scores) do
+      case Events.submit_ballot(socket.assigns.current_user, seat.event, room_id, scores) do
         :ok ->
           {:noreply,
            socket
@@ -87,12 +87,12 @@ defmodule CabWeb.Seats do
 
   # a speaker's team sends its feedback on the room's adjudicator, once
   # the ballot is in; a refused one keeps what was typed
-  def handle_event("send_feedback", %{"session" => uuid, "room" => room} = params, socket) do
+  def handle_event("send_feedback", %{"event" => uuid, "room" => room} = params, socket) do
     with {room_id, ""} <- Integer.parse(room),
          %{} = seat <- speaker_seat(socket.assigns.seats, uuid, room_id) do
       attrs = Map.take(params, ~w(accuracy reasoning discussion))
 
-      case Cab.Feedback.submit(socket.assigns.current_user, seat.session, room_id, attrs) do
+      case Cab.Feedback.submit(socket.assigns.current_user, seat.event, room_id, attrs) do
         :ok ->
           {:noreply,
            socket
@@ -119,24 +119,24 @@ defmodule CabWeb.Seats do
   end
 
   # each seat with its feedback: nil (not a speaker, or not open yet),
-  # :open, or {:sent, entry}; the engine is read once per session
+  # :open, or {:sent, entry}; the engine is read once per event
   def load(socket) do
     seats =
       socket.assigns.current_user
-      |> Sessions.user_seats()
+      |> Events.user_seats()
       |> only(socket.assigns[:seat_spar])
 
     sent =
       seats
-      |> Enum.filter(&(&1.role == :speaker and Cab.Feedback.open?(&1.session, &1.room)))
-      |> Enum.uniq_by(& &1.session.id)
-      |> Map.new(&{&1.session.id, Cab.Feedback.all(&1.session)})
+      |> Enum.filter(&(&1.role == :speaker and Cab.Feedback.open?(&1.event, &1.room)))
+      |> Enum.uniq_by(& &1.event.id)
+      |> Map.new(&{&1.event.id, Cab.Feedback.all(&1.event)})
 
     assign(socket, :seats, Enum.map(seats, &Map.put(&1, :feedback, seat_feedback(&1, sent))))
   end
 
   defp seat_feedback(%{role: :speaker} = seat, sent) do
-    case Map.fetch(sent, seat.session.id) do
+    case Map.fetch(sent, seat.event.id) do
       {:ok, feedback} ->
         case Cab.Feedback.sent_by(feedback, seat.room, seat.room_team) do
           nil -> :open
@@ -153,12 +153,12 @@ defmodule CabWeb.Seats do
   defp speaker_seat(seats, uuid, room_id) do
     Enum.find(
       seats,
-      &(&1.role == :speaker and &1.session.uuid == uuid and &1.room["id"] == room_id)
+      &(&1.role == :speaker and &1.event.uuid == uuid and &1.room["id"] == room_id)
     )
   end
 
   defp only(seats, nil), do: seats
-  defp only(seats, session_id), do: Enum.filter(seats, &(&1.session.id == session_id))
+  defp only(seats, event_id), do: Enum.filter(seats, &(&1.event.id == event_id))
 
   defp field_errors(errors) do
     for {key, message} <- errors, key in ~w(accuracy reasoning discussion), into: %{} do
@@ -169,7 +169,7 @@ defmodule CabWeb.Seats do
   defp chair_seat(seats, uuid, room_id) do
     Enum.find(
       seats,
-      &(&1.role == :chair and &1.session.uuid == uuid and &1.room["id"] == room_id)
+      &(&1.role == :chair and &1.event.uuid == uuid and &1.room["id"] == room_id)
     )
   end
 

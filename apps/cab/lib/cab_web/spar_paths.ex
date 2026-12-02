@@ -2,7 +2,7 @@ defmodule CabWeb.SparPaths do
   @moduledoc """
   A spar's own pages, under /spars/:uuid whatever club runs it: the spar
   (everyone), You (a participant's seat, motion, ballot and feedback)
-  and Run (the club head's stages). Each takes a session or its uuid.
+  and Run (the club head's stages). Each takes an event or its uuid.
   """
   use Phoenix.VerifiedRoutes,
     endpoint: CabWeb.Endpoint,

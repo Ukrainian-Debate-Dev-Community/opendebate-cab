@@ -27,7 +27,7 @@ defmodule CabWeb.Ui do
   takes part: registered or seated) and Run (the club's head). Shown
   only when the viewer has more than the spar itself.
   """
-  attr :spar, :any, required: true, doc: "the session (or its uuid)"
+  attr :spar, :any, required: true, doc: "the event (or its uuid)"
   attr :active, :atom, required: true, values: [:spar, :you, :run]
   attr :you, :boolean, default: false
   attr :run, :boolean, default: false
@@ -65,7 +65,7 @@ defmodule CabWeb.Ui do
   @doc """
   The left sidenav - ONLY navigation: brand script cap -> home, plain
   place-name items for the current context (global: Clubs / Standings
-  / My page / + Admin for admins; club: Club / Sessions (the head's) /
+  / My page / + Admin for admins; club: Club / Events (the head's) /
   Standings / Members) and the profile block
   pinned to the bottom (avatar initials + username -> /account, sign
   out; anonymous: Sign in). No badges, counters or suffixes; the
@@ -74,7 +74,7 @@ defmodule CabWeb.Ui do
   attr :current_user, :any, default: nil
   attr :club, :any, default: nil, doc: "club context; nil = global"
   attr :club_role, :atom, default: :public
-  attr :nav_session, :any, default: nil, doc: "the club's current session row (Sessions target)"
+  attr :nav_event, :any, default: nil, doc: "the club's current event row (Events target)"
   attr :active, :string, default: nil, doc: "the lit item key"
 
   def sidenav(assigns) do
@@ -106,7 +106,7 @@ defmodule CabWeb.Ui do
             :if={Cab.Clubs.covers?(@club_role, :owner)}
             active={@active}
             key="sessions"
-            href={sessions_href(@club, @nav_session)}
+            href={events_href(@club, @nav_event)}
             label={gettext("Spars")}
           />
           <.nav_item
@@ -193,13 +193,13 @@ defmodule CabWeb.Ui do
   defp club_href(club, role) when role in [:owner, :admin], do: ~p"/c/#{club.uuid}/owner"
   defp club_href(club, _role), do: ~p"/c/#{club.uuid}"
 
-  # the LIVE session lives under Rooms; with no session yet the item
-  # falls back to the archive (owner opens new sessions there)
-  # a finished session's results are on its session page, for everyone
-  # the head's session page: the club's current session, else the
-  # club's edit view, which opens new sessions
-  defp sessions_href(_club, %{uuid: uuid}), do: spar_run_path(uuid)
-  defp sessions_href(club, nil), do: ~p"/c/#{club.uuid}/owner"
+  # the LIVE event lives under Rooms; with no event yet the item
+  # falls back to the archive (owner opens new events there)
+  # a finished event's results are on its event page, for everyone
+  # the head's event page: the club's current event, else the
+  # club's edit view, which opens new events
+  defp events_href(_club, %{uuid: uuid}), do: spar_run_path(uuid)
+  defp events_href(club, nil), do: ~p"/c/#{club.uuid}/owner"
 
   defp members_href(club, role) when role in [:owner, :admin],
     do: ~p"/c/#{club.uuid}/owner/members"
@@ -264,7 +264,7 @@ defmodule CabWeb.Ui do
   # ---------------------------------------------------------------
 
   @doc """
-  The scored ballot in the session's `format` (Cab.Format; BP when
+  The scored ballot in the event's `format` (Cab.Format; BP when
   nil): motion header, one color block per team side (OG violet, OO
   blue, CG green, CO amber; Gov and Opp as OG and OO), position rows =
   speaker dropdown + iron check + score input (whole points in the
@@ -287,7 +287,7 @@ defmodule CabWeb.Ui do
   attr :teams, :list, required: true
   attr :error, :string, default: nil, doc: "server-side validation message (amber footer)"
   attr :action, :string, default: nil, doc: "POSTs to the in-tree ballot twin action"
-  attr :format, Cab.Format, default: nil, doc: "the session's format; BP when nil"
+  attr :format, Cab.Format, default: nil, doc: "the event's format; BP when nil"
   attr :submit, :string, default: nil, doc: "a LiveView's phx-submit event instead of a POST"
   attr :fields, :map, default: %{}, doc: "hidden fields sent with it (which room)"
 
@@ -385,7 +385,7 @@ defmodule CabWeb.Ui do
   The allocation surface (tabbycat's drag-and-drop model), rendered
   from the SERVER-HELD draft: a tray of everyone not placed yet over
   one row per room whose slots carry their key ("1:og:2", "1:judge"):
-  a column per side of the session's `format` (Cab.Format), its seats
+  a column per side of the event's `format` (Cab.Format), its seats
   in each.
   The Allocator hook only reports drops - `place {id, slot}` or
   `unplace {id}` - and the server re-renders, so new signups simply
@@ -401,7 +401,7 @@ defmodule CabWeb.Ui do
   Automatic (lit while `auto`) pushes `rooms: "automatic"`.
   """
   attr :id, :string, default: "allocator"
-  attr :format, Cab.Format, default: nil, doc: "the session's format; BP when nil"
+  attr :format, Cab.Format, default: nil, doc: "the event's format; BP when nil"
   attr :rooms, :integer, required: true
   attr :auto, :boolean, default: true, doc: "the room count follows the sign-ups"
   attr :max_rooms, :integer, default: 20
@@ -466,7 +466,7 @@ defmodule CabWeb.Ui do
         <thead>
           <tr>
             <th></th>
-            <th :for={side <- @sides}>{CabWeb.SessionFormat.side_short(side)}</th>
+            <th :for={side <- @sides}>{CabWeb.EventFormat.side_short(side)}</th>
             <th>{gettext("Adjudicator")}</th>
             <th></th>
           </tr>
@@ -477,7 +477,7 @@ defmodule CabWeb.Ui do
             <td
               :for={side <- @sides}
               class={"team t-#{side}"}
-              data-side={CabWeb.SessionFormat.side_short(side)}
+              data-side={CabWeb.EventFormat.side_short(side)}
             >
               <div
                 :for={n <- 1..@format.seats}

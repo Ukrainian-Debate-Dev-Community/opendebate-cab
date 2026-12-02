@@ -24,7 +24,7 @@ defmodule CabWeb.ApiFlowTest do
   test "GET /api/cab/v1/clubs/:uuid returns profile + history with winner",
        %{conn: conn, club: club} do
     done =
-      session_fixture(club,
+      event_fixture(club,
         engine_event_id: 11,
         name: "Night 1",
         finished_at: ~U[2026-10-08 20:00:00Z],
@@ -126,7 +126,7 @@ defmodule CabWeb.ApiFlowTest do
     assert Cab.Clubs.get_membership(membership.id) == nil
   end
 
-  test "session lifecycle over the API", %{conn: conn, club: club, head: head} do
+  test "event lifecycle over the API", %{conn: conn, club: club, head: head} do
     member = user_fixture(%{node_user_id: 44})
     membership_fixture(member, club)
 
@@ -169,12 +169,12 @@ defmodule CabWeb.ApiFlowTest do
 
     # the engine's own ids stay out of the API
     refute Map.has_key?(created, "engine_event_id")
-    session_uuid = created["uuid"]
+    event_uuid = created["uuid"]
 
     state =
       conn
       |> log_in(member)
-      |> get(~p"/api/cab/v1/sessions/#{session_uuid}")
+      |> get(~p"/api/cab/v1/sessions/#{event_uuid}")
       |> json_response(200)
 
     assert state["stage"] == "signup"
@@ -197,7 +197,7 @@ defmodule CabWeb.ApiFlowTest do
     refused =
       conn
       |> log_in(member)
-      |> post(~p"/api/cab/v1/sessions/#{session_uuid}/signups", %{})
+      |> post(~p"/api/cab/v1/sessions/#{event_uuid}/signups", %{})
       |> json_response(422)
 
     assert Map.has_key?(refused["details"], "phone")
@@ -205,7 +205,7 @@ defmodule CabWeb.ApiFlowTest do
     signup =
       conn
       |> log_in(member)
-      |> post(~p"/api/cab/v1/sessions/#{session_uuid}/signups", %{
+      |> post(~p"/api/cab/v1/sessions/#{event_uuid}/signups", %{
         "answers" => %{"phone" => "+380 50 123 45 67"}
       })
       |> json_response(201)
@@ -216,29 +216,29 @@ defmodule CabWeb.ApiFlowTest do
     # member cannot make rooms or finish
     assert conn
            |> log_in(member)
-           |> post(~p"/api/cab/v1/sessions/#{session_uuid}/rooms", %{"rooms" => []})
+           |> post(~p"/api/cab/v1/sessions/#{event_uuid}/rooms", %{"rooms" => []})
            |> json_response(403)
 
     # nothing is ever allocated automatically: no spec, no rooms
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session_uuid}/rooms")
+           |> post(~p"/api/cab/v1/sessions/#{event_uuid}/rooms")
            |> json_response(422)
            |> get_in(["details", "rooms"]) =~ "nothing is allocated automatically"
 
     assert conn
            |> log_in(member)
-           |> post(~p"/api/cab/v1/sessions/#{session_uuid}/finish")
+           |> post(~p"/api/cab/v1/sessions/#{event_uuid}/finish")
            |> json_response(403)
   end
 
-  test "motion and ballot act on rooms scoped by session_uuid",
+  test "motion and ballot act on rooms scoped by session_uuid (the documented body field)",
        %{conn: conn, club: club} do
     judge = user_fixture(%{node_user_id: 77})
     membership_fixture(judge, club)
     speaker = user_fixture(%{node_user_id: 55})
     membership_fixture(speaker, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     room = %{
       "id" => 71,
@@ -297,19 +297,19 @@ defmodule CabWeb.ApiFlowTest do
       conn
       |> log_in(judge)
       |> post(~p"/api/cab/v1/rooms/71/motion", %{
-        session_uuid: session.uuid,
+        session_uuid: event.uuid,
         motion_text: "THW test APIs"
       })
       |> json_response(200)
 
     assert motion["motion"]["text"] == "THW test APIs"
 
-    # the session read: names and results for everyone, ids only for
+    # the event read: names and results for everyone, ids only for
     # those who act on them (here the room's chair)
     public =
       conn
       |> log_in(speaker)
-      |> get(~p"/api/cab/v1/sessions/#{session.uuid}")
+      |> get(~p"/api/cab/v1/sessions/#{event.uuid}")
       |> json_response(200)
 
     [room] = public["rooms"]
@@ -323,7 +323,7 @@ defmodule CabWeb.ApiFlowTest do
     chaired =
       conn
       |> log_in(judge)
-      |> get(~p"/api/cab/v1/sessions/#{session.uuid}")
+      |> get(~p"/api/cab/v1/sessions/#{event.uuid}")
       |> json_response(200)
 
     [room] = chaired["rooms"]
@@ -353,7 +353,7 @@ defmodule CabWeb.ApiFlowTest do
     assert conn
            |> log_in(speaker)
            |> post(~p"/api/cab/v1/rooms/71/ballot", %{
-             session_uuid: session.uuid,
+             session_uuid: event.uuid,
              scores: scores.([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
            })
            |> json_response(403)
@@ -363,7 +363,7 @@ defmodule CabWeb.ApiFlowTest do
       conn
       |> log_in(judge)
       |> post(~p"/api/cab/v1/rooms/71/ballot", %{
-        session_uuid: session.uuid,
+        session_uuid: event.uuid,
         scores: scores.([{1, 151}, {2, 151}, {3, 149}, {4, 147}])
       })
       |> json_response(422)
@@ -374,7 +374,7 @@ defmodule CabWeb.ApiFlowTest do
       conn
       |> log_in(judge)
       |> post(~p"/api/cab/v1/rooms/71/ballot", %{
-        session_uuid: session.uuid,
+        session_uuid: event.uuid,
         scores: scores.([{1, 151}, {2, 157}, {3, 149}, {4, 147}])
       })
       |> json_response(200)
@@ -382,8 +382,8 @@ defmodule CabWeb.ApiFlowTest do
     assert ballot["status"] == "confirmed"
   end
 
-  test "finish completes the session", %{conn: conn, club: club, head: head} do
-    session = session_fixture(club, engine_event_id: 11)
+  test "finish completes the event", %{conn: conn, club: club, head: head} do
+    event = event_fixture(club, engine_event_id: 11)
 
     stub(fn conn, _params ->
       case {conn.method, conn.request_path} do
@@ -410,7 +410,7 @@ defmodule CabWeb.ApiFlowTest do
     finished =
       conn
       |> log_in(head)
-      |> post(~p"/api/cab/v1/sessions/#{session.uuid}/finish")
+      |> post(~p"/api/cab/v1/sessions/#{event.uuid}/finish")
       |> json_response(200)
 
     assert finished["status"] == "completed"
@@ -420,7 +420,7 @@ defmodule CabWeb.ApiFlowTest do
        %{conn: conn, club: club, head: head} do
     member = user_fixture(%{node_user_id: 44})
     membership_fixture(member, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     stub(fn conn, _params ->
       case {conn.method, conn.request_path} do
@@ -434,13 +434,13 @@ defmodule CabWeb.ApiFlowTest do
     # head-only
     assert conn
            |> log_in(member)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/close-signups")
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/close-signups")
            |> json_response(403)
 
     # rooms before close -> 409 (the graph gate)
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/rooms", %{
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/rooms", %{
              "rooms" => [%{"adjudicator_participant_id" => 99, "teams" => [[1], [2], [3], [4]]}]
            })
            |> json_response(409)
@@ -449,34 +449,34 @@ defmodule CabWeb.ApiFlowTest do
     # reopen before close -> 409
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/reopen-signups")
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/reopen-signups")
            |> json_response(409)
 
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/close-signups")
-           |> json_response(200) == %{"uuid" => session.uuid, "stage" => "closed"}
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/close-signups")
+           |> json_response(200) == %{"uuid" => event.uuid, "stage" => "closed"}
 
     # signup after close -> 409; closing twice -> 409
     assert conn
            |> log_in(member)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/signups", %{as: "speak"})
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups", %{as: "speak"})
            |> json_response(409)
            |> Map.fetch!("error") =~ "Registration is not open"
 
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/close-signups")
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/close-signups")
            |> json_response(409)
 
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/reopen-signups")
-           |> json_response(200) == %{"uuid" => session.uuid, "stage" => "signup"}
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/reopen-signups")
+           |> json_response(200) == %{"uuid" => event.uuid, "stage" => "signup"}
 
     assert conn
            |> log_in(head)
-           |> get(~p"/api/cab/v1/sessions/#{session.uuid}")
+           |> get(~p"/api/cab/v1/sessions/#{event.uuid}")
            |> json_response(200)
            |> Map.fetch!("stage") == "signup"
   end
@@ -486,7 +486,7 @@ defmodule CabWeb.ApiFlowTest do
     membership_fixture(member, club)
     target = user_fixture(%{node_user_id: 66})
     membership_fixture(target, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     stub(fn conn, params ->
       case {conn.method, conn.request_path} do
@@ -519,7 +519,7 @@ defmodule CabWeb.ApiFlowTest do
     # username is a head-only switch
     assert conn
            |> log_in(member)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/signups", %{
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups", %{
              as: "speak",
              username: target.username
            })
@@ -528,7 +528,7 @@ defmodule CabWeb.ApiFlowTest do
     added =
       conn
       |> log_in(head)
-      |> post(~p"/api/cab/v1/sessions/#{session.uuid}/signups", %{
+      |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups", %{
         as: "speak",
         username: target.username
       })
@@ -540,18 +540,18 @@ defmodule CabWeb.ApiFlowTest do
     # a member cannot remove someone else's signup, only their own
     assert conn
            |> log_in(member)
-           |> delete(~p"/api/cab/v1/sessions/#{session.uuid}/signups/43")
+           |> delete(~p"/api/cab/v1/sessions/#{event.uuid}/signups/43")
            |> json_response(403)
 
     assert conn
            |> log_in(member)
-           |> delete(~p"/api/cab/v1/sessions/#{session.uuid}/signups/41")
+           |> delete(~p"/api/cab/v1/sessions/#{event.uuid}/signups/41")
            |> json_response(200) == %{"participant_id" => 41, "status" => "removed"}
 
     # the head removes anyone
     assert conn
            |> log_in(head)
-           |> delete(~p"/api/cab/v1/sessions/#{session.uuid}/signups/43")
+           |> delete(~p"/api/cab/v1/sessions/#{event.uuid}/signups/43")
            |> json_response(200) == %{"participant_id" => 43, "status" => "removed"}
   end
 
@@ -559,7 +559,7 @@ defmodule CabWeb.ApiFlowTest do
        %{conn: conn, club: club, head: head} do
     member = user_fixture(%{node_user_id: 44})
     membership_fixture(member, club)
-    session = closed_session_fixture(club, engine_event_id: 11)
+    event = closed_event_fixture(club, engine_event_id: 11)
 
     composition = %{
       "rooms" => [
@@ -571,9 +571,9 @@ defmodule CabWeb.ApiFlowTest do
     }
 
     for {method, path, body} <- [
-          {:post, ~p"/api/cab/v1/sessions/#{session.uuid}/rooms", composition},
-          {:delete, ~p"/api/cab/v1/sessions/#{session.uuid}/rooms", nil},
-          {:delete, ~p"/api/cab/v1/sessions/#{session.uuid}", nil}
+          {:post, ~p"/api/cab/v1/sessions/#{event.uuid}/rooms", composition},
+          {:delete, ~p"/api/cab/v1/sessions/#{event.uuid}/rooms", nil},
+          {:delete, ~p"/api/cab/v1/sessions/#{event.uuid}", nil}
         ] do
       conn = log_in(conn, member)
 
@@ -615,7 +615,7 @@ defmodule CabWeb.ApiFlowTest do
     created =
       conn
       |> log_in(head)
-      |> post(~p"/api/cab/v1/sessions/#{session.uuid}/rooms", composition)
+      |> post(~p"/api/cab/v1/sessions/#{event.uuid}/rooms", composition)
       |> json_response(201)
 
     assert created["rooms_created"] == 1
@@ -626,7 +626,7 @@ defmodule CabWeb.ApiFlowTest do
 
     assert conn
            |> log_in(head)
-           |> post(~p"/api/cab/v1/sessions/#{session.uuid}/rooms", bad)
+           |> post(~p"/api/cab/v1/sessions/#{event.uuid}/rooms", bad)
            |> json_response(422)
            |> get_in(["details", "rooms"]) =~ "teams of one to 2 speakers"
 
@@ -646,13 +646,13 @@ defmodule CabWeb.ApiFlowTest do
 
     assert conn
            |> log_in(head)
-           |> delete(~p"/api/cab/v1/sessions/#{session.uuid}/rooms")
+           |> delete(~p"/api/cab/v1/sessions/#{event.uuid}/rooms")
            |> json_response(200) == %{"rooms_deleted" => 1}
   end
 
   test "PUT room-count: the head sets the number of rooms or goes back to automatic",
        %{conn: conn, club: club, head: head} do
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     member = user_fixture()
     membership_fixture(member, club)
     {:ok, rooms} = Agent.start_link(fn -> [] end)
@@ -666,16 +666,16 @@ defmodule CabWeb.ApiFlowTest do
       end
     end)
 
-    path = ~p"/api/cab/v1/sessions/#{session.uuid}/room-count"
+    path = ~p"/api/cab/v1/sessions/#{event.uuid}/room-count"
 
     assert conn |> put(path, %{"rooms" => 3}) |> json_response(401)
     assert conn |> log_in(member) |> put(path, %{"rooms" => 3}) |> json_response(403)
 
     assert conn |> log_in(head) |> put(path, %{"rooms" => 3}) |> json_response(200) ==
-             %{"uuid" => session.uuid, "rooms" => 3, "automatic" => false}
+             %{"uuid" => event.uuid, "rooms" => 3, "automatic" => false}
 
     assert conn |> log_in(head) |> put(path, %{"rooms" => "automatic"}) |> json_response(200) ==
-             %{"uuid" => session.uuid, "rooms" => 1, "automatic" => true}
+             %{"uuid" => event.uuid, "rooms" => 1, "automatic" => true}
 
     for bad <- [%{"rooms" => 0}, %{"rooms" => 21}, %{}] do
       assert conn
@@ -690,8 +690,8 @@ defmodule CabWeb.ApiFlowTest do
     assert conn |> log_in(head) |> put(path, %{"rooms" => 2}) |> json_response(409)
   end
 
-  test "session cancel removes the gateway row", %{conn: conn, club: club, head: head} do
-    session = session_fixture(club, engine_event_id: 11)
+  test "event cancel removes the gateway row", %{conn: conn, club: club, head: head} do
+    event = event_fixture(club, engine_event_id: 11)
     {:ok, signups} = Agent.start_link(fn -> [%{"id" => 41, "display_name" => "Ann"}] end)
 
     stub(fn conn, _params ->
@@ -713,11 +713,11 @@ defmodule CabWeb.ApiFlowTest do
       end
     end)
 
-    # somebody signed up: the session stays (409)
+    # somebody signed up: the event stays (409)
     refused =
       conn
       |> log_in(head)
-      |> delete(~p"/api/cab/v1/sessions/#{session.uuid}")
+      |> delete(~p"/api/cab/v1/sessions/#{event.uuid}")
       |> json_response(409)
 
     assert refused["error"] =~ "People signed up for this spar"
@@ -727,15 +727,15 @@ defmodule CabWeb.ApiFlowTest do
     cancelled =
       conn
       |> log_in(head)
-      |> delete(~p"/api/cab/v1/sessions/#{session.uuid}")
+      |> delete(~p"/api/cab/v1/sessions/#{event.uuid}")
       |> json_response(200)
 
-    assert cancelled == %{"uuid" => session.uuid, "status" => "cancelled"}
+    assert cancelled == %{"uuid" => event.uuid, "status" => "cancelled"}
 
     # the row is gone - the uuid no longer resolves
     assert conn
            |> log_in(head)
-           |> get(~p"/api/cab/v1/sessions/#{session.uuid}")
+           |> get(~p"/api/cab/v1/sessions/#{event.uuid}")
            |> json_response(404)
   end
 

@@ -127,12 +127,12 @@ defmodule CabWeb.UiTest do
   test "sidenav club context: place items, role-scoped targets" do
     assigns = %{
       club: %{uuid: "abc", name: "Kyiv Debate Club", is_private: false},
-      session: %Cab.Sessions.Session{uuid: "s1"}
+      event: %Cab.Events.Event{uuid: "s1"}
     }
 
     member_html =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:member} nav_session={@session} active="club" />
+      <.sidenav club={@club} club_role={:member} nav_event={@event} active="club" />
       """)
 
     assert member_html =~ "Kyiv Debate Club"
@@ -141,7 +141,7 @@ defmodule CabWeb.UiTest do
       assert member_html =~ ">#{item}<"
     end
 
-    # Sessions is the head's; a participant works on My page, and the
+    # Events is the head's; a participant works on My page, and the
     # club page is the archive
     refute member_html =~ ">Spars<"
     refute member_html =~ ">Rooms<"
@@ -156,7 +156,7 @@ defmodule CabWeb.UiTest do
 
     owner_html =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:owner} nav_session={@session} active="club" />
+      <.sidenav club={@club} club_role={:owner} nav_event={@event} active="club" />
       """)
 
     assert owner_html =~ ~s(href="/c/abc/owner")
@@ -164,25 +164,25 @@ defmodule CabWeb.UiTest do
     assert owner_html =~ ~s(href="/spars/s1/run")
     assert owner_html =~ ~s(href="/c/abc/owner/members")
 
-    # with no session yet Sessions falls back to the club's edit view
-    no_session =
+    # with no event yet Events falls back to the club's edit view
+    no_event =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:owner} nav_session={nil} />
+      <.sidenav club={@club} club_role={:owner} nav_event={nil} />
       """)
 
-    refute no_session =~ "/c/abc/owner/s/"
-    assert no_session =~ ~s(href="/c/abc/owner" class="item">Spars<)
+    refute no_event =~ "/c/abc/owner/s/"
+    assert no_event =~ ~s(href="/c/abc/owner" class="item">Spars<)
 
-    # a finished session: the head's page for it (results, reopen)
+    # a finished event: the head's page for it (results, reopen)
     assigns =
-      Map.put(assigns, :done, %Cab.Sessions.Session{
+      Map.put(assigns, :done, %Cab.Events.Event{
         uuid: "s0",
         finished_at: ~U[2026-10-08 20:00:00Z]
       })
 
     owner_done =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:owner} nav_session={@done} />
+      <.sidenav club={@club} club_role={:owner} nav_event={@done} />
       """)
 
     assert owner_done =~ ~s(href="/spars/s0/run")
@@ -192,14 +192,14 @@ defmodule CabWeb.UiTest do
 
     private_public =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:public} nav_session={nil} />
+      <.sidenav club={@club} club_role={:public} nav_event={nil} />
       """)
 
     refute private_public =~ ">Members<"
 
     private_member =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:member} nav_session={nil} />
+      <.sidenav club={@club} club_role={:member} nav_event={nil} />
       """)
 
     assert private_member =~ ">Members<"

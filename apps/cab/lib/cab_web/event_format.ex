@@ -1,6 +1,6 @@
-defmodule CabWeb.SessionFormat do
+defmodule CabWeb.EventFormat do
   @moduledoc """
-  The ONE place sessions, rooms and teams turn into words on a page -
+  The ONE place events, rooms and teams turn into words on a page -
   imported into every template, so a status reads the same everywhere.
   No pills: every status is written out.
   """
@@ -26,19 +26,19 @@ defmodule CabWeb.SessionFormat do
   def side_short("gov"), do: gettext("Gov")
   def side_short("opp"), do: gettext("Opp")
 
-  @doc "A session's stage in words."
+  @doc "An event's stage in words."
   def stage_words(:signup), do: gettext("registration open")
   def stage_words(:closed), do: gettext("registration closed")
   def stage_words(:running), do: gettext("running")
   def stage_words(:done), do: gettext("finished")
 
-  @doc "The tag kind for a session's stage: open sign-ups, closed, running, done."
+  @doc "The tag kind for an event's stage: open sign-ups, closed, running, done."
   def stage_kind(:signup), do: :info
   def stage_kind(:closed), do: :warn
   def stage_kind(:running), do: :ok
   def stage_kind(_stage), do: nil
 
-  @doc "A room's name inside its session: R1, R2, ... (the engine id only as a fallback)."
+  @doc "A room's name inside its event: R1, R2, ... (the engine id only as a fallback)."
   def room_label(%{"no" => no}) when is_integer(no), do: gettext("R%{number}", number: no)
   def room_label(%{"id" => id}), do: gettext("R%{number}", number: id)
 

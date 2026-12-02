@@ -330,7 +330,7 @@ const wrapLines = (ctx, text, width) => {
 }
 
 // a card's header band: the mark and `big` (the room, or the word for
-// results) | the session, club and time | the short link and its QR.
+// results) | the event, club and time | the short link and its QR.
 // Returns its height.
 const drawBand = (ctx, d, big, draw) => {
   const {w} = CARD
@@ -338,7 +338,7 @@ const drawBand = (ctx, d, big, draw) => {
   const font = (weight, size, family = CARD.sans) => { ctx.font = `${weight} ${size}px ${family}` }
   const text = (s, x, yy, color) => { if (draw) { ctx.fillStyle = color; ctx.fillText(s, x, yy) } }
   const soft = "rgba(255,255,255,.78)"
-  // header band: mark + room | session, club, time | link + QR
+  // header band: mark + room | event, club, time | link + QR
   const qrSize = 148, bandH = qrSize + 40
   if (draw) { ctx.fillStyle = CARD.brand; ctx.fillRect(0, 0, w, bandH) }
   font(400, 44, '"Cedarville Cursive", cursive'); text("cab", pad, 62, CARD.paper)
@@ -358,12 +358,12 @@ const drawBand = (ctx, d, big, draw) => {
   font(800, 28); text(d.link_text, qrX - 24, 128, CARD.paper)
   ctx.textAlign = "left"
 
-  // the session in the middle of the band
+  // the event in the middle of the band
   const midX = pad + 220
   font(800, 28); const linkW = ctx.measureText(d.link_text).width
   const midW = qrX - 24 - linkW - 40 - midX
   font(800, 32)
-  const title = wrapLines(ctx, d.session || "", midW).slice(0, 2)
+  const title = wrapLines(ctx, d.event || "", midW).slice(0, 2)
   let by = title.length > 1 ? 70 : 88
   for (const l of title) { text(l, midX, by, CARD.paper); by += 38 }
   const when = d.starts ? formatWhen(d.starts, "short") : formatWhen(d.date, "date")
@@ -373,7 +373,7 @@ const drawBand = (ctx, d, big, draw) => {
 }
 
 // the room card, landscape and slim: one header band - the mark and
-// the room, the session, the QR with the short link; then the motion
+// the room, the event, the QR with the short link; then the motion
 // and the draw as one row - a column per side with the people who
 // speak there, then the adjudicators (the chair marked)
 const drawCard = (canvas, d, draw = true) => {
@@ -433,7 +433,7 @@ const drawCard = (canvas, d, draw = true) => {
 // the same room as short plain text, for a chat that takes no pictures
 const cardText = (d) => {
   const when = d.starts ? formatWhen(d.starts, "short") : formatWhen(d.date, "date")
-  const lines = [`${d.room} - ${d.session}, ${when}`]
+  const lines = [`${d.room} - ${d.event}, ${when}`]
   lines.push(d.motion ? t("text_motion", "Motion: {motion}", {motion: d.motion}) : t("card_no_motion", "Motion: not published yet"))
   if (d.infoslide) lines.push(t("text_infoslide", "Infoslide: {text}", {text: d.infoslide}))
   for (const s of d.sides) lines.push(`${s.side}: ${s.people.join(", ") || "\u2014"}`)
@@ -442,7 +442,7 @@ const cardText = (d) => {
   return lines.join("\n")
 }
 
-// a finished session's results card: the band, then every room as a
+// a finished event's results card: the band, then every room as a
 // table - its keyword and motion above, a header row, one row per side
 // in place order (one speaker per line, their points beside the name;
 // the side's speaker points; its team points), the winner tinted
@@ -517,7 +517,7 @@ const drawResults = (canvas, d, draw = true) => {
 const resultsText = (d) => {
   const pts = (p) => (p == null ? "\u2014" : String(Math.round(p * 10) / 10))
   const when = d.starts ? formatWhen(d.starts, "short") : formatWhen(d.date, "date")
-  const lines = [`${d.session}, ${when} - ${t("card_results", "Results")}`]
+  const lines = [`${d.event}, ${when} - ${t("card_results", "Results")}`]
   for (const room of d.rooms) {
     lines.push("", room.keyword ? `${room.room} - ${room.keyword}` : room.room)
     if (room.motion) lines.push(t("text_motion", "Motion: {motion}", {motion: room.motion}))
@@ -532,7 +532,7 @@ const resultsText = (d) => {
   return lines.join("\n")
 }
 
-// a share card (a room, or a session's results): the picture and the
+// a share card (a room, or an event's results): the picture and the
 // text side by side; clicking (or Enter/Space on) either copies it
 const CARDS = {room: [drawCard, cardText], results: [drawResults, resultsText]}
 const ShareCard = {

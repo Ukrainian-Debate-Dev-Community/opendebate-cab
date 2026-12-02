@@ -1,8 +1,8 @@
 defmodule CabWeb.ClubPublicController do
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Sessions, Standings}
-  alias Cab.Sessions.Session
+  alias Cab.{Clubs, Events, Standings}
+  alias Cab.Events.Event
 
   plug CabWeb.ClubScope,
        [source: :club, require: :public] when action in [:show, :standings, :register]
@@ -11,22 +11,22 @@ defmodule CabWeb.ClubPublicController do
        [source: :club, require: :authenticated] when action in [:join_form, :join]
 
   # GET /c/:club_uuid - the club page, a PROFILE VIEW: about card
-  # (meeting info, description, contacts), recent finished sessions,
-  # join CTA; while the club's current session takes sign-ups, the
+  # (meeting info, description, contacts), recent finished events,
+  # join CTA; while the club's current event takes sign-ups, the
   # registration section (#register) is the page's gold action. The
   # owner edits the same page in place at /owner.
   def show(conn, params) do
-    render_show(conn, registration(conn, Map.take(params, ["session"]), %{}))
+    render_show(conn, registration(conn, Map.take(params, ["event"]), %{}))
   end
 
-  # POST /c/:club_uuid/register {"session", "name", "answers"} - the
+  # POST /c/:club_uuid/register {"event", "name", "answers"} - the
   # section's form: a guest gets a personal link (shown in the section),
   # a signed-in person signs up as themselves with their answers
   def register(conn, params) do
     club = conn.assigns.club
 
-    with %Session{} = session <- Sessions.get_for_club(club, params["session"] || ""),
-         {:ok, state} <- Sessions.state(%{session | club: club}) do
+    with %Event{} = event <- Events.get_for_club(club, params["event"] || ""),
+         {:ok, state} <- Events.state(%{event | club: club}) do
       case {account(conn.assigns.current_user), state.stage} do
         {_viewer, stage} when stage != :signup ->
           conn
@@ -34,10 +34,10 @@ defmodule CabWeb.ClubPublicController do
           |> redirect(to: ~p"/c/#{club.uuid}")
 
         {nil, :signup} ->
-          register_guest(conn, %{session | club: club}, state, params)
+          register_guest(conn, %{event | club: club}, state, params)
 
         {user, :signup} ->
-          register_account(conn, %{session | club: club}, user, params)
+          register_account(conn, %{event | club: club}, user, params)
       end
     else
       nil ->
@@ -50,15 +50,15 @@ defmodule CabWeb.ClubPublicController do
     end
   end
 
-  defp register_account(conn, session, user, params) do
-    case Cab.Registrations.register(user, session, answer_params(params)) do
+  defp register_account(conn, event, user, params) do
+    case Cab.Registrations.register(user, event, answer_params(params)) do
       {:ok, _participant_id} ->
         conn
         |> put_flash(:info, gettext("You are registered."))
-        |> redirect(to: register_path(session))
+        |> redirect(to: register_path(event))
 
       {:error, {:answers, codes}} ->
-        {_kind, fields, _values} = Cab.Registrations.form_for(session.club, user)
+        {_kind, fields, _values} = Cab.Registrations.form_for(event.club, user)
         errors = Ui.FormComponents.answer_errors(fields, codes)
 
         conn
@@ -66,19 +66,19 @@ defmodule CabWeb.ClubPublicController do
         |> render_show(registration(conn, params, errors))
 
       {:error, :conflict, message} ->
-        conn |> put_flash(:error, message) |> redirect(to: ~p"/c/#{session.club.uuid}")
+        conn |> put_flash(:error, message) |> redirect(to: ~p"/c/#{event.club.uuid}")
 
       {:error, message} ->
         conn
         |> put_flash(:error, registration_error(message))
-        |> redirect(to: ~p"/c/#{session.club.uuid}")
+        |> redirect(to: ~p"/c/#{event.club.uuid}")
     end
   end
 
-  defp register_guest(conn, session, state, params) do
-    case CabWeb.BotGuard.check(conn, params, {:guest, session}) do
+  defp register_guest(conn, event, state, params) do
+    case CabWeb.BotGuard.check(conn, params, {:guest, event}) do
       :ok ->
-        create_guest(conn, session, state, params)
+        create_guest(conn, event, state, params)
 
       {:limited, seconds} ->
         conn
@@ -92,24 +92,24 @@ defmodule CabWeb.ClubPublicController do
     end
   end
 
-  defp create_guest(conn, session, state, params) do
-    case Cab.Registrations.register_guest(session, params["name"], answer_params(params)) do
+  defp create_guest(conn, event, state, params) do
+    case Cab.Registrations.register_guest(event, params["name"], answer_params(params)) do
       {:ok, link} ->
         done = %{
           link: link,
           personal_url: url(~p"/l/#{link.code}"),
-          mail: mail_link(link, session, state)
+          mail: mail_link(link, event, state)
         }
 
         conn
         |> CabWeb.Caching.no_store()
-        |> render_show(%{registration(conn, %{"session" => session.uuid}, %{}) | done: done})
+        |> render_show(%{registration(conn, %{"event" => event.uuid}, %{}) | done: done})
 
       {:error, :conflict, message} ->
-        conn |> put_flash(:error, message) |> redirect(to: ~p"/c/#{session.club.uuid}")
+        conn |> put_flash(:error, message) |> redirect(to: ~p"/c/#{event.club.uuid}")
 
       {:error, %{} = errors} ->
-        errors = guest_errors(Cab.Clubs.guest_fields(session.club), errors)
+        errors = guest_errors(Cab.Clubs.guest_fields(event.club), errors)
         conn |> put_status(422) |> render_show(registration(conn, params, errors))
 
       {:error, message} ->
@@ -120,13 +120,13 @@ defmodule CabWeb.ClubPublicController do
   end
 
   # {:sent, address} | {:failed, address} | nil (no e-mail given)
-  defp mail_link(link, session, state) do
+  defp mail_link(link, event, state) do
     case Core.Forms.first_value(link.answers, "email") do
       nil ->
         nil
 
       address ->
-        case CabWeb.Emails.guest_registered(address, link, session, state.event["name"]) do
+        case CabWeb.Emails.guest_registered(address, link, event, state.engine_event["name"]) do
           :ok -> {:sent, address}
           {:error, _reason} -> {:failed, address}
         end
@@ -143,16 +143,16 @@ defmodule CabWeb.ClubPublicController do
   defp render_show(conn, registration) do
     club = conn.assigns.club
 
-    # the viewer's registrations in the sessions taking sign-ups, for
-    # the Club Sessions table's actions (session uuid => participant id)
+    # the viewer's registrations in the events taking sign-ups, for
+    # the Club Events table's actions (event uuid => participant id)
     mine =
-      for %{session: session, participant: id} <- (registration && registration.choices) || [],
+      for %{event: event, participant: id} <- (registration && registration.choices) || [],
           id,
           into: %{},
-          do: {session.uuid, id}
+          do: {event.uuid, id}
 
     render(conn, :show,
-      recent: Sessions.club_sessions(club),
+      recent: Events.club_events(club),
       mine: mine,
       members: Clubs.list_members(club),
       registration: registration,
@@ -160,72 +160,72 @@ defmodule CabWeb.ClubPublicController do
     )
   end
 
-  @doc "The club page's registration section, with this session chosen."
-  def register_path(%Session{} = session),
-    do: ~p"/c/#{session.club.uuid}?#{[session: session.uuid]}" <> "#register"
+  @doc "The club page's registration section, with this event chosen."
+  def register_path(%Event{} = event),
+    do: ~p"/c/#{event.club.uuid}?#{[event: event.uuid]}" <> "#register"
 
-  # the registration section, or nil: a form for a session taking
-  # sign-ups the viewer is not registered for (params["session"], else
+  # the registration section, or nil: a form for an event taking
+  # sign-ups the viewer is not registered for (params["event"], else
   # the nearest with a place) - :guest, :member or :account, :full once
   # its limit is reached - with a one-line
   # `notice` when the link named one they already have; :all_registered
   # when they have every open one; with none open, the current
-  # session's :closed or :running. `params`/`errors` refill a form
+  # event's :closed or :running. `params`/`errors` refill a form
   defp registration(conn, params, errors) do
     club = conn.assigns.club
 
-    case Enum.map(Sessions.open_for_club(club), &%{&1 | club: club}) do
+    case Enum.map(Events.open_for_club(club), &%{&1 | club: club}) do
       [] ->
-        case Sessions.current_for_club(club) do
+        case Events.current_for_club(club) do
           nil -> nil
-          session -> section(conn, %{session | club: club}, params, errors)
+          event -> section(conn, %{event | club: club}, params, errors)
         end
 
       open ->
         choices =
-          for session <- open do
-            id = my_participant(conn, session)
-            %{session: session, participant: id, registered: id != nil}
+          for event <- open do
+            id = my_participant(conn, event)
+            %{event: event, participant: id, registered: id != nil}
           end
 
-        # a link to a session the viewer already has: said in one line,
+        # a link to an event the viewer already has: said in one line,
         # the form moves on to the nearest one they do not have
-        requested = Enum.find(choices, &(&1.session.uuid == params["session"]))
-        free = for choice <- choices, !choice.registered, do: choice.session
-        notice = requested && requested.registered && requested.session
+        requested = Enum.find(choices, &(&1.event.uuid == (params["event"] || params["session"])))
+        free = for choice <- choices, !choice.registered, do: choice.event
+        notice = requested && requested.registered && requested.event
 
         # by default the nearest one with a place left
         chosen =
           if requested && !requested.registered,
-            do: requested.session,
-            else: Enum.find(free, List.first(free), &(!Sessions.full?(&1)))
+            do: requested.event,
+            else: Enum.find(free, List.first(free), &(!Events.full?(&1)))
 
         case chosen do
           nil ->
             %{blank_section(hd(open), params, errors) | kind: :all_registered, choices: choices}
 
-          session ->
-            %{section(conn, session, params, errors) | choices: choices, notice: notice}
+          event ->
+            %{section(conn, event, params, errors) | choices: choices, notice: notice}
         end
     end
   end
 
-  # the viewer's engine participant id in the session, or nil: a
+  # the viewer's engine participant id in the event, or nil: a
   # guest's personal link, else the account's own signup
-  defp my_participant(conn, session) do
+  defp my_participant(conn, event) do
     viewer = conn.assigns.current_user
 
     cond do
       is_nil(viewer) -> nil
-      id = Cab.Links.participant_in(viewer.id, session) -> id
-      user = account(viewer) -> with %{"id" => id} <- own_signup(session, user), do: id
+      id = Cab.Links.participant_in(viewer.id, event) -> id
+      user = account(viewer) -> with %{"id" => id} <- own_signup(event, user), do: id
       true -> nil
     end
   end
 
-  defp blank_section(session, params, errors) do
+  defp blank_section(event, params, errors) do
     %{
-      session: session,
+      event: event,
       kind: nil,
       fields: [],
       values: %{},
@@ -238,49 +238,49 @@ defmodule CabWeb.ClubPublicController do
     }
   end
 
-  defp section(conn, session, params, errors) do
-    base = blank_section(session, params, errors)
+  defp section(conn, event, params, errors) do
+    base = blank_section(event, params, errors)
     viewer = conn.assigns.current_user
 
-    case Sessions.stage_of(session) do
-      :signup -> signup_section(base, session, viewer, params)
+    case Events.stage_of(event) do
+      :signup -> signup_section(base, event, viewer, params)
       stage -> %{base | kind: stage}
     end
   end
 
-  defp signup_section(base, session, viewer, params) do
+  defp signup_section(base, event, viewer, params) do
     user = account(viewer)
 
     cond do
-      viewer && Cab.Links.holds_session?(viewer.id, session) ->
+      viewer && Cab.Links.holds_event?(viewer.id, event) ->
         %{base | kind: :registered}
 
-      signup = user && own_signup(session, user) ->
+      signup = user && own_signup(event, user) ->
         %{base | kind: :registered, signup: signup}
 
-      Sessions.full?(session) ->
+      Events.full?(event) ->
         %{base | kind: :full}
 
       is_nil(user) ->
         %{
           base
           | kind: :guest,
-            fields: Clubs.guest_fields(session.club),
+            fields: Clubs.guest_fields(event.club),
             values: answer_params(params)
         }
 
       true ->
-        {kind, fields, saved} = Cab.Registrations.form_for(session.club, user)
+        {kind, fields, saved} = Cab.Registrations.form_for(event.club, user)
         values = if Map.has_key?(params, "answers"), do: answer_params(params), else: saved
         %{base | kind: kind, fields: fields, values: values}
     end
   end
 
-  # the viewer's own engine signup in the session, or nil (engine
+  # the viewer's own engine signup in the event, or nil (engine
   # trouble reads as not registered; the POST checks again)
-  defp own_signup(session, user) do
-    case Sessions.state(session) do
-      {:ok, %{signups: signups}} -> Enum.find(signups, &Sessions.own_participant?(&1, user))
+  defp own_signup(event, user) do
+    case Events.state(event) do
+      {:ok, %{signups: signups}} -> Enum.find(signups, &Events.own_participant?(&1, user))
       _error -> nil
     end
   end
@@ -301,7 +301,7 @@ defmodule CabWeb.ClubPublicController do
     club = conn.assigns.club
 
     case params["tab"] || "teams" do
-      # speakers and adjudicators: every finished session of the club at
+      # speakers and adjudicators: every finished event of the club at
       # once - only for whoever sees the whole club (a private club's
       # members); someone who played some nights steps through teams
       tab when tab in ~w(speakers adjudicators) ->
@@ -327,22 +327,22 @@ defmodule CabWeb.ClubPublicController do
         end
 
       "teams" = tab ->
-        own = own_sessions(club, conn)
+        own = own_events(club, conn)
 
         scope =
-          case {params["session"], own} do
+          case {params["event"] || params["session"], own} do
             # someone who only played here opens on their own latest night
             {nil, [mine | _]} -> standings_scope(club, mine)
-            {session, _} -> standings_scope(club, session)
+            {event, _} -> standings_scope(club, event)
           end
 
         if standings_allowed?(club, conn, scope) do
-          archive = Sessions.archive(club)
+          archive = Events.archive(club)
 
           archive =
             if own == [],
               do: archive,
-              else: Enum.filter(archive, &(&1.session_uuid in own))
+              else: Enum.filter(archive, &(&1.event_uuid in own))
 
           conn
           |> CabWeb.Caching.no_store()
@@ -364,12 +364,12 @@ defmodule CabWeb.ClubPublicController do
 
   # A private club's standings are members-only, but whoever played a
   # night keeps it: for a viewer who is not a member, the finished
-  # sessions of this club they took part in, newest first ([] for
+  # events of this club they took part in, newest first ([] for
   # public clubs and members, who see everything). A guest's nights come
   # from their personal links; an account's from its engine history.
-  defp own_sessions(%{is_private: false}, _conn), do: []
+  defp own_events(%{is_private: false}, _conn), do: []
 
-  defp own_sessions(club, conn) do
+  defp own_events(club, conn) do
     user = conn.assigns.current_user
 
     cond do
@@ -377,27 +377,27 @@ defmodule CabWeb.ClubPublicController do
         []
 
       Map.get(user, :guest, false) ->
-        Cab.Links.finished_session_uuids(user, club)
+        Cab.Links.finished_event_uuids(user, club)
 
       true ->
-        for row <- Sessions.user_history(user), row.club_uuid == club.uuid, do: row.session_uuid
+        for row <- Events.user_history(user), row.club_uuid == club.uuid, do: row.event_uuid
     end
   end
 
-  # default: the club's latest finished session; ?session=uuid walks
-  # the archive (only finished sessions resolve)
+  # default: the club's latest finished event; ?event=uuid walks
+  # the archive (only finished events resolve)
   defp standings_scope(club, nil), do: Standings.latest_finished(club)
 
-  defp standings_scope(club, session_uuid) do
-    case Sessions.get_for_club(club, session_uuid) do
+  defp standings_scope(club, event_uuid) do
+    case Events.get_for_club(club, event_uuid) do
       nil -> nil
-      session -> Standings.finished(%{session | club: club})
+      event -> Standings.finished(%{event | club: club})
     end
   end
 
   # private = standings only: members (ladder) always pass; a guest or
-  # user who PLAYED the shown session keeps that session's data - any
-  # other session is lost to them
+  # user who PLAYED the shown event keeps that event's data - any
+  # other event is lost to them
   defp standings_allowed?(%{is_private: false}, _conn, _scope), do: true
 
   defp standings_allowed?(_club, conn, scope) do
@@ -408,17 +408,17 @@ defmodule CabWeb.ClubPublicController do
   defp participant_of?(nil, _scope), do: false
   defp participant_of?(_user, nil), do: false
 
-  defp participant_of?(%{node_user_id: id}, %{actor: actor, session: session})
+  defp participant_of?(%{node_user_id: id}, %{actor: actor, event: event})
        when is_integer(id) do
-    case Cab.EngineApi.list_participants(actor, session.engine_event_id) do
+    case Cab.EngineApi.list_participants(actor, event.engine_event_id) do
       {:ok, participants} -> Enum.any?(participants, &(&1["user_id"] == id))
       _ -> false
     end
   end
 
   # a guest has no engine account: their personal link names the place
-  defp participant_of?(%{id: user_id}, %{session: session}),
-    do: Cab.Links.participant_ids(user_id) != [] and Cab.Links.holds_session?(user_id, session)
+  defp participant_of?(%{id: user_id}, %{event: event}),
+    do: Cab.Links.participant_ids(user_id) != [] and Cab.Links.holds_event?(user_id, event)
 
   defp participant_of?(_user, _scope), do: false
 
@@ -443,13 +443,13 @@ defmodule CabWeb.ClubPublicController do
   defp club_rows("adjudicators", club, _format), do: Standings.club_adjudicators(club)
 
   # the speakers table's format: the one asked for, else the latest
-  # finished session's, else the first the club played (adjudicator
+  # finished event's, else the first the club played (adjudicator
   # feedback knows no format)
   defp standings_format([], _asked, _scope), do: nil
 
   defp standings_format(formats, asked, scope) do
     Enum.find(formats, &(&1.key == asked)) ||
-      Enum.find(formats, &(scope && &1.key == scope.session.format)) || hd(formats)
+      Enum.find(formats, &(scope && &1.key == scope.event.format)) || hd(formats)
   end
 
   defp standings_rows(_tab, nil), do: []

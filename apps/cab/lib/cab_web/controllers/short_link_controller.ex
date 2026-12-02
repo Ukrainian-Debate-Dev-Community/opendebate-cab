@@ -1,42 +1,42 @@
 defmodule CabWeb.ShortLinkController do
   @moduledoc """
   Short links (`Cab.ShortLinks`): `/<code>` opens its target - a cab
-  path, a URL on an allowed host, or a session (the club page's
+  path, a URL on an allowed host, or an event (the club page's
   registration section while it takes sign-ups, else its page); `/<code>/<n>`
-  opens room n of a session (rooms are numbered inside the session).
+  opens room n of an event (rooms are numbered inside the event).
   Anything that is not a live code is a plain 404.
   """
   use CabWeb, :controller
 
-  alias Cab.Sessions
-  alias Cab.Sessions.Session
+  alias Cab.Events
+  alias Cab.Events.Event
 
   # GET /:short
-  def session(conn, %{"short" => short}) do
+  def event(conn, %{"short" => short}) do
     case Cab.ShortLinks.resolve(short) do
       {:path, path} -> redirect(conn, to: path)
       {:url, url} -> redirect(conn, external: url)
-      {:session, %Session{club: %{archived_at: nil}} = session} -> open_session(conn, session)
+      {:event, %Event{club: %{archived_at: nil}} = event} -> open_event(conn, event)
       _ -> CabWeb.ErrorHTML.respond(conn, 404)
     end
   end
 
-  # while it takes sign-ups a session's link opens the club page's
-  # registration section for it; after that, the session page
-  defp open_session(conn, session) do
-    if Sessions.stage_of(session) == :signup,
-      do: redirect(conn, to: CabWeb.ClubPublicController.register_path(session)),
-      else: redirect(conn, to: spar_path(session.uuid))
+  # while it takes sign-ups an event's link opens the club page's
+  # registration section for it; after that, the event page
+  defp open_event(conn, event) do
+    if Events.stage_of(event) == :signup,
+      do: redirect(conn, to: CabWeb.ClubPublicController.register_path(event)),
+      else: redirect(conn, to: spar_path(event.uuid))
   end
 
   # GET /:short/:room
   def room(conn, %{"short" => short, "room" => room}) do
-    with_session(conn, short, fn session ->
-      page = spar_path(session.uuid)
+    with_event(conn, short, fn event ->
+      page = spar_path(event.uuid)
 
       with {no, ""} when no > 0 <- Integer.parse(room),
-           id when is_integer(id) <- Sessions.room_id_by_number(session, no) do
-        redirect(conn, to: ~p"/c/#{session.club.uuid}/s/#{session.uuid}/rooms/#{id}")
+           id when is_integer(id) <- Events.room_id_by_number(event, no) do
+        redirect(conn, to: ~p"/c/#{event.club.uuid}/s/#{event.uuid}/rooms/#{id}")
       else
         _ ->
           conn
@@ -49,10 +49,10 @@ defmodule CabWeb.ShortLinkController do
     end)
   end
 
-  # room links exist for sessions only
-  defp with_session(conn, short, fun) do
+  # room links exist for events only
+  defp with_event(conn, short, fun) do
     case Cab.ShortLinks.resolve(short) do
-      {:session, %Session{club: %{archived_at: nil}} = session} -> fun.(session)
+      {:event, %Event{club: %{archived_at: nil}} = event} -> fun.(event)
       _ -> CabWeb.ErrorHTML.respond(conn, 404)
     end
   end

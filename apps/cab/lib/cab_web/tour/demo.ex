@@ -1,7 +1,7 @@
 defmodule CabWeb.Tour.Demo do
   @moduledoc """
   The guided tours' world: a fictional club, its people and one
-  session seen at each stage, shaped exactly like what the contexts and
+  event seen at each stage, shaped exactly like what the contexts and
   the engine hand cab's pages. Pure data - no engine call, no database
   write; the ids are negative so a read never meets a real row. The
   tours render cab's real page templates with it (`CabWeb.Tour.Pages`).
@@ -10,10 +10,10 @@ defmodule CabWeb.Tour.Demo do
   alias Cab.Accounts.User
   alias Cab.Clubs.{Club, Membership}
   alias Cab.Links.Link
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   @club_uuid "00000000-0000-4000-8000-00000000c1b0"
-  @session_uuid "00000000-0000-4000-8000-000000005e55"
+  @event_uuid "00000000-0000-4000-8000-000000005e55"
 
   # {participant id, name, node user id}; the first 16 speak, the last
   # two adjudicate (Petro chairs R1, Iryna R2)
@@ -218,24 +218,24 @@ defmodule CabWeb.Tour.Demo do
   end
 
   # ---------------------------------------------------------------
-  # The session, at each stage
+  # The event, at each stage
   # ---------------------------------------------------------------
 
   @doc "Now, to the minute."
   def now, do: DateTime.utc_now() |> DateTime.truncate(:second) |> Map.put(:second, 0)
 
-  # tonight's session starts at the next 18:30 UTC
+  # tonight's event starts at the next 18:30 UTC
   defp tonight do
     today = DateTime.to_date(now())
     at = DateTime.new!(today, ~T[18:30:00])
     if DateTime.compare(at, now()) == :gt, do: at, else: DateTime.add(at, 1, :day)
   end
 
-  @doc "Tonight's session at `stage`: :signup, :closed, :running or :done."
-  def session(stage) do
-    base = %Session{
+  @doc "Tonight's event at `stage`: :signup, :closed, :running or :done."
+  def event(stage) do
+    base = %Event{
       id: -31,
-      uuid: @session_uuid,
+      uuid: @event_uuid,
       club_id: -1,
       club: club(),
       format: "bp",
@@ -269,12 +269,12 @@ defmodule CabWeb.Tour.Demo do
     end
   end
 
-  @doc "The club's earlier sessions (finished), newest first."
-  def past_sessions do
+  @doc "The club's earlier events (finished), newest first."
+  def past_events do
     for {weeks, name} <- [{1, "Thursday night"}, {2, "Thursday night"}, {3, "Novices' night"}] do
       at = DateTime.add(tonight(), -7 * weeks, :day)
 
-      %Session{
+      %Event{
         id: -31 - weeks,
         uuid: "00000000-0000-4000-8000-00000000500#{weeks}",
         club_id: -1,
@@ -328,7 +328,7 @@ defmodule CabWeb.Tour.Demo do
   end
 
   @doc """
-  The session's state as `Cab.Sessions.state/1` gives it. `room` moves
+  The event's state as `Cab.Events.state/1` gives it. `room` moves
   R1 along: :pending (no motion), :judging (motion out, prep running),
   :completed (the ballot in), :confirmed.
   """
@@ -341,7 +341,7 @@ defmodule CabWeb.Tour.Demo do
       end
 
     %{
-      event: %{
+      engine_event: %{
         "id" => -11,
         "name" => "Thursday night",
         "status" => if(stage == :done, do: "completed", else: "scheduled")
@@ -464,7 +464,7 @@ defmodule CabWeb.Tour.Demo do
       ],
       user: guest(),
       club: club(),
-      session: session(:signup),
+      event: event(:signup),
       inserted_at: DateTime.add(now(), -2, :day)
     }
   end
@@ -485,12 +485,12 @@ defmodule CabWeb.Tour.Demo do
 
   @doc "The speaker's history rows."
   def history(role) do
-    for {session, i} <- Enum.with_index(past_sessions()) do
+    for {event, i} <- Enum.with_index(past_events()) do
       %{
-        date: session.finished_at,
+        date: event.finished_at,
         club: club().name,
         club_uuid: @club_uuid,
-        session_uuid: session.uuid,
+        event_uuid: event.uuid,
         role: role,
         won: role == "speaker" and i == 0
       }

@@ -8,13 +8,13 @@ defmodule Cab.Feedback do
 
     * the team that sent a feedback sees it right away;
     * the adjudicator sees every feedback about them once the club head
-      has finished the session, without the team;
+      has finished the event, without the team;
     * the club head always sees everything, with the team, and who has
       not sent theirs yet;
     * everyone sees the average, where a base of 5 counts as one vote.
 
   One feedback per team on its room's adjudicator, after the ballot is
-  in and until the session is finished. Discussion (the engine's
+  in and until the event is finished. Discussion (the engine's
   comment) is required here, though optional in the engine.
   """
 
@@ -24,8 +24,8 @@ defmodule Cab.Feedback do
 
   alias Cab.Accounts.User
   alias Cab.Clubs.Club
-  alias Cab.{Accounts, Clubs, EngineApi, Links, Repo, Sessions}
-  alias Cab.Sessions.Session
+  alias Cab.{Accounts, Clubs, EngineApi, Links, Repo, Events}
+  alias Cab.Events.Event
 
   @base 5
   @keys ~w(accuracy reasoning)
@@ -72,19 +72,19 @@ defmodule Cab.Feedback do
   # ---------------------------------------------------------------
 
   @doc """
-  Makes sure the session's engine event carries the club-night form:
-  the questions it lacks are added (opening a session, or lazily for a
-  session from before feedback). `:ok` or `{:error, message}`.
+  Makes sure the event's engine event carries the club-night form:
+  the questions it lacks are added (opening an event, or lazily for a
+  event from before feedback). `:ok` or `{:error, message}`.
   """
-  def ensure_form(%Session{} = session) do
-    with {:ok, actor} <- Clubs.club_actor(club_of(session)),
-         {:ok, present} <- EngineApi.feedback_questions(actor, session.engine_event_id) do
+  def ensure_form(%Event{} = event) do
+    with {:ok, actor} <- Clubs.club_actor(club_of(event)),
+         {:ok, present} <- EngineApi.feedback_questions(actor, event.engine_event_id) do
       have = MapSet.new(present, & &1["key"])
 
       questions()
       |> Enum.reject(&MapSet.member?(have, &1.key))
       |> Enum.reduce_while(:ok, fn question, :ok ->
-        case EngineApi.create_feedback_question(actor, session.engine_event_id, question) do
+        case EngineApi.create_feedback_question(actor, event.engine_event_id, question) do
           {:ok, _} -> {:cont, :ok}
           error -> {:halt, error}
         end
@@ -103,17 +103,17 @@ defmodule Cab.Feedback do
   message}` when the team already sent or feedback is not open, or
   `{:error, message}`.
   """
-  def submit(%User{} = user, %Session{} = session, room_id, attrs) do
-    session = %{session | club: club_of(session)}
+  def submit(%User{} = user, %Event{} = event, room_id, attrs) do
+    event = %{event | club: club_of(event)}
 
     with {:ok, form} <- parse(attrs),
-         {:ok, state} <- Sessions.state(session),
+         {:ok, state} <- Events.state(event),
          {:ok, room} <- find_room(state, room_id),
-         :ok <- require_open(session, room),
+         :ok <- require_open(event, room),
          {:ok, room_team} <- team_of(state, room, user),
          {:ok, chair_id} <- chair_of(room),
-         :ok <- ensure_form(session),
-         {:ok, actor} <- actor_for(user, session),
+         :ok <- ensure_form(event),
+         {:ok, actor} <- actor_for(user, event),
          {:ok, _} <-
            EngineApi.submit_feedback(actor, room["id"], %{
              adjudicator_id: chair_id,
@@ -124,7 +124,7 @@ defmodule Cab.Feedback do
                %{key: "reasoning", value: form.reasoning}
              ]
            }) do
-      Sessions.broadcast(session)
+      Events.broadcast(event)
       :ok
     else
       {:error, "Feedback has already been submitted" <> _} ->
@@ -197,13 +197,13 @@ defmodule Cab.Feedback do
     end
   end
 
-  @doc "Is feedback open for this room: the ballot is in and the session not finished?"
-  def open?(%Session{finished_at: finished}, room),
+  @doc "Is feedback open for this room: the ballot is in and the event not finished?"
+  def open?(%Event{finished_at: finished}, room),
     do: is_nil(finished) and room["status"] in ["completed", "confirmed"]
 
-  defp require_open(session, room) do
+  defp require_open(event, room) do
     cond do
-      session.finished_at ->
+      event.finished_at ->
         {:error, :conflict, gettext("The spar is finished, so feedback is closed.")}
 
       room["status"] not in ["completed", "confirmed"] ->
@@ -230,9 +230,9 @@ defmodule Cab.Feedback do
 
   # a member sends as themselves; a guest has no engine account, so
   # once cab has checked the seat the engine call runs as the club head
-  defp actor_for(user, session) do
+  defp actor_for(user, event) do
     if Links.guest?(user.id) do
-      Clubs.club_actor(session.club)
+      Clubs.club_actor(event.club)
     else
       case Accounts.ensure_node_user(user) do
         %User{node_user_id: id} when is_integer(id) -> {:ok, id}
@@ -245,7 +245,7 @@ defmodule Cab.Feedback do
   # Who is who in a room
   # ---------------------------------------------------------------
 
-  @doc "The participant id of `user` in this session, or nil."
+  @doc "The participant id of `user` in this event, or nil."
   def my_participant_id(%{signups: signups}, %User{} = user) do
     guest_ids = Links.participant_ids(user.id)
     node = user.node_user_id
@@ -291,15 +291,15 @@ defmodule Cab.Feedback do
   # Reading - always as the club head, then filtered
   # ---------------------------------------------------------------
 
-  @doc "Every feedback of the session (engine records), or [] when unreadable."
-  def all(%Session{} = session) do
-    with {:ok, actor} <- Clubs.club_actor(club_of(session)),
+  @doc "Every feedback of the event (engine records), or [] when unreadable."
+  def all(%Event{} = event) do
+    with {:ok, actor} <- Clubs.club_actor(club_of(event)),
          {:ok, rows} when is_list(rows) <-
-           EngineApi.event_feedback(actor, session.engine_event_id) do
+           EngineApi.event_feedback(actor, event.engine_event_id) do
       Enum.map(rows, &entry/1)
     else
       error ->
-        Logger.warning("feedback unreadable for #{session.uuid}: #{inspect(error)}")
+        Logger.warning("feedback unreadable for #{event.uuid}: #{inspect(error)}")
         []
     end
   end
@@ -339,32 +339,32 @@ defmodule Cab.Feedback do
   end
 
   @doc "The feedback the user's team sent in this room, or nil."
-  def own_for_room(%Session{} = session, state, room, %User{} = user) do
+  def own_for_room(%Event{} = event, state, room, %User{} = user) do
     case my_room_team(state, room, user) do
       nil -> nil
-      room_team -> sent_by(all(session), room, room_team)
+      room_team -> sent_by(all(event), room, room_team)
     end
   end
 
   @doc """
-  The feedback on `user` as an adjudicator in this session: nothing
-  until the session is finished, then every entry without its team, in
+  The feedback on `user` as an adjudicator in this event: nothing
+  until the event is finished, then every entry without its team, in
   an order that does not follow the teams.
   """
-  def on_adjudicator(%Session{finished_at: nil}, _state, _user), do: []
+  def on_adjudicator(%Event{finished_at: nil}, _state, _user), do: []
 
-  def on_adjudicator(%Session{} = session, state, %User{} = user) do
+  def on_adjudicator(%Event{} = event, state, %User{} = user) do
     case my_participant_id(state, user) do
       nil ->
         []
 
       id ->
         if Enum.any?(state.rooms, &(chair_id(&1) == id)) do
-          session
+          event
           |> all()
           |> Enum.filter(&(&1.adjudicator_id == id))
           |> Enum.map(&Map.drop(&1, [:team, :team_id, :id]))
-          |> Enum.sort_by(&:erlang.phash2({session.uuid, &1.discussion, &1.score}))
+          |> Enum.sort_by(&:erlang.phash2({event.uuid, &1.discussion, &1.score}))
         else
           []
         end
@@ -373,13 +373,13 @@ defmodule Cab.Feedback do
 
   @doc """
   The average with the base vote for the adjudicator `user` was in
-  this session, from the engine's statistics; nil when not theirs.
+  this event, from the engine's statistics; nil when not theirs.
   """
-  def my_average(%Session{} = session, state, %User{} = user) do
+  def my_average(%Event{} = event, state, %User{} = user) do
     with id when is_integer(id) <- my_participant_id(state, user),
-         {:ok, actor} <- Clubs.club_actor(club_of(session)),
+         {:ok, actor} <- Clubs.club_actor(club_of(event)),
          {:ok, rows} when is_list(rows) <-
-           EngineApi.adjudicator_stats(actor, session.engine_event_id, @base),
+           EngineApi.adjudicator_stats(actor, event.engine_event_id, @base),
          %{"avg_feedback" => avg} <- Enum.find(rows, &(&1["id"] == id)) do
       number(avg)
     else
@@ -419,25 +419,25 @@ defmodule Cab.Feedback do
 
   @doc """
   The feedback on the user as an adjudicator in their latest finished
-  sessions (`limit` of them), anonymous: `[%{session, state, entries,
-  average}]`, only sessions with feedback.
+  events (`limit` of them), anonymous: `[%{event, state, entries,
+  average}]`, only events with feedback.
   """
   def on_me_recent(%User{} = user, limit \\ 5) do
     user
-    |> Sessions.user_history()
+    |> Events.user_history()
     |> Enum.filter(&(&1.role == "adjudicator"))
     |> Enum.take(limit)
     |> Enum.flat_map(fn row ->
-      with %Session{} = session <- Repo.get_by(Session, uuid: row.session_uuid),
-           session = Repo.preload(session, :club),
-           {:ok, state} <- Sessions.state(session),
-           [_ | _] = entries <- on_adjudicator(session, state, user) do
+      with %Event{} = event <- Repo.get_by(Event, uuid: row.event_uuid),
+           event = Repo.preload(event, :club),
+           {:ok, state} <- Events.state(event),
+           [_ | _] = entries <- on_adjudicator(event, state, user) do
         [
           %{
-            session: session,
+            event: event,
             state: state,
             entries: entries,
-            average: my_average(session, state, user)
+            average: my_average(event, state, user)
           }
         ]
       else
@@ -449,6 +449,6 @@ defmodule Cab.Feedback do
   @doc "The feedback keys, in form order."
   def keys, do: @keys
 
-  defp club_of(%Session{club: %Club{} = club}), do: club
-  defp club_of(%Session{club_id: id}), do: Repo.get!(Club, id)
+  defp club_of(%Event{club: %Club{} = club}), do: club
+  defp club_of(%Event{club_id: id}), do: Repo.get!(Club, id)
 end

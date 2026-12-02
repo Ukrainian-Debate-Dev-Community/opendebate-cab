@@ -1,34 +1,34 @@
-defmodule CabWeb.OwnerSessionLive do
+defmodule CabWeb.EventRunLive do
   @moduledoc """
-  `/spars/:session_uuid/run` - a spar's Run tab, the club head's, live:
+  `/spars/:event_uuid/run` - a spar's Run tab, the club head's, live:
   signups appear as people register, and the allocator works on the
-  SERVER-HELD draft (`Cab.Sessions.place/3`, `unplace/2`). A drop is one
+  SERVER-HELD draft (`Cab.Events.place/3`, `unplace/2`). A drop is one
   event; the server saves it and every open copy of the page re-renders
-  from the same draft. Start session (or Make these rooms at :closed)
+  from the same draft. Start event (or Make these rooms at :closed)
   turns the draft into rooms. The page's other actions stay REST
   posts to their owner routes.
   """
   use CabWeb, :live_view
 
-  alias Cab.{Accounts, Clubs, Invitations, Links, Sessions}
+  alias Cab.{Accounts, Clubs, Invitations, Links, Events}
 
   # the spar's scope (CabWeb.LiveScope :spar) found the club; Run is its head's
   on_mount {CabWeb.LiveScope, :owner}
 
   @impl true
-  def mount(%{"session_uuid" => session_uuid}, _session, socket) do
-    case Sessions.get_for_club(socket.assigns.club, session_uuid) do
+  def mount(%{"event_uuid" => event_uuid}, _session, socket) do
+    case Events.get_for_club(socket.assigns.club, event_uuid) do
       nil ->
         raise CabWeb.NotFoundError
 
-      session ->
-        if connected?(socket), do: Sessions.subscribe(session)
+      event ->
+        if connected?(socket), do: Events.subscribe(event)
 
         {:ok,
          socket
-         |> assign(:session_uuid, session.uuid)
-         |> assign(:club_sessions, Sessions.list_for_club(socket.assigns.club))
-         |> assign(:short_url, Sessions.short_url(session))
+         |> assign(:event_uuid, event.uuid)
+         |> assign(:club_events, Events.list_for_club(socket.assigns.club))
+         |> assign(:short_url, Events.short_url(event))
          |> assign(:query, "")
          |> assign(:zone, Cab.TimeZones.for_user(socket.assigns.current_user))
          |> assign(selected: MapSet.new(), confirm_remove: false, refused: [])
@@ -37,7 +37,7 @@ defmodule CabWeb.OwnerSessionLive do
   end
 
   # ?stage=registration|rooms|debates|finished opens that part of the
-  # page; without it, the session's own stage
+  # page; without it, the event's own stage
   @impl true
   def handle_params(params, _uri, socket) do
     view =
@@ -47,43 +47,43 @@ defmodule CabWeb.OwnerSessionLive do
   end
 
   defp assign_view(%{assigns: %{state: state}} = socket),
-    do: assign(socket, :view, socket.assigns[:view_param] || CabWeb.OwnerHTML.session_step(state))
+    do: assign(socket, :view, socket.assigns[:view_param] || CabWeb.OwnerHTML.event_step(state))
 
   defp assign_view(socket), do: socket
 
   @impl true
-  def handle_info({:session_state, _uuid, state}, socket),
+  def handle_info({:event_state, _uuid, state}, socket),
     do: {:noreply, load(socket, {:ok, state})}
 
-  def handle_info({:session_changed, _uuid}, socket), do: {:noreply, load(socket)}
+  def handle_info({:event_changed, _uuid}, socket), do: {:noreply, load(socket)}
 
   def handle_info({:draft_changed, _uuid, draft}, socket) do
-    %{current: session, state: state} = socket.assigns
+    %{current: event, state: state} = socket.assigns
 
     {:noreply,
-     assign(socket, :draft, Sessions.draft(%{session | draft_allocation: draft}, state.signups))}
+     assign(socket, :draft, Events.draft(%{event | draft_allocation: draft}, state.signups))}
   end
 
   # anything else (a test mailer's copy of a sent e-mail, say) is not ours
   def handle_info(_message, socket), do: {:noreply, socket}
 
   @impl true
-  # the picker: another of the club's sessions
-  def handle_event("pick_session", %{"session" => uuid}, socket) do
+  # the picker: another of the club's events
+  def handle_event("pick_event", %{"event" => uuid}, socket) do
     club = socket.assigns.club
 
-    case Sessions.get_for_club(club, uuid) do
+    case Events.get_for_club(club, uuid) do
       nil ->
         {:noreply, socket}
 
-      session ->
-        {:noreply, push_navigate(socket, to: spar_run_path(session.uuid))}
+      event ->
+        {:noreply, push_navigate(socket, to: spar_run_path(event.uuid))}
     end
   end
 
   def handle_event("place", %{"id" => id, "slot" => slot}, socket) do
     socket.assigns.current
-    |> Sessions.place(to_int(id), slot)
+    |> Events.place(to_int(id), slot)
     |> reply(socket)
   end
 
@@ -91,14 +91,14 @@ defmodule CabWeb.OwnerSessionLive do
   def handle_event("rooms", %{"rooms" => rooms}, socket) do
     %{current: current, club: club, state: state} = socket.assigns
 
-    case Sessions.set_draft_rooms(current, rooms) do
-      {:ok, session} ->
-        session = %{session | club: club}
+    case Events.set_draft_rooms(current, rooms) do
+      {:ok, event} ->
+        event = %{event | club: club}
 
         {:noreply,
          socket
-         |> assign(:current, session)
-         |> assign(:draft, Sessions.draft(session, state.signups))}
+         |> assign(:current, event)
+         |> assign(:draft, Events.draft(event, state.signups))}
 
       error ->
         reply(error, socket)
@@ -107,7 +107,7 @@ defmodule CabWeb.OwnerSessionLive do
 
   def handle_event("unplace", %{"id" => id}, socket) do
     socket.assigns.current
-    |> Sessions.unplace(to_int(id))
+    |> Events.unplace(to_int(id))
     |> reply(socket)
   end
 
@@ -131,7 +131,7 @@ defmodule CabWeb.OwnerSessionLive do
 
   # the address is used once to send the personal link, never stored
   def handle_event("add_guest_by_email", %{"name" => name, "email" => email}, socket) do
-    %{current: session, club: club} = socket.assigns
+    %{current: event, club: club} = socket.assigns
     email = Core.Text.trim(email)
 
     cond do
@@ -142,10 +142,10 @@ defmodule CabWeb.OwnerSessionLive do
         {:noreply, put_flash(socket, :error, gettext("Enter an e-mail address."))}
 
       true ->
-        case Sessions.claim_place(session, fn -> Links.register_guest(session, name) end) do
+        case Events.claim_place(event, fn -> Links.register_guest(event, name) end) do
           {:ok, %{user: %{name: name}} = link} ->
             info =
-              case CabWeb.Emails.guest_link(email, link, session, club) do
+              case CabWeb.Emails.guest_link(email, link, event, club) do
                 :ok ->
                   gettext(
                     "%{name} added as a guest; we e-mailed their personal link to %{email}.",
@@ -170,7 +170,7 @@ defmodule CabWeb.OwnerSessionLive do
 
   # an existing guest's personal link, sent to an address typed once
   def handle_event("send_link", %{"link" => link_id, "email" => email}, socket) do
-    %{current: session, club: club, links: links} = socket.assigns
+    %{current: event, club: club, links: links} = socket.assigns
     email = Core.Text.trim(email)
 
     link = Enum.find(links, &(to_string(&1.id) == link_id))
@@ -183,7 +183,7 @@ defmodule CabWeb.OwnerSessionLive do
         {:noreply, put_flash(socket, :error, gettext("Enter an e-mail address."))}
 
       true ->
-        case CabWeb.Emails.guest_link(email, link, session, club) do
+        case CabWeb.Emails.guest_link(email, link, event, club) do
           :ok ->
             {:noreply,
              put_flash(
@@ -252,7 +252,7 @@ defmodule CabWeb.OwnerSessionLive do
   def handle_event("check_in_all", _params, socket) do
     ids =
       for participant <- socket.assigns.state.signups,
-          not Sessions.checked_in?(participant),
+          not Events.checked_in?(participant),
           do: participant["id"]
 
     {:noreply, check_in(socket, ids, true)}
@@ -260,10 +260,10 @@ defmodule CabWeb.OwnerSessionLive do
 
   # each checked person goes through the single removal; who stays is listed with why
   def handle_event("remove_selected", _params, socket) do
-    %{current_user: head, current: session, state: state, selected: selected} = socket.assigns
+    %{current_user: head, current: event, state: state, selected: selected} = socket.assigns
     ids = for participant <- state.signups, participant["id"] in selected, do: participant["id"]
     names = Map.new(state.signups, &{&1["id"], &1["display_name"]})
-    %{removed: removed, refused: refused} = Sessions.remove_signups(head, session, ids)
+    %{removed: removed, refused: refused} = Events.remove_signups(head, event, ids)
 
     socket =
       if removed == [],
@@ -327,18 +327,18 @@ defmodule CabWeb.OwnerSessionLive do
 
   def handle_event("start", _params, socket) do
     socket.assigns.current_user
-    |> Sessions.start_from_draft(socket.assigns.current)
+    |> Events.start_from_draft(socket.assigns.current)
     |> reply(socket, &gettext("Spar started with %{count} room(s).", count: &1))
   end
 
   def handle_event("make_rooms", _params, socket) do
     socket.assigns.current_user
-    |> Sessions.make_rooms_from_draft(socket.assigns.current)
+    |> Events.make_rooms_from_draft(socket.assigns.current)
     |> reply(socket, &gettext("%{count} room(s) created.", count: &1))
   end
 
   @impl true
-  def render(assigns), do: CabWeb.OwnerHTML.session(assigns)
+  def render(assigns), do: CabWeb.OwnerHTML.event(assigns)
 
   # success re-renders through the broadcast; errors become a flash
   defp reply(result, socket, info \\ nil)
@@ -362,27 +362,27 @@ defmodule CabWeb.OwnerSessionLive do
 
   defp load(socket, read \\ nil) do
     club = socket.assigns.club
-    session = Sessions.get_for_club(club, socket.assigns.session_uuid)
+    event = Events.get_for_club(club, socket.assigns.event_uuid)
 
-    with %{} <- session,
-         session = %{session | club: club},
-         {:ok, state} <- read || Sessions.state(session) do
+    with %{} <- event,
+         event = %{event | club: club},
+         {:ok, state} <- read || Events.state(event) do
       socket
-      |> assign(:current, session)
+      |> assign(:current, event)
       |> assign(:state, state)
       |> assign(:selected, MapSet.intersection(socket.assigns.selected, signup_ids(state)))
-      |> assign(:draft, Sessions.draft(session, state.signups))
-      |> assign(:links, Links.list_for_session(session))
-      |> assign(:invitations, Invitations.for_session(session))
+      |> assign(:draft, Events.draft(event, state.signups))
+      |> assign(:links, Links.list_for_event(event))
+      |> assign(:invitations, Invitations.for_event(event))
       |> assign(:members, Clubs.list_members(club))
       |> assign(:my_ballot_room, my_ballot_room(state, socket.assigns.current_user))
       |> assign(:you, takes_part?(state, socket.assigns.current_user))
-      |> assign_feedback(session, state)
+      |> assign_feedback(event, state)
       |> assign(
         :suggestions,
-        Invitations.search(club, session, state.signups, socket.assigns.query)
+        Invitations.search(club, event, state.signups, socket.assigns.query)
       )
-      |> assign(:page_title, "#{club.name} — #{state.event["name"]}")
+      |> assign(:page_title, "#{club.name} — #{state.engine_event["name"]}")
       |> assign_view()
     else
       _ ->
@@ -393,10 +393,10 @@ defmodule CabWeb.OwnerSessionLive do
   end
 
   # every team's feedback with its team, read once a ballot is in
-  defp assign_feedback(socket, session, state) do
+  defp assign_feedback(socket, event, state) do
     feedback =
       if Enum.any?(state.rooms, &(&1["status"] in ["completed", "confirmed"])),
-        do: Cab.Feedback.all(session),
+        do: Cab.Feedback.all(event),
         else: []
 
     assign(socket,
@@ -407,9 +407,9 @@ defmodule CabWeb.OwnerSessionLive do
   end
 
   defp check_in(socket, ids, here?) do
-    %{current_user: head, current: session} = socket.assigns
+    %{current_user: head, current: event} = socket.assigns
 
-    case Sessions.check_in(head, session, ids, here?) do
+    case Events.check_in(head, event, ids, here?) do
       :ok -> load(socket)
       {:error, :conflict, message} -> put_flash(socket, :error, message)
       {:error, message} when is_binary(message) -> put_flash(socket, :error, message)
@@ -420,8 +420,8 @@ defmodule CabWeb.OwnerSessionLive do
   # the room the head chairs while its ballot is still open
   defp my_ballot_room(%{stage: :running, rooms: rooms}, user) do
     Enum.find(rooms, fn room ->
-      room["status"] in ["pending", "judging", "completed"] and Sessions.motion?(room) and
-        Sessions.room_chair?(room, user)
+      room["status"] in ["pending", "judging", "completed"] and Events.motion?(room) and
+        Events.room_chair?(room, user)
     end)
   end
 
@@ -429,8 +429,8 @@ defmodule CabWeb.OwnerSessionLive do
 
   # the head debates in their own spar too: registered, or a room's chair
   defp takes_part?(state, user) do
-    Enum.any?(state.signups, &Sessions.own_participant?(&1, user)) or
-      Enum.any?(state.rooms, &Sessions.room_chair?(&1, user))
+    Enum.any?(state.signups, &Events.own_participant?(&1, user)) or
+      Enum.any?(state.rooms, &Events.room_chair?(&1, user))
   end
 
   defp with_user(id, wrap) do
@@ -441,9 +441,9 @@ defmodule CabWeb.OwnerSessionLive do
   end
 
   defp add(socket, resolved, words \\ & &1) do
-    %{current_user: head, current: session} = socket.assigns
+    %{current_user: head, current: event} = socket.assigns
 
-    case CabWeb.OwnerController.add_resolved(head, session, resolved) do
+    case CabWeb.OwnerController.add_resolved(head, event, resolved) do
       {:ok, info} ->
         {:noreply,
          socket

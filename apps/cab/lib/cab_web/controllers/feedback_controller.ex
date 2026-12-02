@@ -1,8 +1,8 @@
 defmodule CabWeb.FeedbackController do
   @moduledoc """
-  The old feedback page's address (`/c/:club/s/:session/rooms/:id/feedback`):
+  The old feedback page's address (`/c/:club/s/:event/rooms/:id/feedback`):
   a team gives feedback on its hub now (My page, a guest's link page),
-  so the address leads there; the head goes to the session's page,
+  so the address leads there; the head goes to the event's page,
   where every team's feedback is.
   """
 
@@ -11,9 +11,9 @@ defmodule CabWeb.FeedbackController do
   plug CabWeb.ClubScope, source: :club, require: :public
 
   # GET .../rooms/:id/feedback
-  def new(conn, %{"session_uuid" => session_uuid}) do
+  def new(conn, %{"event_uuid" => event_uuid}) do
     CabWeb.Hub.head_page(conn, fn conn ->
-      redirect(conn, to: spar_run_path(session_uuid))
+      redirect(conn, to: spar_run_path(event_uuid))
     end)
   end
 end

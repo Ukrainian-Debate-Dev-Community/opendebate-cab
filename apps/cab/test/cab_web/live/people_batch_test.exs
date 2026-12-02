@@ -1,6 +1,6 @@
 defmodule CabWeb.PeopleBatchTest do
   @moduledoc """
-  The owner session page's People list: check rows (or all of them),
+  The owner event page's People list: check rows (or all of them),
   copy the checked guests' personal links, remove the checked people
   in one go - and the JSON twin, POST .../signups/remove.
   """
@@ -22,12 +22,12 @@ defmodule CabWeb.PeopleBatchTest do
     club = club_fixture(head, %{engine_organisation_id: 3})
     member = user_fixture(%{node_user_id: 44, name: "Mila Member"})
     membership_fixture(member, club)
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     greta = user_fixture(%{node_user_id: nil, name: "Greta Guest"})
     hugo = user_fixture(%{node_user_id: nil, name: "Hugo Guest"})
-    greta_link = link_fixture(greta, session, participant_id: 41)
-    hugo_link = link_fixture(hugo, session, participant_id: 42)
+    greta_link = link_fixture(greta, event, participant_id: 41)
+    hugo_link = link_fixture(hugo, event, participant_id: 42)
 
     signups = [
       %{"id" => 41, "user_id" => nil, "role" => "speaker", "display_name" => "Greta Guest"},
@@ -40,7 +40,7 @@ defmodule CabWeb.PeopleBatchTest do
       head: head,
       club: club,
       member: member,
-      session: session,
+      event: event,
       signups: signups,
       greta: greta,
       greta_link: greta_link,
@@ -105,9 +105,9 @@ defmodule CabWeb.PeopleBatchTest do
     |> Plug.Conn.put_private(:plug_skip_csrf_protection, true)
   end
 
-  defp page(conn, user, _club, session) do
+  defp page(conn, user, _club, event) do
     {:ok, view, _html} =
-      conn |> log_in(user) |> live(~p"/spars/#{session.uuid}/run?stage=registration")
+      conn |> log_in(user) |> live(~p"/spars/#{event.uuid}/run?stage=registration")
 
     view
   end
@@ -119,9 +119,9 @@ defmodule CabWeb.PeopleBatchTest do
 
   describe "selection and Copy links" do
     test "a checkbox per row and Select all; the bar shows once something is checked",
-         %{conn: conn, head: head, club: club, session: session, signups: signups} do
+         %{conn: conn, head: head, club: club, event: event, signups: signups} do
       stub_engine(signups)
-      view = page(conn, head, club, session)
+      view = page(conn, head, club, event)
 
       html = render(view)
       assert html =~ ~s(phx-click="toggle")
@@ -130,7 +130,7 @@ defmodule CabWeb.PeopleBatchTest do
       assert html =~ ~s(class="batch idle")
       refute has_element?(view, "#copy-links")
 
-      view |> element(~s(#session-people input[phx-value-id="41"])) |> render_click()
+      view |> element(~s(#event-people input[phx-value-id="41"])) |> render_click()
       assert has_element?(view, "#people-batch .count", "1 selected")
       assert has_element?(view, "#copy-links", "Copy links")
       assert has_element?(view, "#people-batch button", "Remove selected")
@@ -139,14 +139,14 @@ defmodule CabWeb.PeopleBatchTest do
       # the page keeps its one gold action
       refute render(view) =~ ~s(class="btn-go")
 
-      view |> element("#session-people thead input.pick") |> render_click()
+      view |> element("#event-people thead input.pick") |> render_click()
       assert has_element?(view, "#people-batch .count", "3 selected")
 
       # Select all again, with everyone checked, clears
-      view |> element("#session-people thead input.pick") |> render_click()
+      view |> element("#event-people thead input.pick") |> render_click()
       refute has_element?(view, "#copy-links")
 
-      view |> element("#session-people thead input.pick") |> render_click()
+      view |> element("#event-people thead input.pick") |> render_click()
       view |> element("#people-batch button", "Clear") |> render_click()
       refute has_element?(view, "#copy-links")
     end
@@ -156,14 +156,14 @@ defmodule CabWeb.PeopleBatchTest do
            conn: conn,
            head: head,
            club: club,
-           session: session,
+           event: event,
            signups: signups,
            greta_link: greta_link,
            hugo_link: hugo_link
          } do
       stub_engine(signups)
-      view = page(conn, head, club, session)
-      view |> element("#session-people thead input.pick") |> render_click()
+      view = page(conn, head, club, event)
+      view |> element("#event-people thead input.pick") |> render_click()
 
       assert copied_text(view) == [
                "Greta Guest - " <> url(~p"/l/#{greta_link.code}"),
@@ -175,7 +175,7 @@ defmodule CabWeb.PeopleBatchTest do
 
       # only the guest checked: no missing count
       view |> element("#people-batch button", "Clear") |> render_click()
-      view |> element(~s(#session-people input[phx-value-id="42"])) |> render_click()
+      view |> element(~s(#event-people input[phx-value-id="42"])) |> render_click()
       assert copied_text(view) == ["Hugo Guest - " <> url(~p"/l/#{hugo_link.code}")]
       view |> element("#copy-links") |> render_hook("links_copied", %{"ok" => true})
       assert render(view) =~ "Copied 1 link."
@@ -188,12 +188,12 @@ defmodule CabWeb.PeopleBatchTest do
 
   describe "Remove selected" do
     test "asks first, then removes everyone checked",
-         %{conn: conn, head: head, club: club, session: session, signups: signups, greta: greta} do
+         %{conn: conn, head: head, club: club, event: event, signups: signups, greta: greta} do
       agent = stub_engine(signups)
-      view = page(conn, head, club, session)
+      view = page(conn, head, club, event)
 
-      view |> element(~s(#session-people input[phx-value-id="41"])) |> render_click()
-      view |> element(~s(#session-people input[phx-value-id="43"])) |> render_click()
+      view |> element(~s(#event-people input[phx-value-id="41"])) |> render_click()
+      view |> element(~s(#event-people input[phx-value-id="43"])) |> render_click()
       view |> element("#people-batch button", "Remove selected") |> render_click()
 
       assert has_element?(view, "#confirm-remove", "Remove 2 people from Batch night?")
@@ -217,11 +217,11 @@ defmodule CabWeb.PeopleBatchTest do
     end
 
     test "partial: whoever can go goes, the rest are listed with the reason",
-         %{conn: conn, head: head, club: club, session: session, signups: signups} do
+         %{conn: conn, head: head, club: club, event: event, signups: signups} do
       agent = stub_engine(signups, [seated(42)])
-      view = page(conn, head, club, session)
+      view = page(conn, head, club, event)
 
-      view |> element("#session-people thead input.pick") |> render_click()
+      view |> element("#event-people thead input.pick") |> render_click()
       view |> element("#people-batch button", "Remove selected") |> render_click()
       assert has_element?(view, "#confirm-remove", "Remove 3 people from Batch night?")
       view |> element("#confirm-remove button", "Remove") |> render_click()
@@ -241,11 +241,11 @@ defmodule CabWeb.PeopleBatchTest do
     end
 
     test "only the head's page has the batch: a member gets 403, an admin acts as head",
-         %{conn: conn, member: member, club: club, session: session, signups: signups} do
+         %{conn: conn, member: member, club: club, event: event, signups: signups} do
       agent = stub_engine(signups)
 
       assert_error_sent 403, fn ->
-        conn |> log_in(member) |> get(~p"/spars/#{session.uuid}/run")
+        conn |> log_in(member) |> get(~p"/spars/#{event.uuid}/run")
       end
 
       admin =
@@ -253,8 +253,8 @@ defmodule CabWeb.PeopleBatchTest do
         |> Ecto.Changeset.change(is_admin: true)
         |> Repo.update!()
 
-      view = page(build_conn(), admin, club, session)
-      view |> element(~s(#session-people input[phx-value-id="42"])) |> render_click()
+      view = page(build_conn(), admin, club, event)
+      view |> element(~s(#event-people input[phx-value-id="42"])) |> render_click()
       view |> element("#people-batch button", "Remove selected") |> render_click()
       view |> element("#confirm-remove button", "Remove") |> render_click()
       assert Agent.get(agent, & &1.deleted) == [42]
@@ -263,13 +263,13 @@ defmodule CabWeb.PeopleBatchTest do
 
   describe "POST /api/cab/v1/sessions/:uuid/signups/remove" do
     test "the head removes several; the seated one is refused with the reason",
-         %{conn: conn, head: head, session: session, signups: signups} do
+         %{conn: conn, head: head, event: event, signups: signups} do
       agent = stub_engine(signups, [seated(42)])
 
       body =
         conn
         |> log_in(head)
-        |> post(~p"/api/cab/v1/sessions/#{session.uuid}/signups/remove", %{
+        |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove", %{
           "participant_ids" => [41, 42, 43, 99]
         })
         |> json_response(200)
@@ -285,23 +285,23 @@ defmodule CabWeb.PeopleBatchTest do
       assert Agent.get(agent, & &1.deleted) == [41, 43]
     end
 
-    test "all removed", %{conn: conn, head: head, session: session, signups: signups} do
+    test "all removed", %{conn: conn, head: head, event: event, signups: signups} do
       stub_engine(signups)
 
       assert %{"removed" => [41, 42, 43], "refused" => []} =
                conn
                |> log_in(head)
-               |> post(~p"/api/cab/v1/sessions/#{session.uuid}/signups/remove", %{
+               |> post(~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove", %{
                  "participant_ids" => [41, 42, 43]
                })
                |> json_response(200)
     end
 
     test "access like the single remove: 401, 403, 404",
-         %{conn: conn, member: member, session: session, signups: signups} do
+         %{conn: conn, member: member, event: event, signups: signups} do
       agent = stub_engine(signups)
       body = %{"participant_ids" => [43]}
-      path = ~p"/api/cab/v1/sessions/#{session.uuid}/signups/remove"
+      path = ~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove"
 
       assert conn |> post(path, body) |> json_response(401)
       # a member, even for their own signup: the batch is the head's
@@ -318,9 +318,9 @@ defmodule CabWeb.PeopleBatchTest do
       assert Agent.get(agent, & &1.deleted) == []
     end
 
-    test "a bad body is a 422", %{conn: conn, head: head, session: session, signups: signups} do
+    test "a bad body is a 422", %{conn: conn, head: head, event: event, signups: signups} do
       agent = stub_engine(signups)
-      path = ~p"/api/cab/v1/sessions/#{session.uuid}/signups/remove"
+      path = ~p"/api/cab/v1/sessions/#{event.uuid}/signups/remove"
       conn = log_in(conn, head)
 
       for body <- [
@@ -342,9 +342,9 @@ defmodule CabWeb.PeopleBatchTest do
 
   describe "e-mailing a personal link" do
     test "an address the e-mail check refuses sends nothing",
-         %{conn: conn, head: head, club: club, session: session, signups: signups} = ctx do
+         %{conn: conn, head: head, club: club, event: event, signups: signups} = ctx do
       stub_engine(signups)
-      view = page(conn, head, club, session)
+      view = page(conn, head, club, event)
 
       for address <- ["a%00b@x.com", "a..b@x.com", "a@x"] do
         html =

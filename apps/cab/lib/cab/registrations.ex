@@ -1,22 +1,22 @@
 defmodule Cab.Registrations do
   @moduledoc """
-  A signed-in person registers for a session on the club page with
+  A signed-in person registers for an event on the club page with
   their answers to the club form: a member is asked the member fields
   (prefilled from their saved club answers), anyone else with an
   account the guest fields without the e-mail (cab has the account's
-  address). The answers are kept for that session only - never
+  address). The answers are kept for that event only - never
   written back to the member's saved answers - and only the head
   reads them (Responses). Guests register through `Cab.Links`
-  (`register_guest/3` here). Both take a place under the session's
-  participant limit (`Cab.Sessions.claim_place/2`).
+  (`register_guest/3` here). Both take a place under the event's
+  participant limit (`Cab.Events.claim_place/2`).
   """
 
   import Ecto.Query
 
-  alias Cab.{Clubs, Invitations, Links, Repo, Sessions}
+  alias Cab.{Clubs, Invitations, Links, Repo, Events}
   alias Cab.Accounts.User
   alias Cab.Registrations.Registration
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   @doc """
   The fields this person is asked, and the values to prefill:
@@ -41,24 +41,24 @@ defmodule Cab.Registrations do
   field id): checks them, signs up in the engine (or accepts a pending
   invitation, whose place is already taken), keeps the answers.
   `{:ok, participant_id}`, `{:error, {:answers, codes}}`, `{:error,
-  :conflict, message}` when the session is full, or the engine's
+  :conflict, message}` when the event is full, or the engine's
   refusal.
   """
-  def register(%User{} = user, %Session{} = session, params) do
-    session = Repo.preload(session, :club)
-    {_kind, fields, _values} = form_for(session.club, user)
+  def register(%User{} = user, %Event{} = event, params) do
+    event = Repo.preload(event, :club)
+    {_kind, fields, _values} = form_for(event.club, user)
 
     with {:ok, answers} <- check(fields, params),
-         {:ok, participant_id} <- sign_up(user, session) do
+         {:ok, participant_id} <- sign_up(user, event) do
       %Registration{
-        session_id: session.id,
+        event_id: event.id,
         user_id: user.id,
         engine_participant_id: participant_id,
         answers: answers
       }
       |> Repo.insert(
         on_conflict: {:replace, [:answers, :engine_participant_id, :updated_at]},
-        conflict_target: [:session_id, :user_id]
+        conflict_target: [:event_id, :user_id]
       )
 
       {:ok, participant_id}
@@ -67,11 +67,11 @@ defmodule Cab.Registrations do
 
   @doc """
   A guest registers on the club page (`Cab.Links.register_guest/3`)
-  while the session has a place; `{:error, :conflict, message}` when
+  while the event has a place; `{:error, :conflict, message}` when
   it is full.
   """
-  def register_guest(%Session{} = session, name, answer_params) do
-    Sessions.claim_place(session, fn -> Links.register_guest(session, name, answer_params) end)
+  def register_guest(%Event{} = event, name, answer_params) do
+    Events.claim_place(event, fn -> Links.register_guest(event, name, answer_params) end)
   end
 
   defp check(fields, params) do
@@ -81,11 +81,11 @@ defmodule Cab.Registrations do
     end
   end
 
-  defp sign_up(user, session) do
-    case Invitations.pending(session, user) do
+  defp sign_up(user, event) do
+    case Invitations.pending(event, user) do
       nil ->
         with {:ok, participant} <-
-               Sessions.claim_place(session, fn -> Sessions.signup(user, session) end),
+               Events.claim_place(event, fn -> Events.signup(user, event) end),
              do: {:ok, participant["id"]}
 
       invitation ->
@@ -94,21 +94,21 @@ defmodule Cab.Registrations do
     end
   end
 
-  @doc "The session's registrations with their users, oldest first."
-  def for_session(%Session{} = session) do
+  @doc "The event's registrations with their users, oldest first."
+  def for_event(%Event{} = event) do
     Repo.all(
       from r in Registration,
-        where: r.session_id == ^session.id,
+        where: r.event_id == ^event.id,
         order_by: r.inserted_at,
         preload: [:user]
     )
   end
 
   @doc "A removed signup's answers go with it."
-  def forget_participant(%Session{} = session, participant_id) do
+  def forget_participant(%Event{} = event, participant_id) do
     Repo.delete_all(
       from r in Registration,
-        where: r.session_id == ^session.id and r.engine_participant_id == ^participant_id
+        where: r.event_id == ^event.id and r.engine_participant_id == ^participant_id
     )
 
     :ok

@@ -3,27 +3,30 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_session={@nav_session}
+  nav_event={@nav_event}
   active="club"
 >
   <.chrome
-    crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}, {@state.event["name"], spar_path(@session)}]}
+    crumbs={[
+      {@club.name, ~p"/c/#{@club.uuid}"},
+      {@state.engine_event["name"], spar_path(@event)}
+    ]}
     here={gettext("You")}
   >
   </.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
-    <.spar_tabs spar={@session} active={:you} you run={@run} />
+    <.spar_tabs spar={@event} active={:you} you run={@run} />
     <% dot = CabWeb.MeHTML.tab_dot(@seats) %>
     <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
     </div>
 
-    <.page_head kicker={gettext("Spar")} title={@state.event["name"]}>
+    <.page_head kicker={gettext("Spar")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time
-          at={@session.scheduled_at || @session.inserted_at}
-          as={if @session.scheduled_at, do: :datetime, else: :date}
+          at={@event.scheduled_at || @event.inserted_at}
+          as={if @event.scheduled_at, do: :datetime, else: :date}
         />
         <.tag kind={stage_kind(@state.stage)}>{stage_words(@state.stage)}</.tag>
       </:meta>
@@ -43,12 +46,12 @@
         <% @state.stage == :done -> %>
           <.banner kind={:info}>
             {gettext("This spar is finished.")}
-            <.link navigate={spar_path(@session)}>{gettext("The results are on the spar's page.")}</.link>
+            <.link navigate={spar_path(@event)}>{gettext("The results are on the spar's page.")}</.link>
           </.banner>
         <% is_nil(@my_signup) -> %>
           <.banner kind={:info} id="you-not-registered">
             {gettext("You are not registered for this spar.")}
-            <.link navigate={spar_path(@session)}>{gettext("Open the spar")}</.link>
+            <.link navigate={spar_path(@event)}>{gettext("Open the spar")}</.link>
           </.banner>
         <% @state.stage == :running -> %>
           <.banner kind={:info} id="you-no-seat">

@@ -89,10 +89,10 @@
   >
     <span>
       {ngettext(
-        "Remove %{count} person from %{session}?",
-        "Remove %{count} people from %{session}?",
+        "Remove %{count} person from %{event}?",
+        "Remove %{count} people from %{event}?",
         MapSet.size(@selected),
-        session: @state.event["name"]
+        event: @state.engine_event["name"]
       )}
     </span>
     <span class="actions">
@@ -116,7 +116,7 @@
       </ul>
     </span>
   </div>
-  <.table id="session-people" rows={@state.signups} empty={gettext("Nobody registered yet.")}>
+  <.table id="event-people" rows={@state.signups} empty={gettext("Nobody registered yet.")}>
     <:head>
       <input
         type="checkbox"
@@ -144,18 +144,18 @@
       <%= if @state.stage in [:signup, :closed] do %>
         <button
           type="button"
-          class={["here", Cab.Sessions.checked_in?(participant) && "on"]}
+          class={["here", Cab.Events.checked_in?(participant) && "on"]}
           phx-click="check_in"
           phx-value-id={participant["id"]}
-          phx-value-here={to_string(!Cab.Sessions.checked_in?(participant))}
-          aria-pressed={to_string(Cab.Sessions.checked_in?(participant))}
+          phx-value-here={to_string(!Cab.Events.checked_in?(participant))}
+          aria-pressed={to_string(Cab.Events.checked_in?(participant))}
         >
-          {if Cab.Sessions.checked_in?(participant),
+          {if Cab.Events.checked_in?(participant),
             do: gettext("checked in"),
             else: gettext("check in")}
         </button>
       <% else %>
-        {if Cab.Sessions.checked_in?(participant), do: gettext("checked in"), else: "—"}
+        {if Cab.Events.checked_in?(participant), do: gettext("checked in"), else: "—"}
       <% end %>
     </:col>
     <:col :let={participant} label={gettext("Seat")}>

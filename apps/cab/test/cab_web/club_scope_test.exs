@@ -117,26 +117,26 @@ defmodule CabWeb.ClubScopeTest do
       assert json_response(conn, 404)["error"] == "not found"
     end
 
-    test "room routes resolve the club from session_uuid and 404 without it",
+    test "room routes resolve the club from event_uuid and 404 without it",
          %{conn: conn, club: club} do
       member = user_fixture()
       membership_fixture(member, club)
-      session = session_fixture(club)
+      event = event_fixture(club)
 
-      # missing session_uuid -> cannot resolve a club -> 404
+      # missing event_uuid -> cannot resolve a club -> 404
       conn0 =
         conn |> log_in(member) |> post(~p"/api/cab/v1/rooms/71/motion", %{motion_text: "THW"})
 
       assert json_response(conn0, 404)["error"] == "not found"
 
-      # stranger with a valid session_uuid -> 403
+      # stranger with a valid event_uuid -> 403
       stranger = user_fixture()
 
       conn1 =
         conn
         |> log_in(stranger)
         |> post(~p"/api/cab/v1/rooms/71/motion", %{
-          session_uuid: session.uuid,
+          event_uuid: event.uuid,
           motion_text: "THW"
         })
 

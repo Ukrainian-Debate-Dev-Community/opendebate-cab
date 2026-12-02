@@ -11,7 +11,7 @@ defmodule CabWeb.RequiredFieldsTest do
   import Cab.Fixtures
 
   alias Cab.{Clubs, Repo}
-  alias Cab.Sessions.Session
+  alias Cab.Events.Event
 
   @blanks ["   ", "  ", "​", " ﻿‍ "]
 
@@ -119,7 +119,7 @@ defmodule CabWeb.RequiredFieldsTest do
     end
   end
 
-  describe "open a session" do
+  describe "open an event" do
     test "a garbled name or a bad limit is refused on its field before the engine",
          %{conn: conn, club: club} do
       no_engine()
@@ -147,13 +147,13 @@ defmodule CabWeb.RequiredFieldsTest do
 
       assert field_error(html, "Spar name") == "120 characters at most."
       assert html =~ ~s(name="max_participants" value="12")
-      assert Repo.all(Session) == []
+      assert Repo.all(Event) == []
     end
 
-    test "a name with nothing visible is no name: the session is named after the date",
+    test "a name with nothing visible is no name: the event is named after the date",
          %{conn: conn, club: club} do
       html = conn |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
-      assert html =~ ~s(name="name" maxlength="#{Cab.Sessions.max_lengths().name}")
+      assert html =~ ~s(name="name" maxlength="#{Cab.Events.max_lengths().name}")
 
       Req.Test.stub(Core.Engine, fn conn ->
         {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -172,8 +172,8 @@ defmodule CabWeb.RequiredFieldsTest do
 
       conn |> post(~p"/c/#{club.uuid}/owner/sessions", %{"name" => " ​ "})
 
-      assert [%Session{name: name}] = Repo.all(Session)
-      assert name == "Club session #{Date.utc_today()}"
+      assert [%Event{name: name}] = Repo.all(Event)
+      assert name == "Club spar #{Date.utc_today()}"
     end
   end
 

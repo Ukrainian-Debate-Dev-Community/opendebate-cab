@@ -1,7 +1,8 @@
-defmodule Cab.Sessions.Session do
+defmodule Cab.Events.Event do
   use Ecto.Schema
   import Ecto.Changeset
 
+  # the table is still sessions until the events migration (E3)
   schema "sessions" do
     field :uuid, Ecto.UUID
     # engine owns the debate data; the gateway owns the registration
@@ -9,22 +10,22 @@ defmodule Cab.Sessions.Session do
     # it performs itself (below).
     field :engine_event_id, :integer
     field :engine_round_id, :integer
-    # the debate format (Cab.Format key): fixed when the session opens
+    # the debate format (Cab.Format key): fixed when the event opens
     field :format, :string, default: "bp"
     field :scheduled_at, :utc_datetime
     field :signups_closed_at, :utc_datetime
-    # the allocator draft: slot key => participant id (see Cab.Sessions.place/3)
+    # the allocator draft: slot key => participant id (see Cab.Events.place/3)
     field :draft_allocation, :map, default: %{}
     # the draft's room count set by hand; nil = automatic (see
-    # Cab.Sessions.rooms_for/2)
+    # Cab.Events.rooms_for/2)
     field :draft_rooms, :integer
     # the head's cap on sign-ups; nil = no limit (see
-    # Cab.Sessions.claim_place/2). signups_count is cab's record of the
-    # engine's sign-ups, for lists (Cab.Sessions.full?/1)
+    # Cab.Events.claim_place/2). signups_count is cab's record of the
+    # engine's sign-ups, for lists (Cab.Events.full?/1)
     field :max_participants, :integer
     field :signups_count, :integer, default: 0
     # lifecycle facts recorded when cab performs them (lists read these,
-    # never the engine): see Cab.Sessions.stage_of/1
+    # never the engine): see Cab.Events.stage_of/1
     field :name, :string
     field :started_at, :utc_datetime
     field :rooms_count, :integer, default: 0
@@ -40,8 +41,8 @@ defmodule Cab.Sessions.Session do
   end
 
   # all fields are server-derived; nothing is cast from params
-  def changeset(session) do
-    session
+  def changeset(event) do
+    event
     |> change()
     |> validate_required([:engine_event_id])
     |> validate_inclusion(:format, Cab.Format.keys())
@@ -51,9 +52,9 @@ defmodule Cab.Sessions.Session do
     |> unique_constraint(:uuid)
   end
 
-  @doc "The head sets or clears the participant limit (`Cab.Sessions.set_max_participants/2`)."
-  def limit_changeset(session, max_participants) do
-    session
+  @doc "The head sets or clears the participant limit (`Cab.Events.set_max_participants/2`)."
+  def limit_changeset(event, max_participants) do
+    event
     |> change(max_participants: max_participants)
     |> validate_limit()
   end

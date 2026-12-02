@@ -1,7 +1,7 @@
 defmodule CabWeb.MeLiveTest do
   @moduledoc """
   My page is the participant's hub: where they sit now in a running
-  session - the draw, their side and role, the motion and its prep -
+  event - the draw, their side and role, the motion and its prep -
   and, as the room's chair, the motion published right there.
   """
   # the engine stub answers the live process too
@@ -174,9 +174,9 @@ defmodule CabWeb.MeLiveTest do
     end)
   end
 
-  defp running_session(club),
+  defp running_event(club),
     do:
-      session_fixture(club,
+      event_fixture(club,
         engine_event_id: 11,
         format: "aus",
         name: "Thursday",
@@ -186,7 +186,7 @@ defmodule CabWeb.MeLiveTest do
   test "a speaker sees their room, side and role, the motion once it is out", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    running_session(club)
+    running_event(club)
     anna = user_fixture(%{node_user_id: 55})
     stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
@@ -208,7 +208,7 @@ defmodule CabWeb.MeLiveTest do
   test "the chair publishes the motion on My page; prep starts", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    running_session(club)
+    running_event(club)
     judy = user_fixture(%{node_user_id: 66})
     stub_engine(self())
 
@@ -236,7 +236,7 @@ defmodule CabWeb.MeLiveTest do
   } do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    running_session(club)
+    running_event(club)
     judy = user_fixture(%{node_user_id: 66})
     stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
@@ -288,15 +288,15 @@ defmodule CabWeb.MeLiveTest do
     uni = field_id(club, "University")
     anna = user_fixture(%{node_user_id: 55})
     membership_fixture(anna, club)
-    session = session_fixture(club, engine_event_id: 12, name: "Friday")
+    event = event_fixture(club, engine_event_id: 12, name: "Friday")
     test_pid = self()
     {:ok, signed} = Agent.start_link(fn -> [] end)
 
     Req.Test.stub(Core.Engine, fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/users/schedule"} ->
-          event = if Agent.get(signed, & &1) == [], do: [], else: [%{"id" => 12}]
-          ok(conn, %{"as_adjudicator" => [], "as_player" => event})
+          played = if Agent.get(signed, & &1) == [], do: [], else: [%{"id" => 12}]
+          ok(conn, %{"as_adjudicator" => [], "as_player" => played})
 
         {"GET", "/api/users/history"} ->
           ok(conn, %{"as_adjudicator" => [], "as_player" => []})
@@ -361,20 +361,20 @@ defmodule CabWeb.MeLiveTest do
 
     # the head checks her in on the night: My page says so, live
     Agent.update(signed, fn [participant] -> [Map.put(participant, "checked_in", true)] end)
-    Cab.Sessions.broadcast(session)
+    Cab.Events.broadcast(event)
     assert render(view) =~ "checked in"
 
     view |> element(~s(button[phx-click="cancel_registration"])) |> render_click()
     assert_received :cancelled
     assert render(view) =~ "Registration cancelled."
-    assert Cab.Sessions.get_by_uuid(session.uuid)
+    assert Cab.Events.get_by_uuid(event.uuid)
   end
 
   test "a speaker sends feedback on My page once the ballot is in; a refused one keeps the text",
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    running_session(club)
+    running_event(club)
     anna = user_fixture(%{node_user_id: 55})
     stub_feedback_engine(self())
 
@@ -410,9 +410,9 @@ defmodule CabWeb.MeLiveTest do
   test "a guest chair works on their link's hub: the seat, then the motion", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = running_session(club)
+    event = running_event(club)
     guest = user_fixture(%{node_user_id: nil, name: "Judy", username: "guest-judy"})
-    link = link_fixture(guest, session, participant_id: 90)
+    link = link_fixture(guest, event, participant_id: 90)
     stub_engine(self())
 
     {:ok, view, html} =
@@ -435,8 +435,8 @@ defmodule CabWeb.MeLiveTest do
     guest = user_fixture(%{node_user_id: 77})
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = running_session(club)
-    link_fixture(guest, session, participant_id: 41)
+    event = running_event(club)
+    link_fixture(guest, event, participant_id: 41)
 
     assert {:error, {:redirect, %{to: "/signin"}}} =
              conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/me")
@@ -446,12 +446,12 @@ defmodule CabWeb.MeLiveTest do
     test "a speaker sees their seat and the motion; the tabs show Spar and You", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      session = running_session(club)
+      event = running_event(club)
       anna = user_fixture(%{node_user_id: 55})
       stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
       {:ok, _view, html} =
-        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{session.uuid}/you")
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}/you")
 
       assert html =~ "You speak for Opp: DLO."
       assert html =~ "THW ban homework"
@@ -468,12 +468,12 @@ defmodule CabWeb.MeLiveTest do
     test "the chair publishes the motion on the spar's You", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      session = running_session(club)
+      event = running_event(club)
       judy = user_fixture(%{node_user_id: 66})
       stub_engine(self())
 
       {:ok, view, html} =
-        conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/spars/#{session.uuid}/you")
+        conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/spars/#{event.uuid}/you")
 
       assert html =~ "You adjudicate this room."
       assert tab_dot(html) =~ ~s(data-due="true")
@@ -491,41 +491,41 @@ defmodule CabWeb.MeLiveTest do
     test "someone not in the spar is told so; anonymous signs in first", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      session = running_session(club)
+      event = running_event(club)
       outsider = user_fixture(%{node_user_id: 77})
       stub_engine(self())
 
       {:ok, _view, html} =
-        conn |> init_test_session(%{user_id: outsider.id}) |> live(~p"/spars/#{session.uuid}/you")
+        conn |> init_test_session(%{user_id: outsider.id}) |> live(~p"/spars/#{event.uuid}/you")
 
       assert html =~ ~s(id="you-not-registered")
       refute html =~ "Now: R"
 
-      assert {:error, {:redirect, %{to: "/signin"}}} = live(conn, ~p"/spars/#{session.uuid}/you")
+      assert {:error, {:redirect, %{to: "/signin"}}} = live(conn, ~p"/spars/#{event.uuid}/you")
     end
 
     test "the spar page offers You to a participant and Run to the head only", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      session = running_session(club)
+      event = running_event(club)
       anna = user_fixture(%{node_user_id: 55})
       stub_engine(self())
 
       {:ok, _view, anna_html} =
-        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{session.uuid}")
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}")
 
       assert anna_html =~ ~s(id="spar-tab-you")
       refute anna_html =~ ~s(id="spar-tab-run")
 
       {:ok, _view, head_html} =
-        conn |> init_test_session(%{user_id: head.id}) |> live(~p"/spars/#{session.uuid}")
+        conn |> init_test_session(%{user_id: head.id}) |> live(~p"/spars/#{event.uuid}")
 
       assert head_html =~ ~s(id="spar-tab-run")
       refute head_html =~ ~s(id="spar-tab-you")
 
       # Run is the head's: a participant gets 403
       assert_raise CabWeb.ForbiddenError, fn ->
-        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{session.uuid}/run")
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}/run")
       end
     end
   end

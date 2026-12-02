@@ -19,7 +19,8 @@ defmodule Cab.Links.Link do
 
     belongs_to :user, Cab.Accounts.User
     belongs_to :club, Cab.Clubs.Club
-    belongs_to :session, Cab.Sessions.Session
+    # the column is still session_id until the events migration (E3)
+    belongs_to :event, Cab.Events.Event, source: :session_id
 
     timestamps(type: :utc_datetime)
   end

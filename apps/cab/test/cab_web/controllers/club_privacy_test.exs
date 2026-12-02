@@ -2,7 +2,7 @@ defmodule CabWeb.ClubPrivacyTest do
   @moduledoc """
   Private = STANDINGS ONLY: a private club never feeds the global
   standings, and its own standings are members-only - except that
-  whoever played the shown session keeps that session's data.
+  whoever played the shown event keeps that event's data.
   Everything else about the club stays public.
   """
   use CabWeb.ConnCase, async: true
@@ -65,14 +65,14 @@ defmodule CabWeb.ClubPrivacyTest do
     club = club_fixture(head, %{engine_organisation_id: 3})
     {:ok, club} = Clubs.update_club(club, %{"is_private" => "true"})
 
-    session =
-      session_fixture(club,
+    event =
+      event_fixture(club,
         engine_event_id: 11,
         name: "Quiet night",
         finished_at: ~U[2026-10-08 20:00:00Z]
       )
 
-    %{conn: conn, club: club, head: head, session: session}
+    %{conn: conn, club: club, head: head, event: event}
   end
 
   test "the owner toggle flips is_private", %{club: club} do
@@ -119,7 +119,7 @@ defmodule CabWeb.ClubPrivacyTest do
            |> html_response(200) =~ "Anna"
   end
 
-  test "a guest who played the shown session keeps that session's standings",
+  test "a guest who played the shown event keeps that event's standings",
        %{conn: conn, club: club} do
     guest = user_fixture(%{node_user_id: 777})
     stub_finished([%{"id" => 41, "user_id" => 777, "role" => "speaker"}])
@@ -130,16 +130,16 @@ defmodule CabWeb.ClubPrivacyTest do
     # the club-wide tabs span every night: members only
     assert conn |> log_in(guest) |> get(~p"/c/#{club.uuid}/standings/speakers") |> response(403)
 
-    # a different session's player stays out (not in this one's list)
+    # a different event's player stays out (not in this one's list)
     other = user_fixture(%{node_user_id: 778})
     denied = conn |> log_in(other) |> get(~p"/c/#{club.uuid}/standings/teams")
     assert response(denied, 403)
   end
 
   test "a guest opens on the night they played, even when a newer one exists",
-       %{conn: conn, club: club, session: played} do
+       %{conn: conn, club: club, event: played} do
     newer =
-      session_fixture(club,
+      event_fixture(club,
         engine_event_id: 12,
         name: "Newer night",
         finished_at: ~U[2026-10-09 20:00:00Z]
@@ -155,7 +155,7 @@ defmodule CabWeb.ClubPrivacyTest do
     assert html =~ "Quiet night"
     assert html =~ "Anna"
     # the list of other nights holds only theirs
-    refute html =~ "session=#{newer.uuid}"
+    refute html =~ "event=#{newer.uuid}"
   end
 
   test "everything else about a private club stays public", %{conn: conn, club: club} do

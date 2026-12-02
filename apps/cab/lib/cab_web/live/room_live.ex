@@ -1,6 +1,6 @@
 defmodule CabWeb.RoomLive do
   @moduledoc """
-  `/c/:club_uuid/s/:session_uuid/rooms/:id` - the club head's room
+  `/c/:club_uuid/s/:event_uuid/rooms/:id` - the club head's room
   page, live: the draw, the motion the moment it is published (with
   the prep clock), the ballot state, the motion form and the ballot
   link. Anyone else works on the spar's You (`CabWeb.Hub`). The motion and the ballot stay REST posts to their
@@ -8,13 +8,13 @@ defmodule CabWeb.RoomLive do
   """
   use CabWeb, :live_view
 
-  alias Cab.Sessions
+  alias Cab.Events
 
   @impl true
-  def mount(%{"session_uuid" => session_uuid, "id" => id}, _session, socket) do
-    case CabWeb.Hub.away(socket.assigns.club_role, session_uuid) do
+  def mount(%{"event_uuid" => event_uuid, "id" => id}, _session, socket) do
+    case CabWeb.Hub.away(socket.assigns.club_role, event_uuid) do
       nil ->
-        mount_room(session_uuid, id, socket)
+        mount_room(event_uuid, id, socket)
 
       path ->
         {:ok,
@@ -24,17 +24,17 @@ defmodule CabWeb.RoomLive do
     end
   end
 
-  defp mount_room(session_uuid, id, socket) do
+  defp mount_room(event_uuid, id, socket) do
     club = socket.assigns.club
 
     with {room_id, ""} <- Integer.parse(id),
-         %{} = session <- Sessions.get_for_club(club, session_uuid) do
-      session = %{session | club: club}
-      if connected?(socket), do: Sessions.subscribe(session)
+         %{} = event <- Events.get_for_club(club, event_uuid) do
+      event = %{event | club: club}
+      if connected?(socket), do: Events.subscribe(event)
 
       {:ok,
        socket
-       |> assign(:session, session)
+       |> assign(:event, event)
        |> assign(:room_id, room_id)
        |> load()}
     else
@@ -43,16 +43,16 @@ defmodule CabWeb.RoomLive do
   end
 
   @impl true
-  def handle_info({:session_state, _uuid, state}, socket),
+  def handle_info({:event_state, _uuid, state}, socket),
     do: {:noreply, show(socket, {:ok, state})}
 
-  def handle_info({:session_changed, _uuid}, socket), do: {:noreply, load(socket)}
+  def handle_info({:event_changed, _uuid}, socket), do: {:noreply, load(socket)}
   def handle_info({:draft_changed, _uuid, _draft}, socket), do: {:noreply, socket}
 
   @impl true
-  def render(assigns), do: CabWeb.SessionPageHTML.room(assigns)
+  def render(assigns), do: CabWeb.EventPageHTML.room(assigns)
 
-  defp load(socket), do: show(socket, Sessions.state(socket.assigns.session))
+  defp load(socket), do: show(socket, Events.state(socket.assigns.event))
 
   defp show(socket, read) do
     %{room_id: room_id, club: club} = socket.assigns
@@ -78,25 +78,25 @@ defmodule CabWeb.RoomLive do
 
   # the room was rebuilt away (registration reopened) while open
   defp rooms_gone(socket) do
-    %{session: session} = socket.assigns
+    %{event: event} = socket.assigns
 
     socket
     |> put_flash(:info, gettext("The rooms were deleted. Back to the spar."))
-    |> redirect(to: spar_path(session.uuid))
+    |> redirect(to: spar_path(event.uuid))
   end
 
   # a confirmed ballot is the head's to edit (the chair's while open),
-  # same rule as Cab.Sessions.submit_ballot/4
+  # same rule as Cab.Events.submit_ballot/4
   defp can_edit_ballot?(%{"status" => "confirmed"}, %{club_role: role}),
     do: Cab.Clubs.covers?(role, :owner)
 
   defp can_edit_ballot?(%{"status" => status} = room, assigns)
        when status in ["pending", "judging", "completed"],
-       do: Sessions.motion?(room) and can_act?(room, assigns)
+       do: Events.motion?(room) and can_act?(room, assigns)
 
   defp can_edit_ballot?(_room, _assigns), do: false
 
   defp can_act?(room, %{current_user: user, club_role: role}) do
-    (user != nil and Sessions.room_chair?(room, user)) or Cab.Clubs.covers?(role, :owner)
+    (user != nil and Events.room_chair?(room, user)) or Cab.Clubs.covers?(role, :owner)
   end
 end

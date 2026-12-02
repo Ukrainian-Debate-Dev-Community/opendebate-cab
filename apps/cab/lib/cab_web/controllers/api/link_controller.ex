@@ -1,22 +1,22 @@
 defmodule CabWeb.Api.LinkController do
   use CabWeb, :controller
 
-  alias Cab.{Links, Sessions}
+  alias Cab.{Links, Events}
   alias CabWeb.ClubScope
 
   action_fallback CabWeb.Api.FallbackController
 
-  plug ClubScope, source: :session, require: :owner
+  plug ClubScope, source: :event, require: :owner
 
-  # GET /api/cab/v1/sessions/:uuid/links - head only: the session's
+  # GET /api/cab/v1/sessions/:uuid/links - head only: the event's
   # active guest links with each guest's name, signed-up role and
   # answers to the club's registration form
   def index(conn, _params) do
-    session = conn.assigns.session
+    event = conn.assigns.event
 
-    with {:ok, state} <- Sessions.state(session) do
+    with {:ok, state} <- Events.state(event) do
       links =
-        for link <- Links.list_for_session(session) do
+        for link <- Links.list_for_event(event) do
           link_json(link) |> Map.put(:role, Links.role_in(link, state.signups))
         end
 
@@ -29,10 +29,10 @@ defmodule CabWeb.Api.LinkController do
   # page. `columns` are the labels in form order (then labels only old
   # answers carry); each guest's `answers` map a label to the value.
   def responses(conn, _params) do
-    %{columns: columns, rows: rows} = Links.responses(conn.assigns.session)
+    %{columns: columns, rows: rows} = Links.responses(conn.assigns.event)
 
     json(conn, %{
-      uuid: conn.assigns.session.uuid,
+      uuid: conn.assigns.event.uuid,
       columns: Enum.map(columns, & &1["label"]),
       responses:
         for row <- rows do
@@ -49,8 +49,8 @@ defmodule CabWeb.Api.LinkController do
   # issues a guest registration + personal link by hand
   def create(conn, params) do
     with {:ok, link} <-
-           Sessions.claim_place(conn.assigns.session, fn ->
-             Links.register_guest(conn.assigns.session, params["name"])
+           Events.claim_place(conn.assigns.event, fn ->
+             Links.register_guest(conn.assigns.event, params["name"])
            end) do
       conn |> put_status(201) |> json(link_json(link))
     end

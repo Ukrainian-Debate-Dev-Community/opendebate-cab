@@ -71,7 +71,7 @@ defmodule CabWeb.ShellPagesTest do
     test "club context: the place items, role-scoped", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
-      session = session_fixture(club, engine_event_id: 11)
+      event = event_fixture(club, engine_event_id: 11)
 
       stub(fn conn, _params ->
         case conn.request_path do
@@ -92,13 +92,13 @@ defmodule CabWeb.ShellPagesTest do
         assert html =~ ">#{item}<"
       end
 
-      # Sessions is the head's; the club page is the archive
+      # Events is the head's; the club page is the archive
       refute html =~ ">Spars<"
       refute html =~ ">Rooms<"
 
       # public: the roster behind the wall; registration is not a
       # sidebar item
-      refute html =~ ~s(href="/spars/#{session.uuid}")
+      refute html =~ ~s(href="/spars/#{event.uuid}")
       assert html =~ ~s(href="/c/#{club.uuid}/standings/teams")
       assert html =~ ~s(href="/c/#{club.uuid}/members")
       refute html =~ ~s(class="item">Register<)
@@ -106,7 +106,7 @@ defmodule CabWeb.ShellPagesTest do
       # the owner's sidenav targets the owner trees
       owner_html = conn |> log_in(head) |> get(~p"/c/#{club.uuid}") |> html_response(200)
       assert owner_html =~ ">Spars<"
-      assert owner_html =~ ~s(href="/spars/#{session.uuid}/run")
+      assert owner_html =~ ~s(href="/spars/#{event.uuid}/run")
       assert owner_html =~ ~s(href="/c/#{club.uuid}/owner/members")
       assert owner_html =~ ~s(href="/c/#{club.uuid}/owner")
 
@@ -252,15 +252,15 @@ defmodule CabWeb.ShellPagesTest do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
 
-      session =
-        session_fixture(club,
+      event =
+        event_fixture(club,
           engine_event_id: 11,
           name: "Thursday practice",
           finished_at: ~U[2026-10-08 20:00:00Z],
           rooms_count: 1
         )
 
-      %{conn: conn, club: club, session: session}
+      %{conn: conn, club: club, event: event}
     end
 
     test "four public tabs; teams/speakers verbatim engine output", %{conn: conn, club: club} do
@@ -344,9 +344,9 @@ defmodule CabWeb.ShellPagesTest do
       assert conn |> get("/standings/wins") |> response(404)
     end
 
-    test "no finished session yet shows the notice", %{conn: conn, session: session} do
-      # the only session reopens as unfinished in cab's records
-      session |> Ecto.Changeset.change(finished_at: nil) |> Cab.Repo.update!()
+    test "no finished event yet shows the notice", %{conn: conn, event: event} do
+      # the only event reopens as unfinished in cab's records
+      event |> Ecto.Changeset.change(finished_at: nil) |> Cab.Repo.update!()
 
       html = conn |> get(~p"/standings/teams") |> html_response(200)
       assert html =~ "No finished spar yet."

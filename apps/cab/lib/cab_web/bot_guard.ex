@@ -1,12 +1,12 @@
 defmodule CabWeb.BotGuard do
   @moduledoc """
   Bot protection for cab's public forms (a guest's registration at
-  /r/:session_uuid, a join request at /c/:club_uuid/join): the form
+  /r/:event_uuid, a join request at /c/:club_uuid/join): the form
   renders `<.form_for guard={CabWeb.Turnstile.site_key()}>`, its action
   calls `check/3` before creating anything.
 
     * a rate limit per form (opt-in): token buckets (CabWeb.RateLimit.Buckets)
-      per client IP and per session for a guest's registration, per
+      per client IP and per event for a guest's registration, per
       account and per IP for join requests. Over a limit the form
       answers 429 with Retry-After and nothing is created.
     * Turnstile (CabWeb.Turnstile), when configured: the widget on the
@@ -14,7 +14,7 @@ defmodule CabWeb.BotGuard do
 
   Settings (`config :cab, CabWeb.BotGuard`): `rate_limit` (off unless
   an operator turns it on) and each limit as `{count, seconds}`:
-  `guest_per_ip`, `guest_per_session`, `join_per_user`, `join_per_ip`.
+  `guest_per_ip`, `guest_per_event`, `join_per_user`, `join_per_ip`.
   A bucket holds `count` submits and refills over `seconds`.
   """
   use Gettext, backend: CabWeb.Gettext
@@ -22,7 +22,7 @@ defmodule CabWeb.BotGuard do
   import Plug.Conn
 
   @doc """
-  Checks a submit of a guarded form - `{:guest, session}` or `{:join,
+  Checks a submit of a guarded form - `{:guest, event}` or `{:join,
   club, user}`: `:ok`, `{:limited, seconds}` (see `limited/2`) or
   `{:error, message}` for the form's `:turnstile` error.
   """
@@ -74,7 +74,7 @@ defmodule CabWeb.BotGuard do
     end
   end
 
-  defp buckets({:guest, session}, ip), do: [guest_per_ip: ip, guest_per_session: session.id]
+  defp buckets({:guest, event}, ip), do: [guest_per_ip: ip, guest_per_event: event.id]
   defp buckets({:join, _club, user}, ip), do: [join_per_user: user.id, join_per_ip: ip]
 
   defp turnstile(conn, params) do

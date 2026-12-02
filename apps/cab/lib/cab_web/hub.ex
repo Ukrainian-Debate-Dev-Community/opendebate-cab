@@ -10,8 +10,8 @@ defmodule CabWeb.Hub do
   import CabWeb.SparPaths
 
   @doc "nil: the viewer stays (the head); else the spar's You to send them to."
-  def away(club_role, session_uuid) do
-    if Cab.Clubs.covers?(club_role, :owner), do: nil, else: spar_you_path(session_uuid)
+  def away(club_role, event_uuid) do
+    if Cab.Clubs.covers?(club_role, :owner), do: nil, else: spar_you_path(event_uuid)
   end
 
   @doc "The word that goes with the redirect."
@@ -22,7 +22,7 @@ defmodule CabWeb.Hub do
   stay, else the redirect with the notice.
   """
   def head_page(conn, fun) do
-    case away(conn.assigns.club_role, conn.path_params["session_uuid"]) do
+    case away(conn.assigns.club_role, conn.path_params["event_uuid"]) do
       nil ->
         fun.(conn)
 

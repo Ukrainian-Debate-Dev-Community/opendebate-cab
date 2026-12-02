@@ -1,4 +1,4 @@
-defmodule CabWeb.SessionLiveTest do
+defmodule CabWeb.EventLiveTest do
   # live pages run in their own process: the engine stub is shared,
   # so this module runs synchronously
   use CabWeb.ConnCase, async: false
@@ -41,11 +41,11 @@ defmodule CabWeb.SessionLiveTest do
   test "the spar page updates live when someone registers", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     agent = stub_engine([%{"id" => 41, "role" => "speaker", "display_name" => "Anna"}])
 
-    {:ok, view, html} = live(conn, ~p"/spars/#{session.uuid}")
+    {:ok, view, html} = live(conn, ~p"/spars/#{event.uuid}")
     assert html =~ "Anna"
     refute html =~ "Bohdan"
 
@@ -58,29 +58,29 @@ defmodule CabWeb.SessionLiveTest do
       }
     end)
 
-    Cab.Sessions.broadcast(session)
+    Cab.Events.broadcast(event)
 
     assert render(view) =~ "Bohdan"
   end
 
-  test "a live page speaks the session's language, the shared components too", %{conn: conn} do
+  test "a live page speaks the event's language, the shared components too", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     stub_engine([])
 
     {:ok, view, _html} =
-      conn |> put_req_cookie("cab_locale", "uk") |> live(~p"/spars/#{session.uuid}")
+      conn |> put_req_cookie("cab_locale", "uk") |> live(~p"/spars/#{event.uuid}")
 
     # rendered in the LiveView's own process: the locale the plug put in
-    # the session, set again on mount
+    # the event, set again on mount
     assert render(view) =~ ~s(class="beta-tag">\u0431\u0435\u0442\u0430</span>)
   end
 
   test "the room page shows the motion the moment it is published", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     room = %{"id" => 71, "status" => "pending", "Motion" => nil, "RoomTeams" => []}
     agent = stub_engine([], [room])
@@ -88,7 +88,7 @@ defmodule CabWeb.SessionLiveTest do
     {:ok, view, html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71")
+      |> live(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71")
 
     refute html =~ "THW go live"
 
@@ -96,7 +96,7 @@ defmodule CabWeb.SessionLiveTest do
       %{world | rooms: [%{room | "Motion" => %{"motion_text" => "THW go live"}}]}
     end)
 
-    Cab.Sessions.broadcast(session)
+    Cab.Events.broadcast(event)
 
     assert render(view) =~ "THW go live"
   end
@@ -105,7 +105,7 @@ defmodule CabWeb.SessionLiveTest do
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     chair = user_fixture(%{node_user_id: 44})
 
     room = %{
@@ -119,13 +119,13 @@ defmodule CabWeb.SessionLiveTest do
     }
 
     stub_engine([], [room])
-    path = ~p"/c/#{club.uuid}/s/#{session.uuid}/rooms/71"
+    path = ~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71"
 
     {:ok, _view, head_html} = live(init_test_session(conn, %{user_id: head.id}), path)
     assert head_html =~ "Edit ballot"
 
     # the chair is not on this page at all: they work on the spar's You
-    you = "/spars/#{session.uuid}/you"
+    you = "/spars/#{event.uuid}/you"
 
     assert {:error, {:redirect, %{to: ^you}}} =
              live(init_test_session(conn, %{user_id: chair.id}), path)
@@ -135,7 +135,7 @@ defmodule CabWeb.SessionLiveTest do
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11, engine_round_id: 21)
+    event = event_fixture(club, engine_event_id: 11, engine_round_id: 21)
     test_pid = self()
 
     signups =
@@ -166,7 +166,7 @@ defmodule CabWeb.SessionLiveTest do
     {:ok, view, html} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/spars/#{session.uuid}/run?stage=rooms"
+        ~p"/spars/#{event.uuid}/run?stage=rooms"
       )
 
     assert html =~ ~s(phx-hook="Allocator")
@@ -180,7 +180,7 @@ defmodule CabWeb.SessionLiveTest do
 
     render_hook(view, "place", %{"id" => 99, "slot" => "1:judge"})
 
-    draft = Cab.Sessions.get_by_uuid(session.uuid).draft_allocation
+    draft = Cab.Events.get_by_uuid(event.uuid).draft_allocation
     assert map_size(draft) == 9
     assert draft["1:judge"] == 99
 
@@ -193,21 +193,21 @@ defmodule CabWeb.SessionLiveTest do
     assert html =~ "Spar started with 1 room(s)."
     assert_received {:room, %{"teams" => teams}}
     assert Enum.map(teams, & &1["participant_ids"]) == [[1, 2], [3, 4], [5, 6], [7, 8]]
-    assert Cab.Sessions.get_by_uuid(session.uuid).draft_allocation == %{}
+    assert Cab.Events.get_by_uuid(event.uuid).draft_allocation == %{}
   end
 
   test "the head sets the number of rooms with - and +, and goes back to automatic",
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
 
     stub_engine(for i <- 1..9, do: %{"id" => i, "role" => "speaker", "display_name" => "S#{i}"})
 
     {:ok, view, html} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/spars/#{session.uuid}/run?stage=rooms"
+        ~p"/spars/#{event.uuid}/run?stage=rooms"
       )
 
     # nine people: one room, automatic, and - cannot go below one
@@ -223,12 +223,12 @@ defmodule CabWeb.SessionLiveTest do
 
     # a drop into the new room lands; the choice survives a reload
     render_hook(view, "place", %{"id" => 1, "slot" => "2:judge"})
-    assert Cab.Sessions.get_by_uuid(session.uuid).draft_allocation == %{"2:judge" => 1}
+    assert Cab.Events.get_by_uuid(event.uuid).draft_allocation == %{"2:judge" => 1}
 
     {:ok, _view, reloaded} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/spars/#{session.uuid}/run?stage=rooms"
+        ~p"/spars/#{event.uuid}/run?stage=rooms"
       )
 
     assert reloaded =~ "2 room(s), count set by hand"
@@ -237,7 +237,7 @@ defmodule CabWeb.SessionLiveTest do
     html = view |> element(".rcount button.auto") |> render_click()
     assert html =~ "1 room(s), count automatic"
     refute html =~ ~s(data-slot="2:judge")
-    assert Cab.Sessions.get_by_uuid(session.uuid).draft_rooms == nil
-    assert Cab.Sessions.get_by_uuid(session.uuid).draft_allocation == %{}
+    assert Cab.Events.get_by_uuid(event.uuid).draft_rooms == nil
+    assert Cab.Events.get_by_uuid(event.uuid).draft_allocation == %{}
   end
 end

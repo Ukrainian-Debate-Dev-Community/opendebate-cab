@@ -15,10 +15,10 @@ defmodule Cab.InvitationsTest do
 
     head = user_fixture(%{node_user_id: 9, username: "head"})
     club = club_fixture(head, %{engine_organisation_id: 3})
-    session = session_fixture(club, engine_event_id: 11)
+    event = event_fixture(club, engine_event_id: 11)
     {:ok, agent} = Agent.start_link(fn -> %{signups: [], rooms: [], calls: []} end)
     stub(agent)
-    %{head: head, club: club, session: session, agent: agent}
+    %{head: head, club: club, event: event, agent: agent}
   end
 
   defp ok(conn, data), do: Req.Test.json(conn, %{"status" => "success", "data" => data})
@@ -98,42 +98,42 @@ defmodule Cab.InvitationsTest do
 
   describe "search" do
     test "members by prefix, others only by exact username or email, guests never",
-         %{club: club, session: session} do
+         %{club: club, event: event} do
       anna = user_fixture(%{username: "anna", name: "Anna Kovalenko"})
       membership_fixture(anna, club)
       _andriy = user_fixture(%{username: "andriy-k", email: "andriy@example.com"})
       guest = user_fixture(%{username: "guest-anon", name: "Andrii"})
-      link_fixture(guest, session)
+      link_fixture(guest, event)
 
-      hits = Invitations.search(club, session, [], "an")
+      hits = Invitations.search(club, event, [], "an")
       assert Enum.map(hits.members, & &1.username) == ["anna"]
       assert hits.users == []
       # a member answers to it, so it is not offered as a guest
       assert hits.guest == nil
-      assert Invitations.search(club, session, [], "Zara").guest == "Zara"
+      assert Invitations.search(club, event, [], "Zara").guest == "Zara"
 
       # surnames match too
-      assert [%{username: "anna"}] = Invitations.search(club, session, [], "kov").members
+      assert [%{username: "anna"}] = Invitations.search(club, event, [], "kov").members
 
       # a non-member appears only on an exact username or email
-      assert [%{username: "andriy-k"}] = Invitations.search(club, session, [], "ANDRIY-K").users
-      email = Invitations.search(club, session, [], "andriy@example.com")
+      assert [%{username: "andriy-k"}] = Invitations.search(club, event, [], "ANDRIY-K").users
+      email = Invitations.search(club, event, [], "andriy@example.com")
       assert [%{username: "andriy-k"}] = email.users
       assert email.guest == nil
 
       # a personal-link guest is never offered, even by exact name
-      assert Invitations.search(club, session, [], "guest-anon").users == []
+      assert Invitations.search(club, event, [], "guest-anon").users == []
     end
 
-    test "with nothing typed, every member not in the session is listed by name",
-         %{club: club, session: session, head: head} do
+    test "with nothing typed, every member not in the event is listed by name",
+         %{club: club, event: event, head: head} do
       zoe = user_fixture(%{username: "zoe", name: "Zoe Moroz", node_user_id: 511})
       bo = user_fixture(%{username: "bo", name: "Bohdan Lys", node_user_id: 512})
       membership_fixture(zoe, club)
       membership_fixture(bo, club)
       _outsider = user_fixture(%{username: "outsider"})
 
-      everyone = Invitations.search(club, session, [], "").members
+      everyone = Invitations.search(club, event, [], "").members
       assert Enum.map(everyone, & &1.id) |> Enum.sort() == Enum.sort([head.id, zoe.id, bo.id])
 
       assert Enum.find_index(everyone, &(&1.id == bo.id)) <
@@ -142,31 +142,31 @@ defmodule Cab.InvitationsTest do
       signups = [%{"id" => 41, "user_id" => 511, "display_name" => "zoe"}]
 
       refute Enum.any?(
-               Invitations.search(club, session, signups, "  ").members,
+               Invitations.search(club, event, signups, "  ").members,
                &(&1.id == zoe.id)
              )
     end
 
-    test "people already in the session are not offered again",
-         %{club: club, session: session, head: head} do
+    test "people already in the event are not offered again",
+         %{club: club, event: event, head: head} do
       anna = user_fixture(%{username: "anna", node_user_id: 501})
       membership_fixture(anna, club)
       signups = [%{"id" => 41, "user_id" => 501, "display_name" => "anna"}]
 
-      assert Invitations.search(club, session, signups, "ann").members == []
+      assert Invitations.search(club, event, signups, "ann").members == []
 
       bohdan = user_fixture(%{username: "bohdan"})
-      {:ok, _} = Invitations.invite(head, session, bohdan)
-      assert Invitations.search(club, session, [], "bohdan").users == []
+      {:ok, _} = Invitations.invite(head, event, bohdan)
+      assert Invitations.search(club, event, [], "bohdan").users == []
     end
   end
 
   describe "invite, accept, decline" do
     test "the head seats an invited user at once; accepting claims the place",
-         %{head: head, session: session, agent: agent} do
+         %{head: head, event: event, agent: agent} do
       olena = user_fixture(%{username: "olena", name: "Olena P", node_user_id: 600})
 
-      {:ok, invitation} = Invitations.invite(head, session, olena)
+      {:ok, invitation} = Invitations.invite(head, event, olena)
       assert invitation.claim_token == "token-40"
 
       # the engine row carries her name and no user
@@ -175,7 +175,7 @@ defmodule Cab.InvitationsTest do
 
       refute Map.has_key?(added, "user_id")
 
-      assert {:error, "olena" <> _} = Invitations.invite(head, session, olena) |> name_error()
+      assert {:error, "olena" <> _} = Invitations.invite(head, event, olena) |> name_error()
 
       assert [mine] = Invitations.for_user(olena)
       assert {:ok, :accepted} = Invitations.accept(mine, olena)
@@ -187,11 +187,11 @@ defmodule Cab.InvitationsTest do
     end
 
     test "declining gives up a waitlist place and removes the name",
-         %{head: head, session: session, agent: agent} do
+         %{head: head, event: event, agent: agent} do
       olena = user_fixture(%{username: "olena", node_user_id: 600})
-      {:ok, invitation} = Invitations.invite(head, session, olena)
+      {:ok, invitation} = Invitations.invite(head, event, olena)
 
-      assert :ok = Invitations.decline(Repo.preload(invitation, session: :club))
+      assert :ok = Invitations.decline(Repo.preload(invitation, event: :club))
 
       assert [{"/api/events/11/participants/40", %{"display_name" => "removed"}}] =
                calls(agent, "PUT", "/api/events/11/participants")
@@ -203,23 +203,23 @@ defmodule Cab.InvitationsTest do
     end
 
     test "removing the invited person's place also drops the invitation",
-         %{head: head, session: session} do
+         %{head: head, event: event} do
       olena = user_fixture(%{username: "olena", node_user_id: 600})
-      {:ok, _invitation} = Invitations.invite(head, session, olena)
+      {:ok, _invitation} = Invitations.invite(head, event, olena)
 
-      assert :ok = Cab.Sessions.remove_signup(head, session, 40)
+      assert :ok = Cab.Events.remove_signup(head, event, 40)
       assert Repo.all(Invitation) == []
     end
 
     test "registering through the shared link accepts a pending invitation",
-         %{club: club, conn: conn, head: head, session: session, agent: agent} do
+         %{club: club, conn: conn, head: head, event: event, agent: agent} do
       olena = user_fixture(%{username: "olena", node_user_id: 600})
-      {:ok, _invitation} = Invitations.invite(head, session, olena)
+      {:ok, _invitation} = Invitations.invite(head, event, olena)
 
       conn
       |> init_test_session(%{user_id: olena.id})
       |> Plug.Conn.put_private(:plug_skip_csrf_protection, true)
-      |> post(~p"/c/#{club.uuid}/register", %{"session" => session.uuid})
+      |> post(~p"/c/#{club.uuid}/register", %{"event" => event.uuid})
 
       assert [_claim] = calls(agent, "POST", "/api/users/claim-participant")
       # no second registration in the engine
@@ -227,9 +227,9 @@ defmodule Cab.InvitationsTest do
     end
 
     test "home points at My page, which lists the invitation with accept and decline",
-         %{conn: conn, head: head, session: session} do
+         %{conn: conn, head: head, event: event} do
       olena = user_fixture(%{username: "olena", node_user_id: 600})
-      {:ok, invitation} = Invitations.invite(head, session, olena)
+      {:ok, invitation} = Invitations.invite(head, event, olena)
 
       home = conn |> init_test_session(%{user_id: olena.id}) |> get(~p"/") |> html_response(200)
       assert home =~ "A club head added you to a spar."
@@ -254,7 +254,7 @@ defmodule Cab.InvitationsTest do
     conn: conn,
     head: head,
     club: club,
-    session: session,
+    event: event,
     agent: agent
   } do
     anna = user_fixture(%{username: "anna", node_user_id: 501})
@@ -264,7 +264,7 @@ defmodule Cab.InvitationsTest do
     {:ok, view, _html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/spars/#{session.uuid}/run")
+      |> live(~p"/spars/#{event.uuid}/run")
 
     html = view |> form("#add-person-form", %{q: "an"}) |> render_change()
     assert html =~ "<span>member</span>"
@@ -307,7 +307,7 @@ defmodule Cab.InvitationsTest do
     assert html =~
              "Zara Nova added as a guest; we e-mailed their personal link to nova@example.com."
 
-    [link] = Cab.Links.list_for_session(session)
+    [link] = Cab.Links.list_for_event(event)
 
     assert_email_sent(fn email ->
       assert email.to == [{"", "nova@example.com"}]
@@ -342,7 +342,7 @@ defmodule Cab.InvitationsTest do
     conn: conn,
     head: head,
     club: _club,
-    session: session
+    event: event
   } do
     mailer = Application.get_env(:core, Core.Mailer)
     Application.put_env(:core, Core.Mailer, adapter: Cab.FailingMailAdapter)
@@ -351,14 +351,14 @@ defmodule Cab.InvitationsTest do
     {:ok, view, _html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/spars/#{session.uuid}/run")
+      |> live(~p"/spars/#{event.uuid}/run")
 
     view |> form("#add-person-form", %{q: "nova@example.com"}) |> render_change()
 
     html = view |> form("#add-guest-by-email", %{name: "Zara Nova"}) |> render_submit()
 
     assert html =~ "Zara Nova added as a guest, but the e-mail could not be sent."
-    assert [_link] = Cab.Links.list_for_session(session)
+    assert [_link] = Cab.Links.list_for_event(event)
   end
 
   defp name_error({:error, message}), do: {:error, String.downcase(message)}

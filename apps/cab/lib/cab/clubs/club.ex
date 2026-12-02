@@ -33,7 +33,7 @@ defmodule Cab.Clubs.Club do
     field :engine_organisation_id, :integer
 
     has_many :memberships, Cab.Clubs.Membership
-    has_many :sessions, Cab.Sessions.Session
+    has_many :events, Cab.Events.Event
 
     timestamps(type: :utc_datetime)
   end
