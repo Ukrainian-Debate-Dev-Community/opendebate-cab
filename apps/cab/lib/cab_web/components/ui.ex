@@ -105,7 +105,7 @@ defmodule CabWeb.Ui do
           <.nav_item
             :if={Cab.Clubs.covers?(@club_role, :owner)}
             active={@active}
-            key="sessions"
+            key="spars"
             href={events_href(@club, @nav_event)}
             label={gettext("Spars")}
           />

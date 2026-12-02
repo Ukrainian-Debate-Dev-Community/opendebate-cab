@@ -13,7 +13,7 @@ defmodule CabWeb.Layouts do
 
       <Layouts.app flash={@flash} current_user={@current_user}
                    club={@club} club_role={@club_role}
-                   nav_event={@nav_event} active="sessions">
+                   nav_event={@nav_event} active="spars">
         <.chrome .../>
         <div class="pbody">...</div>
       </Layouts.app>

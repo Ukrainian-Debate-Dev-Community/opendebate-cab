@@ -33,6 +33,8 @@ defmodule Core.MixProject do
       {:swoosh, "~> 1.19"},
       {:gen_smtp, "~> 1.3"},
       {:ex_phone_number, "~> 0.4"},
+      # Core.Release migrates the apps' repos in a release (no Mix there)
+      {:ecto_sql, "~> 3.13"},
       {:plug, "~> 1.14", only: :test}
     ]
   end
