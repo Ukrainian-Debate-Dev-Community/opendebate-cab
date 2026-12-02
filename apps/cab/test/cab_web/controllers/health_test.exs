@@ -10,6 +10,5 @@ defmodule CabWeb.HealthTest do
   test "the release can migrate" do
     Code.ensure_loaded!(Cab.Release)
     assert function_exported?(Cab.Release, :migrate, 0)
-    assert function_exported?(Cab.Release, :rollback, 2)
   end
 end

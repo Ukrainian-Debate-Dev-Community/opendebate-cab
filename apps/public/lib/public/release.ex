@@ -1,17 +1,9 @@
 defmodule Public.Release do
   @moduledoc """
-  Tasks a release runs without Mix, e.g.
-  `bin/full eval "Public.Release.migrate()"`.
+  The server's deploy command calls `Public.Release.migrate()`; the work is
+  `Core.Release`'s. This entry point goes once the command calls
+  `Core.Release.migrate(:public)` itself.
   """
-  @app :public
 
-  def migrate do
-    Application.load(@app)
-
-    for repo <- Application.fetch_env!(@app, :ecto_repos) do
-      {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
-    end
-
-    :ok
-  end
+  def migrate, do: Core.Release.migrate(:public)
 end
