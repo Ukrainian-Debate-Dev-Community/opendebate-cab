@@ -11,6 +11,59 @@ defmodule Ui.Components do
   use Gettext, backend: Ui.Gettext
 
   # ---------------------------------------------------------------
+  # Filters
+  # ---------------------------------------------------------------
+
+  @doc """
+  One filter as link pills under its label, inside `<div class="filters">`:
+  All, then each of `values` (`{value, label}`). Each link is `path`
+  with the current `filters` and this one set (All drops it), so the
+  other filters stay; no script. A longer list goes in a GET form
+  beside it (`.inline-field`: label, `.inline-row` with the select and
+  its button).
+
+      <div class="filters">
+        <.filter_pills name="format" label="Format" path="/clubs"
+          values={[{"bp", "BP"}, {"aus", "Australs"}]} filters={@filters} />
+      </div>
+  """
+  attr :name, :string, required: true
+  attr :label, :string, required: true
+  attr :values, :list, required: true, doc: "{value, label} pairs"
+  attr :filters, :map, required: true, doc: "the current filters, name => value"
+  attr :path, :string, required: true
+  attr :all, :string, default: nil, doc: "the first pill's label; All by default"
+  attr :id, :string, default: nil
+
+  def filter_pills(assigns) do
+    ~H"""
+    <label id={@id}>
+      {@label}
+      <span class="pills">
+        <a class={unset?(@filters[@name]) && "on"} href={filter_href(@path, @filters, @name, nil)}>
+          {@all || gettext("All")}
+        </a>
+        <a
+          :for={{value, label} <- @values}
+          class={@filters[@name] == value && "on"}
+          href={filter_href(@path, @filters, @name, value)}
+        >
+          {label}
+        </a>
+      </span>
+    </label>
+    """
+  end
+
+  @doc "`path` with `filters`, `name` set to `value` (nil drops it); blank filters left out."
+  def filter_href(path, filters, name, value) do
+    query = filters |> Map.put(name, value) |> Enum.reject(fn {_k, v} -> unset?(v) end)
+    if query == [], do: path, else: path <> "?" <> URI.encode_query(query)
+  end
+
+  defp unset?(value), do: value in [nil, ""]
+
+  # ---------------------------------------------------------------
   # Table
   # ---------------------------------------------------------------
 

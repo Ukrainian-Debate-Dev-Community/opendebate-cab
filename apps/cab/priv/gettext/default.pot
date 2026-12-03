@@ -501,9 +501,9 @@ msgstr ""
 msgid "After the spar Petro reads each team's feedback on his call - without the team's name - and his average."
 msgstr ""
 
-#: lib/cab_web/controllers/home_html.ex
+#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
-msgid "All"
+msgid "All cities"
 msgstr ""
 
 #: lib/cab_web/controllers/events_html/index.html.heex
@@ -514,11 +514,6 @@ msgstr ""
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
 msgid "All finished spars of %{club}"
-msgstr ""
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "All formats"
 msgstr ""
 
 #: lib/cab_web/controllers/home_html.ex
@@ -581,11 +576,6 @@ msgstr ""
 msgid "Answers"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Any status"
-msgstr ""
-
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Archived"
@@ -622,6 +612,7 @@ msgid "At once the motion is on Anna's page, and 15 minutes of prep count down f
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/club.html.heex
+#: lib/cab_web/controllers/page_html.ex
 #, elixir-autogen, elixir-format
 msgid "Audience"
 msgstr ""
@@ -827,7 +818,6 @@ msgid "City"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
-#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
 msgid "Clear"
 msgstr ""
@@ -1252,6 +1242,11 @@ msgstr ""
 msgid "Every member is in this spar. Type a name to add a guest."
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Everyone's"
+msgstr ""
+
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
 msgid "Exactly what visitors read on the club page."
@@ -1395,6 +1390,7 @@ msgstr ""
 #: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/me_html/show.html.heex
 #: lib/cab_web/controllers/owner_html/club.html.heex
+#: lib/cab_web/controllers/page_html.ex
 #: lib/cab_web/controllers/page_html/clubs.html.heex
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
@@ -1652,6 +1648,7 @@ msgstr ""
 
 #: lib/cab_web/club_profile.ex
 #: lib/cab_web/controllers/owner_html/club.html.heex
+#: lib/cab_web/controllers/page_html.ex
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr ""
@@ -1791,6 +1788,11 @@ msgstr ""
 msgid "Method"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Mine"
+msgstr ""
+
 #: lib/cab_web/controllers/owner_html/registration_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "Most people in this spar"
@@ -1902,7 +1904,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
-msgid "No club matches %{search}."
+msgid "No club matches these filters."
 msgstr ""
 
 #: lib/cab_web/controllers/page_html/clubs.html.heex
@@ -2036,7 +2038,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/events_html.ex
 #, elixir-autogen, elixir-format
-msgid "Nothing matches - change the search or the filters."
+msgid "Nothing matches these filters."
 msgstr ""
 
 #: lib/cab_web/controllers/home_html/index.html.heex
@@ -2112,11 +2114,6 @@ msgstr ""
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Only for an invitation: the name the e-mail greets."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Only mine"
 msgstr ""
 
 #: lib/cab_web/controllers/me_html/answers.html.heex
@@ -2737,24 +2734,9 @@ msgstr ""
 msgid "Scan or open"
 msgstr ""
 
-#: lib/cab_web/controllers/page_html/clubs.html.heex
+#: lib/cab_web/controllers/events_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Search"
-msgstr ""
-
-#: lib/cab_web/controllers/page_html/clubs.html.heex
-#, elixir-autogen, elixir-format
-msgid "Search clubs by name or city"
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Search spars"
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Search tournaments"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
@@ -2832,7 +2814,9 @@ msgstr ""
 msgid "Short link:"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/home_html/index.html.heex
+#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
@@ -3249,6 +3233,11 @@ msgstr ""
 msgid "The error is logged — try again in a moment."
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "The event's or the club's name"
+msgstr ""
+
 #: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "The head has checked you in."
@@ -3647,6 +3636,11 @@ msgstr ""
 #: lib/cab_web/controllers/event_page_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Who's registered"
+msgstr ""
+
+#: lib/cab_web/controllers/events_html/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Whose"
 msgstr ""
 
 #: lib/cab_web/controllers/me_html/show.html.heex

@@ -32,7 +32,9 @@ defmodule CabWeb.Tour.Pages do
     {CabWeb.PageHTML, :clubs,
      base(Demo.newcomer(), nil, :public, %{
        clubs: [club],
-       search: "",
+       all_clubs: [club],
+       cities: [],
+       filters: %{},
        member_counts: %{club.id => length(Demo.members())},
        tonight: %{club.id => {Demo.event(:signup), :signup, 0}},
        open_club: nil,

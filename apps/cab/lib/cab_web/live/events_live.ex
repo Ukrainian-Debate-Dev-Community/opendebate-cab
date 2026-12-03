@@ -4,8 +4,8 @@ defmodule CabWeb.EventsLive do
   see, across clubs, in one list: running first, then what is coming
   (the soonest first), then the finished (the latest first). A search
   (the event's or the club's name) and filters by club, format, status
-  and the person's own (`?q=&club=&format=&status=&mine=true`), kept in
-  the URL. Each row is the home page's (`CabWeb.EventRows`): the
+  and the person's own (`?q=&club=&format=&status=&mine=true`), as the
+  public site's directory filters them: links and GET forms. Each row is the home page's (`CabWeb.EventRows`): the
   person's part and one action - Register, Cancel, Run. Anyone with an
   account registers for any open event they see, member or not.
   """
@@ -15,7 +15,6 @@ defmodule CabWeb.EventsLive do
 
   @kinds %{spars: "spar", tournaments: "tournament"}
   @statuses ~w(open full closed running finished)
-  @filters ~w(q club format status mine)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -50,22 +49,8 @@ defmodule CabWeb.EventsLive do
      |> load()}
   end
 
-  @impl true
-  def handle_event("filter", params, socket) do
-    query =
-      params
-      |> Map.take(@filters)
-      |> Enum.reject(fn {_key, value} -> value in [nil, "", "false"] end)
-
-    path = if socket.assigns.live_action == :spars, do: ~p"/spars", else: ~p"/tournaments"
-
-    {:noreply,
-     push_patch(socket,
-       to: if(query == [], do: path, else: path <> "?" <> URI.encode_query(query))
-     )}
-  end
-
   # Register, Cancel: CabWeb.EventRows, on the rows of the list
+  @impl true
   def handle_event(name, params, socket),
     do: CabWeb.EventRows.handle_event(name, params, socket, socket.assigns.rows, &load/1)
 

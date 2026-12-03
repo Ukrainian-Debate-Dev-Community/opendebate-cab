@@ -15,7 +15,6 @@ defmodule CabWeb.HomeHTML do
   # Open events' filter, and where its whole list is
   defp shows,
     do: [
-      {"all", gettext("All")},
       {"spars", gettext("Spars")},
       {"tournaments", gettext("Tournaments")}
     ]

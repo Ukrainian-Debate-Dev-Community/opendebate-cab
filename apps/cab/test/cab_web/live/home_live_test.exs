@@ -52,15 +52,17 @@ defmodule CabWeb.HomeLiveTest do
     assert html =~ ~s(id="welcome")
     assert has_element?(view, "#home-events", "Thursday spar")
     assert has_element?(view, "#home-events", "Winter Cup")
-    assert has_element?(view, ~s(#home-show-all[aria-current="page"]))
+    assert has_element?(view, ~s(#home-show a.on[href="/"]))
     # finished events and members-only clubs stay off it
     refute html =~ "Old night"
     refute html =~ "Members night"
     assert html =~ ~s(href="/spars/#{spar.uuid}")
     assert html =~ ~s(href="/spars/#{cup.uuid}")
 
-    view |> element("#home-show-tournaments") |> render_click()
-    assert_patch(view, "/?show=tournaments")
+    assert has_element?(view, ~s(#home-show a[href="/?show=tournaments"]))
+
+    {:ok, view, _html} = live(conn, ~p"/?show=tournaments")
+    assert has_element?(view, ~s(#home-show a.on[href="/?show=tournaments"]))
     assert has_element?(view, "#home-events", "Winter Cup")
     refute has_element?(view, "#home-events", "Thursday spar")
     assert has_element?(view, ~s(#home-events a[href="/tournaments"]))

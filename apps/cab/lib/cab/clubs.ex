@@ -60,21 +60,43 @@ defmodule Cab.Clubs do
   All LIVE clubs, alphabetical - the public directory and every other
   public surface. Archived clubs never appear here.
   """
-  def list_clubs(search \\ nil)
-
-  def list_clubs(search) when search in [nil, ""] do
+  def list_clubs do
     Repo.all(from c in Club, where: is_nil(c.archived_at), order_by: c.name)
   end
 
-  # the clubs whose name or city contains `search`
-  def list_clubs(search) do
-    pattern = Core.Text.contains(search)
+  @doc """
+  The directories' filters (cab's /clubs, the public site's Clubs):
+  `clubs` narrowed by `params` - `city` (trimmed, exact), `format`,
+  `language`, `audience` (one of the club's); blank ones do not narrow.
+  """
+  def filter(clubs, params) do
+    Enum.filter(clubs, fn club ->
+      city_is?(club.city, params["city"]) and has?(club.formats, params["format"]) and
+        has?(club.languages, params["language"]) and has?(club.audiences, params["audience"])
+    end)
+  end
 
-    Repo.all(
-      from c in Club,
-        where: is_nil(c.archived_at) and (ilike(c.name, ^pattern) or ilike(c.city, ^pattern)),
-        order_by: c.name
-    )
+  defp city_is?(_city, blank) when blank in [nil, ""], do: true
+  defp city_is?(city, wanted), do: city != nil and String.trim(city) == wanted
+
+  defp has?(_values, blank) when blank in [nil, ""], do: true
+  defp has?(values, wanted), do: wanted in (values || [])
+
+  @doc "How many of `clubs` each city has (trimmed; clubs without one left out)."
+  def city_counts(clubs) do
+    clubs
+    |> Enum.map(&(&1.city && String.trim(&1.city)))
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.frequencies()
+  end
+
+  @doc """
+  The formats `clubs` name, in cab's order (Cab.Format): a filter
+  offers only what some club runs.
+  """
+  def formats_named(clubs) do
+    named = MapSet.new(Enum.flat_map(clubs, &(&1.formats || [])))
+    Enum.filter(Cab.Format.keys(), &MapSet.member?(named, &1))
   end
 
   @doc "Every club, archived included - the /admin table only."

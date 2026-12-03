@@ -133,20 +133,27 @@ defmodule CabWeb.ClubProfileTest do
     assert directory =~ "Australs"
   end
 
-  test "the directory searches clubs by name or city", %{conn: conn, head: head, club: club} do
-    {:ok, _} = Cab.Clubs.update_club(club, %{city: "Lviv"})
-    club_fixture(head, %{name: "Kharkiv Debaters"})
+  test "the directory filters as the public site does: city, format, language, audience",
+       %{conn: conn, head: head, club: club} do
+    {:ok, _} = Cab.Clubs.update_club(club, %{formats: ["bp"], languages: ["uk"]})
 
-    page = conn |> get(~p"/clubs?q=lviv") |> html_response(200)
-    assert page =~ club.name
-    refute page =~ "Kharkiv Debaters"
-    assert page =~ ~s(value="lviv")
+    {:ok, _} =
+      head
+      |> club_fixture(%{name: "Lviv Debaters", city: "Lviv"})
+      |> Cab.Clubs.update_club(%{formats: ["aus"], audiences: ["school"]})
 
-    page = conn |> get(~p"/clubs?q=kharkiv") |> html_response(200)
-    assert page =~ "Kharkiv Debaters"
+    page = conn |> get(~p"/clubs?city=Lviv") |> html_response(200)
+    assert page =~ "Lviv Debaters"
     refute page =~ ~s(href="/c/#{club.uuid}")
+    # the pills keep the city
+    assert page =~ ~s(href="/clubs?city=Lviv&amp;format=aus")
 
-    assert conn |> get(~p"/clubs?q=nowhere") |> html_response(200) =~ "No club matches nowhere."
+    page = conn |> get(~p"/clubs?format=bp&language=uk") |> html_response(200)
+    assert page =~ club.name
+    refute page =~ "Lviv Debaters"
+
+    assert conn |> get(~p"/clubs?audience=university") |> html_response(200) =~
+             "No club matches these filters."
   end
 
   test "GET /api/cab/v1/clubs lists every club that is not archived, public profile only",

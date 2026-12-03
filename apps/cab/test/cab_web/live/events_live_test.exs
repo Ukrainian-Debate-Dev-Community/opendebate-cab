@@ -71,13 +71,11 @@ defmodule CabWeb.EventsLiveTest do
     refute html =~ "Thursday spar"
   end
 
-  test "the search finds the event's or the club's name, kept in the URL", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/spars")
-
-    view |> element("#events-filter") |> render_change(%{"q" => "aussie"})
-    assert_patch(view, "/spars?q=aussie")
+  test "the search finds the event's or the club's name", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/spars?q=aussie")
     assert has_element?(view, "#events", "Aussie night")
     refute has_element?(view, "#events", "Thursday spar")
+    assert has_element?(view, ~s(#events-filter-q[value="aussie"]))
 
     {:ok, view, _html} = live(conn, ~p"/spars?q=other+club")
     assert has_element?(view, "#events", "Aussie night")
@@ -86,16 +84,21 @@ defmodule CabWeb.EventsLiveTest do
     # LIKE's own characters are only text
     {:ok, view, _html} = live(conn, ~p"/spars?q=%25")
     refute has_element?(view, "#events", "Thursday spar")
-    assert render(view) =~ "Nothing matches"
+    assert render(view) =~ "Nothing matches these filters."
   end
 
-  test "filters by club, format and status, kept in the URL", %{conn: conn, other: other} do
-    {:ok, view, _html} = live(conn, ~p"/spars")
-
-    view |> element("#events-filter") |> render_change(%{"club" => other.uuid, "format" => ""})
-    assert_patch(view, "/spars?club=#{other.uuid}")
+  test "the filters are links that keep each other, as on the public site",
+       %{conn: conn, other: other} do
+    {:ok, view, _html} = live(conn, ~p"/spars?club=#{other.uuid}")
     assert has_element?(view, "#events", "Aussie night")
     refute has_element?(view, "#events", "Thursday spar")
+    # a status link keeps the club; All drops only the status
+    assert has_element?(
+             view,
+             ~s(#events-filter-status a[href="/spars?club=#{other.uuid}&status=open"])
+           )
+
+    assert has_element?(view, ~s(#events-filter-status a.on[href="/spars?club=#{other.uuid}"]))
 
     {:ok, view, _html} = live(conn, ~p"/spars?format=aus")
     assert has_element?(view, "#events", "Aussie night")

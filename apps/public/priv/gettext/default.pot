@@ -90,7 +90,6 @@ msgid "Admins only. Turn it off to keep every event off the public site."
 msgstr ""
 
 #: lib/public_web/controllers/calendar_html.ex
-#: lib/public_web/controllers/club_html.ex
 #: lib/public_web/controllers/news_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "All"

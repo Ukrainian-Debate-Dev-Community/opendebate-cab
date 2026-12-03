@@ -1,11 +1,15 @@
 defmodule CabWeb.EventsHTML do
   @moduledoc """
-  The Spars and Tournaments lists: a search, the filters (club, format,
-  status, mine) and one list of `CabWeb.EventRows`.
+  The Spars and Tournaments lists: the public site's filters (a search
+  and a club as GET forms, status, format and mine as link pills) over
+  one list of `CabWeb.EventRows`.
   """
   use CabWeb, :html
 
   embed_templates "events_html/*"
+
+  defp path(:spars), do: ~p"/spars"
+  defp path(:tournaments), do: ~p"/tournaments"
 
   defp statuses,
     do: [
@@ -16,12 +20,15 @@ defmodule CabWeb.EventsHTML do
       {"finished", gettext("Finished")}
     ]
 
-  defp search_label(:spars), do: gettext("Search spars")
-  defp search_label(:tournaments), do: gettext("Search tournaments")
+  defp formats, do: for(key <- Cab.Format.keys(), do: {key, format_name(key)})
+
+  # a GET form keeps the other filters as hidden fields
+  defp others(filters, name),
+    do: for({key, value} <- filters, key != name, value not in [nil, ""], do: {key, value})
 
   defp empty(:spars, filters) when filters == %{}, do: gettext("No spars yet.")
   defp empty(:tournaments, filters) when filters == %{}, do: gettext("No tournaments yet.")
-  defp empty(_kind, _filters), do: gettext("Nothing matches - change the search or the filters.")
+  defp empty(_kind, _filters), do: gettext("Nothing matches these filters.")
 
-  defp filtered(filters), do: for({key, value} <- filters, value, into: %{}, do: {key, value})
+  defp set(filters), do: for({key, value} <- filters, value, into: %{}, do: {key, value})
 end

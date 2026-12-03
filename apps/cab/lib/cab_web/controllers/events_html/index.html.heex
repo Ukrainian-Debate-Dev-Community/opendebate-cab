@@ -4,51 +4,67 @@
   <div class="pbody">
     <.flash_banners flash={@flash} />
 
-    <form id="events-filter" class="search-bar" phx-change="filter" phx-submit="filter">
-      <input
-        type="search"
-        name="q"
-        value={@filters["q"]}
-        class="input search"
-        placeholder={search_label(@live_action)}
-        aria-label={search_label(@live_action)}
-        phx-debounce="300"
-        id="events-filter-q"
+    <div class="filters" id="events-filters">
+      <form action={path(@live_action)} method="get" class="inline-field" role="search">
+        <span>{gettext("Search")}</span>
+        <span class="inline-row">
+          <input
+            type="search"
+            name="q"
+            value={@filters["q"]}
+            class="input"
+            aria-label={gettext("The event's or the club's name")}
+            placeholder={gettext("The event's or the club's name")}
+            id="events-filter-q"
+          />
+          <input :for={{k, v} <- others(@filters, "q")} type="hidden" name={k} value={v} />
+          <button type="submit" class="btn-quiet btn-sm">{gettext("Show")}</button>
+        </span>
+      </form>
+      <form action={path(@live_action)} method="get" class="inline-field">
+        <span>{gettext("Club")}</span>
+        <span class="inline-row">
+          <select name="club" class="input" id="events-filter-club">
+            <option value="">{gettext("All clubs")}</option>
+            <option
+              :for={club <- @clubs}
+              value={club.uuid}
+              selected={@filters["club"] == club.uuid}
+            >
+              {club.name}
+            </option>
+          </select>
+          <input :for={{k, v} <- others(@filters, "club")} type="hidden" name={k} value={v} />
+          <button type="submit" class="btn-quiet btn-sm">{gettext("Show")}</button>
+        </span>
+      </form>
+      <.filter_pills
+        id="events-filter-status"
+        name="status"
+        label={gettext("Status")}
+        values={statuses()}
+        filters={@filters}
+        path={path(@live_action)}
       />
-      <select name="club" class="input" id="events-filter-club" aria-label={gettext("Club")}>
-        <option value="">{gettext("All clubs")}</option>
-        <option :for={club <- @clubs} value={club.uuid} selected={@filters["club"] == club.uuid}>
-          {club.name}
-        </option>
-      </select>
-      <select name="format" class="input" id="events-filter-format" aria-label={gettext("Format")}>
-        <option value="">{gettext("All formats")}</option>
-        <option :for={key <- Cab.Format.keys()} value={key} selected={@filters["format"] == key}>
-          {format_name(key)}
-        </option>
-      </select>
-      <select name="status" class="input" id="events-filter-status" aria-label={gettext("Status")}>
-        <option value="">{gettext("Any status")}</option>
-        <option
-          :for={{status, label} <- statuses()}
-          value={status}
-          selected={@filters["status"] == status}
-        >
-          {label}
-        </option>
-      </select>
-      <label :if={@current_user} class="check">
-        <input type="hidden" name="mine" value="false" />
-        <input
-          type="checkbox"
-          name="mine"
-          value="true"
-          checked={@filters["mine"] == "true"}
-          id="events-filter-mine"
-        />
-        {gettext("Only mine")}
-      </label>
-    </form>
+      <.filter_pills
+        id="events-filter-format"
+        name="format"
+        label={gettext("Format")}
+        values={formats()}
+        filters={@filters}
+        path={path(@live_action)}
+      />
+      <.filter_pills
+        :if={@current_user}
+        id="events-filter-mine"
+        name="mine"
+        label={gettext("Whose")}
+        all={gettext("Everyone's")}
+        values={[{"true", gettext("Mine")}]}
+        filters={@filters}
+        path={path(@live_action)}
+      />
+    </div>
 
     <CabWeb.EventRows.register_form
       :if={@registering}
@@ -60,7 +76,7 @@
       id="events"
       title={@page_title}
       rows={@rows}
-      empty={empty(@live_action, filtered(@filters))}
+      empty={empty(@live_action, set(@filters))}
     />
   </div>
 </Layouts.app>

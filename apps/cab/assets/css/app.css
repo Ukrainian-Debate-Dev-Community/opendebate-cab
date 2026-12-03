@@ -543,14 +543,7 @@ input.pick { width:0.9375rem; height:0.9375rem; margin:0 var(--sp-2) 0 0; vertic
 
 /* ---- a spar's tabs: Spar, You, Run - one place per event, the
    sections by the viewer's part in it ---- */
-.search-bar { display:flex; flex-wrap:wrap; gap:var(--sp-3); align-items:center; margin-bottom:var(--stack); }
-.search-bar .search { flex:1 1 16rem; min-width:0; }
-.search-bar select { flex:0 1 auto; width:auto; max-width:100%; }
-.search-bar label.check { display:flex; align-items:center; gap:var(--sp-2); font-weight:650; }
-.kind-tabs { display:flex; gap:var(--sp-5); }
-.kind-tabs a { color:var(--muted); font-weight:650; text-decoration:none; padding-bottom:2px; border-bottom:2px solid transparent; }
-.kind-tabs a:hover { color:var(--ink); }
-.kind-tabs a[aria-current="page"] { color:var(--ink); border-bottom-color:var(--brand); }
+.pbody > .filters { margin-bottom:var(--stack); }
 .spar-tabs { display:flex; gap:var(--sp-6); border-bottom:1px solid var(--line); margin-bottom:var(--stack); }
 .spar-tabs a { padding:var(--sp-2) 0; margin-bottom:-1px; color:var(--muted); font-weight:650;
                text-decoration:none; border-bottom:2px solid transparent; }

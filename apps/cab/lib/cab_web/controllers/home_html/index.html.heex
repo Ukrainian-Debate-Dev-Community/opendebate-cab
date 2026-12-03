@@ -124,16 +124,16 @@
       more_label={more_label(@show)}
     >
       <:filter>
-        <nav class="kind-tabs" aria-label={gettext("Show")} id="home-show">
-          <.link
-            :for={{show, label} <- shows()}
-            patch={if show == "all", do: ~p"/", else: ~p"/?show=#{show}"}
-            aria-current={@show == show && "page"}
-            id={"home-show-" <> show}
-          >
-            {label}
-          </.link>
-        </nav>
+        <div class="filters">
+          <.filter_pills
+            id="home-show"
+            name="show"
+            label={gettext("Show")}
+            values={shows()}
+            filters={if @show == "all", do: %{}, else: %{"show" => @show}}
+            path={~p"/"}
+          />
+        </div>
       </:filter>
     </CabWeb.EventRows.events_table>
 

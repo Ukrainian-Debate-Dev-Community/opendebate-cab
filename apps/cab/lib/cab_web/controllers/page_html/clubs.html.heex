@@ -11,28 +11,45 @@
       {gettext("%{club}: a spar is open.", club: @open_club.name)}
     </.banner>
 
-    <form id="clubs-search" class="search-bar" action={~p"/clubs"} method="get" role="search">
-      <input
-        type="search"
-        name="q"
-        value={@search}
-        class="input search"
-        placeholder={gettext("Search clubs by name or city")}
-        aria-label={gettext("Search clubs by name or city")}
-        id="clubs-search-q"
+    <%!-- the public site's filters: a city, then format, language, audience --%>
+    <div class="filters" id="clubs-filters">
+      <form action={~p"/clubs"} method="get" class="inline-field">
+        <span>{gettext("City")}</span>
+        <span class="inline-row">
+          <select name="city" class="input">
+            <option value="">{gettext("All cities")}</option>
+            <option :for={city <- @cities} value={city} selected={@filters["city"] == city}>
+              {city}
+            </option>
+          </select>
+          <input
+            :for={{k, v} <- Map.delete(@filters, "city")}
+            :if={v not in [nil, ""]}
+            type="hidden"
+            name={k}
+            value={v}
+          />
+          <button type="submit" class="btn-quiet btn-sm">{gettext("Show")}</button>
+        </span>
+      </form>
+      <.filter_pills
+        :for={{name, label, values} <- filter_groups(@all_clubs)}
+        name={name}
+        label={label}
+        values={values}
+        filters={@filters}
+        path={~p"/clubs"}
       />
-      <button type="submit" class="btn-quiet">{gettext("Search")}</button>
-      <.link :if={@search != ""} href={~p"/clubs"} class="quiet">{gettext("Clear")}</.link>
-    </form>
+    </div>
 
     <.section title={gettext("Clubs")}>
       <.table
         id="clubs-directory"
         rows={@clubs}
         empty={
-          if @search == "",
+          if @all_clubs == [],
             do: gettext("No clubs here yet."),
-            else: gettext("No club matches %{search}.", search: @search)
+            else: gettext("No club matches these filters.")
         }
       >
         <:col :let={club} label={gettext("Club")}>
