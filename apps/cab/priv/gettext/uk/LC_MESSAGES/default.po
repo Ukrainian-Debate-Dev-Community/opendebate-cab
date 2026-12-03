@@ -768,10 +768,12 @@ msgid "Cancel or open them in Club Spars below."
 msgstr "Скасувати чи відкрити їх можна в «Засіданнях клубу» нижче."
 
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
+#: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Cancel registration"
 msgstr "Скасувати реєстрацію"
 
+#: lib/cab_web/controllers/seat_html/show.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
 msgid "Cancel your registration?"
@@ -1478,8 +1480,8 @@ msgstr "Гості та члени клубу"
 
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format
-msgid "Guests need no account: a personal link opens a page of their own with the same Now - and from it the spar's You tab: the seat, the motion and, for a guest adjudicator, the ballot."
-msgstr "Гостям не потрібен акаунт: персональне посилання відкриває їхню власну сторінку з тим самим розділом «Зараз» - а з нього вкладку «Ви» засідання: місце, резолюцію і, для гостя-судді, белот."
+msgid "Guests need no account: a personal link opens the spar's You tab - the seat, the motion and, for a guest adjudicator, the ballot."
+msgstr "Гостям не потрібен акаунт: персональне посилання відкриває вкладку «Ви» засідання - місце, резолюцію і, для гостя-судді, белот."
 
 #: lib/cab_web/controllers/owner_html.ex
 #, elixir-autogen, elixir-format
@@ -1996,11 +1998,6 @@ msgstr "Результатів ще немає."
 msgid "No spars are open for registration right now."
 msgstr "Зараз немає засідань з відкритою реєстрацією."
 
-#: lib/cab_web/controllers/home_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "No spars coming up."
-msgstr "Найближчих засідань немає."
-
 #: lib/cab_web/controllers/me_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars debated yet."
@@ -2191,11 +2188,6 @@ msgstr "Відкрити засідання"
 msgid "Open events"
 msgstr "Відкрита реєстрація"
 
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "Open my page"
-msgstr "Відкрити мою сторінку"
-
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open new spar"
@@ -2206,6 +2198,11 @@ msgstr "Відкрити нове засідання"
 #, elixir-autogen, elixir-format
 msgid "Open the spar"
 msgstr "Відкрити засідання"
+
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "Open your page for this spar"
+msgstr "Відкрити вашу сторінку цього засідання"
 
 #: lib/cab_web/event_format.ex
 #, elixir-autogen, elixir-format
@@ -2295,10 +2292,7 @@ msgstr "Люди (%{count})"
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/club_public_html.ex
-#: lib/cab_web/controllers/home_html/index.html.heex
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
-#: lib/cab_web/live/home_live.ex
-#: lib/cab_web/tour/pages.ex
 #, elixir-autogen, elixir-format
 msgid "Personal link"
 msgstr "Персональне посилання"
@@ -3484,7 +3478,7 @@ msgstr "Це запрошення скасовано."
 msgid "This page is not open to your account."
 msgstr "Ця сторінка недоступна для вашого акаунта."
 
-#: lib/cab_web/controllers/home_html/index.html.heex
+#: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
 msgstr "Ця сторінка ваша завдяки персональному посиланню: збережіть його, будь-хто з ним діє від вашого імені. Увійдіть з акаунтом, щоб результати лишилися під вашим ім'ям."
@@ -3902,11 +3896,6 @@ msgstr "Ваше місце, резолюція і белот з'являтьс�
 #, elixir-autogen, elixir-format
 msgid "Your seat, the motion, the ballot and feedback are under"
 msgstr "Ваше місце, резолюція, белот і відгуки — у вкладці"
-
-#: lib/cab_web/controllers/home_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Your spar"
-msgstr "Ваше засідання"
 
 #: lib/cab/feedback.ex
 #, elixir-autogen, elixir-format
@@ -4393,11 +4382,6 @@ msgstr "сторінка членів клубу"
 #, elixir-autogen, elixir-format
 msgid "the next spar"
 msgstr "наступне засідання"
-
-#: lib/cab_web/tour.ex
-#, elixir-autogen, elixir-format
-msgid "the personal link page"
-msgstr "сторінка персонального посилання"
 
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format

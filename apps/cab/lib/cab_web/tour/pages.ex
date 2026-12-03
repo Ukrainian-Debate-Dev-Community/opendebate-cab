@@ -11,7 +11,7 @@ defmodule CabWeb.Tour.Pages do
   alias CabWeb.Tour.Demo
 
   @frames ~w(clubs club-visitor join me-pending home-register home-register-form
-             home-registered home-now me-figures me-on-me guest-hub you-now you-chair
+             home-registered home-now me-figures me-on-me you-guest you-now you-chair
              you-ballot you-result you-feedback-sent owner-club new-spar owner-members owner-form
              owner-registration owner-rooms owner-debates owner-finished results)
 
@@ -87,9 +87,9 @@ defmodule CabWeb.Tour.Pages do
   defp build("home-now"), do: home(Demo.speaker(), :running, room: :judging)
   defp build("me-figures"), do: me(Demo.speaker(), :none, figures: true)
   defp build("me-on-me"), do: me(Demo.chair(), :none, figures: true, on_me: true)
-  defp build("guest-hub"), do: home(Demo.guest(), :running, room: :judging, guest: true)
   # the work is on the spar's You
   defp build("you-now"), do: you(Demo.speaker(), room: :judging)
+  defp build("you-guest"), do: you(Demo.guest(), room: :judging)
   defp build("you-chair"), do: you(Demo.chair(), room: :pending)
   defp build("you-ballot"), do: you(Demo.chair(), room: :judging)
   defp build("you-result"), do: you(Demo.speaker(), room: :completed)
@@ -259,7 +259,6 @@ defmodule CabWeb.Tour.Pages do
   # the home page as CabWeb.HomeLive assigns it: Now from the seats alone
   # (the tour reads no database), the spar in the spars column
   defp home(user, stage, opts) do
-    guest? = Keyword.get(opts, :guest, false)
     event = Demo.event(stage)
     state = Demo.state(stage, Keyword.get(opts, :room, :judging))
     registered? = stage != :signup or Keyword.get(opts, :registered, true)
@@ -294,15 +293,13 @@ defmodule CabWeb.Tour.Pages do
 
     {CabWeb.HomeHTML, :index,
      base(user, nil, :public, %{
-       guest: guest?,
        seats: seats,
        inbox: Cab.Events.inbox(user, seats, heads?: false),
        invitations: [],
        registering: registering,
        events: [row],
        show: "all",
-       feedback_on_me: [],
-       page_title: if(guest?, do: gettext("Personal link"), else: gettext("Home"))
+       page_title: gettext("Home")
      })}
   end
 

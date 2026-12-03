@@ -4,7 +4,8 @@ defmodule CabWeb.SeatLive do
   in this spar. Registered: whether the head checked them in. Seated:
   the room, the draw, the motion and its prep; the chair publishes the
   motion and submits the ballot, a speaker's team sends feedback
-  (`CabWeb.Seats`, shared with My page). An account or a guest's link.
+  (`CabWeb.Seats`, shared with My page). An account or a guest's link -
+  the page a personal link opens.
   """
   use CabWeb, :live_view
 
