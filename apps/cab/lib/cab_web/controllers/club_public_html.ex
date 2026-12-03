@@ -76,6 +76,16 @@ defmodule CabWeb.ClubPublicHTML do
     |> Enum.min_by(& &1.date, DateTime, fn -> nil end)
   end
 
+  # the club page's Coming up: what has not finished, running first,
+  # then the soonest; Past: the latest five finished
+  defp coming(rows) do
+    rows
+    |> Enum.reject(&(&1.status == :finished))
+    |> Enum.sort_by(&{&1.status != :running, DateTime.to_unix(&1.date)})
+  end
+
+  defp past(rows), do: rows |> Enum.filter(&(&1.status == :finished)) |> Enum.take(5)
+
   @doc """
   The club page's registration section (#register) for the chosen
   event (with several taking sign-ups, Register's menu switches to

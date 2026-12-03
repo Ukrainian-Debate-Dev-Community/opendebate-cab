@@ -1,5 +1,6 @@
-<.section title={gettext("Club Spars")}>
-  <.table id="club-events" rows={@archive} empty={gettext("No spars yet.")}>
+<.section id={@id <> "-section"} title={@title || gettext("Club Spars")}>
+  <:action :if={@more} href={@more}>{gettext("All the club's spars")}</:action>
+  <.table id={@id} rows={@archive} empty={@empty || gettext("No spars yet.")}>
     <:col :let={row} label={gettext("Spar")}>{row.name}</:col>
     <:col :let={row} label={gettext("Date and time")}>
       <.local_time at={row.date} as={:short} />

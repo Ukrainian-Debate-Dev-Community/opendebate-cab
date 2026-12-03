@@ -355,16 +355,31 @@ defmodule CabWeb.HtmlTreesTest do
 
         {"POST", "/api/events/12/rounds"} ->
           ok(conn, %{"id" => 22, "sequence" => 1})
+
+        # the open night's registration section reads its state
+        {"GET", "/api/events/13" <> _rest} ->
+          ok(conn, [])
       end
     end)
 
-    # the club page IS the archive now - public, full list, no form
+    coming = event_fixture(club, engine_event_id: 13, name: "Next night")
+
+    # the club page: Coming up, then the latest past spars with a link
+    # to the club's whole list on /spars; no form
     member_html =
       conn |> log_in(member) |> get(~p"/c/#{club.uuid}") |> html_response(200)
 
-    assert member_html =~ ~s(id="club-events")
-    assert member_html =~ "Done night"
-    assert member_html =~ ~s(href="/spars/#{done.uuid}")
+    page = LazyHTML.from_document(member_html)
+    coming_html = page |> LazyHTML.query("#club-coming") |> LazyHTML.to_html()
+    past_html = page |> LazyHTML.query("#club-events-section") |> LazyHTML.to_html()
+
+    assert coming_html =~ "Next night"
+    refute coming_html =~ "Done night"
+    assert past_html =~ "Done night"
+    refute past_html =~ "Next night"
+    assert past_html =~ ~s(href="/spars/#{done.uuid}")
+    assert past_html =~ ~s(href="/spars?club=#{club.uuid}")
+    assert member_html =~ ~s(href="/c/#{club.uuid}?event=#{coming.uuid}#register")
     refute member_html =~ ~s(id="open-event-form")
     refute member_html =~ "Open new spar"
 
@@ -404,7 +419,9 @@ defmodule CabWeb.HtmlTreesTest do
         time: "18:30"
       })
 
-    assert [event] = Enum.reject(Cab.Events.list_for_club(club), & &1.finished_at)
+    assert [event] =
+             Enum.reject(Cab.Events.list_for_club(club), &(&1.finished_at || &1.id == coming.id))
+
     assert redirected_to(opened) == "/spars/#{event.uuid}/run"
     assert event.engine_event_id == 12
     assert event.scheduled_at == ~U[2026-10-09 18:30:00Z]

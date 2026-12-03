@@ -64,7 +64,24 @@
           </p>
         </.section>
 
-        <CabWeb.MemberHTML.archive_section club={@club} archive={@recent} mine={@mine} />
+        <%!-- what is coming, then the latest past spars; the rest on /spars --%>
+        <CabWeb.MemberHTML.archive_section
+          id="club-coming"
+          title={gettext("Coming up")}
+          empty={gettext("No spars planned yet.")}
+          club={@club}
+          archive={coming(@recent)}
+          mine={@mine}
+        />
+        <CabWeb.MemberHTML.archive_section
+          :if={past(@recent) != []}
+          id="club-events"
+          title={gettext("Past spars")}
+          club={@club}
+          archive={past(@recent)}
+          mine={@mine}
+          more={~p"/spars?#{[club: @club.uuid]}"}
+        />
       </div>
       <div :if={@registration} class="stack lead">
         <.registration_section club={@club} registration={@registration} />
