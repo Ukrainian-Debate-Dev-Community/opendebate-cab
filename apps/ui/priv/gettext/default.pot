@@ -66,6 +66,16 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "Change image"
+msgstr ""
+
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "Choose image"
+msgstr ""
+
 #: lib/ui/components.ex
 #: lib/ui/form.ex
 #, elixir-autogen, elixir-format
@@ -197,6 +207,11 @@ msgstr ""
 msgid "No fields yet."
 msgstr ""
 
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "No image"
+msgstr ""
+
 #: lib/ui/components.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing here yet."
@@ -245,6 +260,11 @@ msgstr ""
 #: lib/ui/form.ex
 #, elixir-autogen, elixir-format
 msgid "Remove"
+msgstr ""
+
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "Remove image"
 msgstr ""
 
 #: lib/ui/form.ex
@@ -400,6 +420,11 @@ msgstr ""
 #: lib/ui/form_components.ex
 #, elixir-autogen, elixir-format
 msgid "optional"
+msgstr ""
+
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "or drop an image here"
 msgstr ""
 
 #: lib/ui/form_components.ex

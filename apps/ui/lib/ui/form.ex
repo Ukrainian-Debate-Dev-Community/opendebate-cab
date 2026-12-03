@@ -429,19 +429,46 @@ defmodule Ui.Form do
         """
 
       :file ->
+        # an image field: the image (or a placeholder) beside its actions -
+        # Choose / Change, Remove; ui.js shows a chosen or dropped file
+        # before the form is saved. Without script it is still a plain
+        # file input and a remove box.
         ~H"""
-        <div class="file-field">
-          <img
-            :if={@b[:preview]}
-            class="club-logo lg"
-            src={@b[:preview]}
-            alt={@b[:preview_alt] || ""}
-          />
-          <input type="file" name={@name} accept={@b[:accept]} aria-label={@b[:label]} />
-          <label :if={@b[:preview] && @b[:remove]} class="file-remove">
-            <input type="checkbox" name={@b[:remove]} value="yes" />
-            {@b[:remove_label]}
-          </label>
+        <div class="upload" data-upload>
+          <div class="upload-preview">
+            <img
+              src={@b[:preview]}
+              alt={@b[:preview_alt] || ""}
+              hidden={is_nil(@b[:preview])}
+              data-upload-img
+            />
+            <span class="upload-empty" hidden={not is_nil(@b[:preview])} data-upload-empty>
+              {gettext("No image")}
+            </span>
+          </div>
+          <div class="upload-side">
+            <div class="upload-actions">
+              <label class="btn-quiet btn-sm upload-pick">
+                <input
+                  type="file"
+                  name={@name}
+                  accept={@b[:accept] || "image/jpeg,image/png,image/webp"}
+                  aria-label={@b[:label]}
+                  data-upload-input
+                />
+                <span data-upload-pick>
+                  {if @b[:preview], do: gettext("Change image"), else: gettext("Choose image")}
+                </span>
+              </label>
+              <label :if={@b[:preview] && @b[:remove]} class="btn-quiet btn-sm upload-remove">
+                <input type="checkbox" name={@b[:remove]} value="yes" data-upload-remove />
+                <span>{@b[:remove_label] || gettext("Remove image")}</span>
+              </label>
+            </div>
+            <span class="upload-note" data-upload-name aria-live="polite">
+              {gettext("or drop an image here")}
+            </span>
+          </div>
         </div>
         """
 

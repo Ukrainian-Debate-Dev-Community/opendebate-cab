@@ -8,7 +8,7 @@ defmodule CabWeb.Endpoint do
     longpoll: [connect_info: [session: {CabWeb.Session, :options, []}]]
 
   # club logos (Cab.Uploads), from a folder set at boot
-  plug CabWeb.UploadsStatic
+  plug Ui.UploadsStatic, uploads: Cab.Uploads
 
   # Serve at "/" the static files from "priv/static" directory.
   #
