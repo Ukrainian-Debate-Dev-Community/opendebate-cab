@@ -103,13 +103,15 @@ defmodule CabWeb.ParticipantLimitTest do
     end
   end
 
-  test "the clubs directory shows a full event", %{conn: conn, club: club} do
-    event_fixture(club, max_participants: 2, signups_count: 2)
+  test "the spars list shows a full event; home, open for registration only, does not",
+       %{conn: conn, club: club} do
+    event_fixture(club, name: "Packed night", max_participants: 2, signups_count: 2)
 
-    html = conn |> get(~p"/") |> html_response(200)
-
+    html = conn |> get(~p"/spars") |> html_response(200)
     assert html =~ "registration full"
     refute html =~ "#register"
+
+    refute conn |> get(~p"/") |> html_response(200) =~ "Packed night"
   end
 
   describe "the head" do

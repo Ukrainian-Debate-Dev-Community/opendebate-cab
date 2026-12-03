@@ -1,0 +1,72 @@
+<Layouts.app flash={@flash} current_user={@current_user} active={to_string(@live_action)}>
+  <.chrome here={@page_title}></.chrome>
+
+  <div class="pbody">
+    <.flash_banners flash={@flash} />
+
+    <form id="events-filter" class="events-filter" phx-change="filter">
+      <label>
+        {gettext("Club")}
+        <select name="club" class="input" id="events-filter-club">
+          <option value="">{gettext("All clubs")}</option>
+          <option :for={club <- @clubs} value={club.uuid} selected={@filters["club"] == club.uuid}>
+            {club.name}
+          </option>
+        </select>
+      </label>
+      <label>
+        {gettext("Format")}
+        <select name="format" class="input" id="events-filter-format">
+          <option value="">{gettext("All formats")}</option>
+          <option
+            :for={key <- Cab.Format.keys()}
+            value={key}
+            selected={@filters["format"] == key}
+          >
+            {format_name(key)}
+          </option>
+        </select>
+      </label>
+      <label :if={@current_user} class="check">
+        <input type="hidden" name="mine" value="false" />
+        <input
+          type="checkbox"
+          name="mine"
+          value="true"
+          checked={@filters["mine"] == "true"}
+          id="events-filter-mine"
+        />
+        {gettext("Only mine")}
+      </label>
+    </form>
+
+    <CabWeb.EventRows.register_form
+      :if={@registering}
+      id="events-register-form"
+      registering={@registering}
+    />
+
+    <CabWeb.EventRows.events_table
+      :if={@running != []}
+      id="events-running"
+      title={gettext("Live now")}
+      rows={@running}
+      empty={running_empty(@live_action)}
+    />
+    <CabWeb.EventRows.events_table
+      id="events-coming"
+      title={gettext("Coming up")}
+      rows={@coming}
+      empty={coming_empty(@live_action)}
+    />
+    <CabWeb.EventRows.events_table
+      id="events-past"
+      title={gettext("Past")}
+      rows={@past}
+      empty={past_empty(@live_action)}
+    />
+    <p :if={@past != []} class="mut">
+      {gettext("The latest finished %{events} are shown.", events: nouns(@live_action))}
+    </p>
+  </div>
+</Layouts.app>

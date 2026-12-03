@@ -100,69 +100,42 @@
     </.section>
 
     <%!-- the club's questions, open here when the person registers --%>
-    <.form_for
+    <CabWeb.EventRows.register_form
       :if={@registering}
       id="home-register-form"
-      action={~p"/c/#{@registering.event.club.uuid}/register"}
-      submit_event="register"
-      hidden={[{"event", @registering.event.uuid}]}
-      title={
-        gettext("Register for %{event}",
-          event: @registering.event.name || @registering.event.club.name
-        )
-      }
-      description={
-        if @registering.kind == :member,
-          do:
-            gettext(
-              "Your saved answers are filled in. Changes here are for this spar only; your defaults change on My page."
-            ),
-          else: gettext("You register with your account; one registration per spar.")
-      }
-      errors={@registering.errors}
-    >
-      <:block
-        :for={field <- @registering.fields}
-        name={answer_name(field)}
-        type={block_type(field)}
-        label={field_label(field)}
-        required={field["required"]}
-        hint={field["hint"]}
-        options={field["options"]}
-        value={@registering.values[field["id"]]}
-        input={input_type(field)}
-        placeholder={placeholder(field)}
-        prompt={prompt(field)}
-        maxlength={Core.Forms.max_length(field)}
-      />
-      <:submit note={
-        gettext(
-          "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
-        )
-      }>
-        {gettext("Register")}
-      </:submit>
-    </.form_for>
+      registering={@registering}
+    />
 
-    <%!-- the events: spars and tournaments side by side --%>
-    <div class="split">
-      <div class="stack">
-        <.events_column
-          id="home-spars"
-          title={if @guest, do: gettext("Your spar"), else: gettext("Spars")}
-          rows={@spars}
-          empty={gettext("No spars coming up.")}
-        />
-      </div>
-      <div :if={!@guest} class="stack">
-        <.events_column
-          id="home-tournaments"
-          title={gettext("Tournaments")}
-          rows={@tournaments}
-          empty={gettext("No tournaments yet.")}
-        />
-      </div>
-    </div>
+    <%!-- a guest's link events; everyone else the events open for registration --%>
+    <CabWeb.EventRows.events_table
+      :if={@guest}
+      id="home-events"
+      title={gettext("Your spar")}
+      rows={@events}
+      empty={gettext("No spars coming up.")}
+    />
+    <CabWeb.EventRows.events_table
+      :if={!@guest}
+      id="home-events"
+      title={gettext("Open events")}
+      rows={@events}
+      empty={open_empty(@show)}
+      more={more_path(@show)}
+      more_label={more_label(@show)}
+    >
+      <:filter>
+        <nav class="kind-tabs" aria-label={gettext("Show")} id="home-show">
+          <.link
+            :for={{show, label} <- shows()}
+            patch={if show == "all", do: ~p"/", else: ~p"/?show=#{show}"}
+            aria-current={@show == show && "page"}
+            id={"home-show-" <> show}
+          >
+            {label}
+          </.link>
+        </nav>
+      </:filter>
+    </CabWeb.EventRows.events_table>
 
     <CabWeb.MeHTML.feedback_on_me :if={@guest} blocks={@feedback_on_me} />
   </div>

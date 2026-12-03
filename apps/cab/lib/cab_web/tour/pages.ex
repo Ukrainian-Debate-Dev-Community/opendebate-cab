@@ -284,8 +284,8 @@ defmodule CabWeb.Tour.Pages do
        inbox: Cab.Events.inbox(user, seats, heads?: false),
        invitations: [],
        registering: registering,
-       spars: [row],
-       tournaments: [],
+       events: [row],
+       show: "all",
        feedback_on_me: [],
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("Home"))
      })}

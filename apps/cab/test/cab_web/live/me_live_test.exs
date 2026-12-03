@@ -347,7 +347,7 @@ defmodule CabWeb.MeLiveTest do
     end)
 
     {:ok, view, html} = conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/")
-    assert html =~ ~s(id="home-spars")
+    assert html =~ ~s(id="home-events")
     assert html =~ "Friday"
 
     # the club asks its members a question: the form opens inline

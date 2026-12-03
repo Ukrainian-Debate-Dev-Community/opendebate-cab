@@ -54,10 +54,13 @@ defmodule CabWeb.Router do
   scope "/", CabWeb do
     pipe_through :browser
 
-    # home, where people live: Now, invitations, spars and tournaments
+    # home, where people live: Now, invitations, open events
     # (a welcome and the public events for visitors)
     live_session :home, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :viewer}] do
       live "/", HomeLive, :index
+      # every spar and every tournament the person may see, across clubs
+      live "/spars", EventsLive, :spars
+      live "/tournaments", EventsLive, :tournaments
     end
 
     # the clubs directory, each club with its next spar
