@@ -1,10 +1,11 @@
 defmodule CabWeb.EventsLive do
   @moduledoc """
   `/spars` and `/tournaments` - every event of that kind the person may
-  see, across clubs: Live now, Coming up (registration open, full or
-  closed; the soonest first) and Past (the latest first). Filters by
-  club, format and the person's own (`?club=&format=&mine=true`), kept
-  in the URL. Each row is the home page's (`CabWeb.EventRows`): the
+  see, across clubs, in one list: running first, then what is coming
+  (the soonest first), then the finished (the latest first). A search
+  (the event's or the club's name) and filters by club, format, status
+  and the person's own (`?q=&club=&format=&status=&mine=true`), kept in
+  the URL. Each row is the home page's (`CabWeb.EventRows`): the
   person's part and one action - Register, Cancel, Run. Anyone with an
   account registers for any open event they see, member or not.
   """
@@ -13,7 +14,8 @@ defmodule CabWeb.EventsLive do
   alias Cab.{Clubs, Events}
 
   @kinds %{spars: "spar", tournaments: "tournament"}
-  @past 30
+  @statuses ~w(open full closed running finished)
+  @filters ~w(q club format status mine)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -31,7 +33,9 @@ defmodule CabWeb.EventsLive do
   @impl true
   def handle_params(params, _uri, socket) do
     filters = %{
+      "q" => presence(params["q"] && Core.Text.trim(params["q"])),
       "club" => presence(params["club"]),
+      "status" => if(params["status"] in @statuses, do: params["status"]),
       "format" => if(params["format"] in Cab.Format.keys(), do: params["format"]),
       "mine" => if(socket.assigns.current_user && params["mine"] == "true", do: "true")
     }
@@ -50,7 +54,7 @@ defmodule CabWeb.EventsLive do
   def handle_event("filter", params, socket) do
     query =
       params
-      |> Map.take(~w(club format mine))
+      |> Map.take(@filters)
       |> Enum.reject(fn {_key, value} -> value in [nil, "", "false"] end)
 
     path = if socket.assigns.live_action == :spars, do: ~p"/spars", else: ~p"/tournaments"
@@ -61,11 +65,9 @@ defmodule CabWeb.EventsLive do
      )}
   end
 
-  # Register, Cancel: CabWeb.EventRows, on the rows of every section
-  def handle_event(name, params, socket) do
-    %{running: running, coming: coming, past: past} = socket.assigns
-    CabWeb.EventRows.handle_event(name, params, socket, running ++ coming ++ past, &load/1)
-  end
+  # Register, Cancel: CabWeb.EventRows, on the rows of the list
+  def handle_event(name, params, socket),
+    do: CabWeb.EventRows.handle_event(name, params, socket, socket.assigns.rows, &load/1)
 
   @impl true
   def render(assigns), do: CabWeb.EventsHTML.index(assigns)
@@ -83,17 +85,18 @@ defmodule CabWeb.EventsLive do
         _error -> []
       end
 
-    rows = CabWeb.EventRows.rows(events, user, schedule, memberships)
+    rows =
+      events
+      |> Enum.sort_by(&order/1)
+      |> CabWeb.EventRows.rows(user, schedule, memberships)
 
-    assign(socket,
-      running: Enum.filter(rows, &(&1.status == :running)),
-      coming:
-        rows
-        |> Enum.filter(&(&1.status in [:open, :full, :closed]))
-        |> Enum.sort_by(&date(&1.event)),
-      past: rows |> Enum.filter(&(&1.status == :finished)) |> Enum.take(@past)
-    )
+    assign(socket, :rows, rows)
   end
+
+  # running, then the coming ones soonest first, then the finished latest first
+  defp order(%{status: :running} = event), do: {0, date(event)}
+  defp order(%{status: :finished} = event), do: {2, -date(event)}
+  defp order(event), do: {1, date(event)}
 
   defp date(event),
     do: DateTime.to_unix(event.scheduled_at || event.inserted_at || DateTime.utc_now())

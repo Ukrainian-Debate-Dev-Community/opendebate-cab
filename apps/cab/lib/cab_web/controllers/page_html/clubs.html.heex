@@ -11,11 +11,29 @@
       {gettext("%{club}: a spar is open.", club: @open_club.name)}
     </.banner>
 
+    <form id="clubs-search" class="search-bar" action={~p"/clubs"} method="get" role="search">
+      <input
+        type="search"
+        name="q"
+        value={@search}
+        class="input search"
+        placeholder={gettext("Search clubs by name or city")}
+        aria-label={gettext("Search clubs by name or city")}
+        id="clubs-search-q"
+      />
+      <button type="submit" class="btn-quiet">{gettext("Search")}</button>
+      <.link :if={@search != ""} href={~p"/clubs"} class="quiet">{gettext("Clear")}</.link>
+    </form>
+
     <.section title={gettext("Clubs")}>
       <.table
         id="clubs-directory"
         rows={@clubs}
-        empty={gettext("No clubs here yet.")}
+        empty={
+          if @search == "",
+            do: gettext("No clubs here yet."),
+            else: gettext("No club matches %{search}.", search: @search)
+        }
       >
         <:col :let={club} label={gettext("Club")}>
           <span class="club-name">

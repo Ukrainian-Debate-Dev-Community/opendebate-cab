@@ -60,8 +60,21 @@ defmodule Cab.Clubs do
   All LIVE clubs, alphabetical - the public directory and every other
   public surface. Archived clubs never appear here.
   """
-  def list_clubs do
+  def list_clubs(search \\ nil)
+
+  def list_clubs(search) when search in [nil, ""] do
     Repo.all(from c in Club, where: is_nil(c.archived_at), order_by: c.name)
+  end
+
+  # the clubs whose name or city contains `search`
+  def list_clubs(search) do
+    pattern = Core.Text.contains(search)
+
+    Repo.all(
+      from c in Club,
+        where: is_nil(c.archived_at) and (ilike(c.name, ^pattern) or ilike(c.city, ^pattern)),
+        order_by: c.name
+    )
   end
 
   @doc "Every club, archived included - the /admin table only."

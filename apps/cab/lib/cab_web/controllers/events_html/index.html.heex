@@ -4,29 +4,39 @@
   <div class="pbody">
     <.flash_banners flash={@flash} />
 
-    <form id="events-filter" class="events-filter" phx-change="filter">
-      <label>
-        {gettext("Club")}
-        <select name="club" class="input" id="events-filter-club">
-          <option value="">{gettext("All clubs")}</option>
-          <option :for={club <- @clubs} value={club.uuid} selected={@filters["club"] == club.uuid}>
-            {club.name}
-          </option>
-        </select>
-      </label>
-      <label>
-        {gettext("Format")}
-        <select name="format" class="input" id="events-filter-format">
-          <option value="">{gettext("All formats")}</option>
-          <option
-            :for={key <- Cab.Format.keys()}
-            value={key}
-            selected={@filters["format"] == key}
-          >
-            {format_name(key)}
-          </option>
-        </select>
-      </label>
+    <form id="events-filter" class="search-bar" phx-change="filter" phx-submit="filter">
+      <input
+        type="search"
+        name="q"
+        value={@filters["q"]}
+        class="input search"
+        placeholder={search_label(@live_action)}
+        aria-label={search_label(@live_action)}
+        phx-debounce="300"
+        id="events-filter-q"
+      />
+      <select name="club" class="input" id="events-filter-club" aria-label={gettext("Club")}>
+        <option value="">{gettext("All clubs")}</option>
+        <option :for={club <- @clubs} value={club.uuid} selected={@filters["club"] == club.uuid}>
+          {club.name}
+        </option>
+      </select>
+      <select name="format" class="input" id="events-filter-format" aria-label={gettext("Format")}>
+        <option value="">{gettext("All formats")}</option>
+        <option :for={key <- Cab.Format.keys()} value={key} selected={@filters["format"] == key}>
+          {format_name(key)}
+        </option>
+      </select>
+      <select name="status" class="input" id="events-filter-status" aria-label={gettext("Status")}>
+        <option value="">{gettext("Any status")}</option>
+        <option
+          :for={{status, label} <- statuses()}
+          value={status}
+          selected={@filters["status"] == status}
+        >
+          {label}
+        </option>
+      </select>
       <label :if={@current_user} class="check">
         <input type="hidden" name="mine" value="false" />
         <input
@@ -47,26 +57,10 @@
     />
 
     <CabWeb.EventRows.events_table
-      :if={@running != []}
-      id="events-running"
-      title={gettext("Live now")}
-      rows={@running}
-      empty={running_empty(@live_action)}
+      id="events"
+      title={@page_title}
+      rows={@rows}
+      empty={empty(@live_action, filtered(@filters))}
     />
-    <CabWeb.EventRows.events_table
-      id="events-coming"
-      title={gettext("Coming up")}
-      rows={@coming}
-      empty={coming_empty(@live_action)}
-    />
-    <CabWeb.EventRows.events_table
-      id="events-past"
-      title={gettext("Past")}
-      rows={@past}
-      empty={past_empty(@live_action)}
-    />
-    <p :if={@past != []} class="mut">
-      {gettext("The latest finished %{events} are shown.", events: nouns(@live_action))}
-    </p>
   </div>
 </Layouts.app>

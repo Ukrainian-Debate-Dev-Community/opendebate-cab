@@ -133,6 +133,22 @@ defmodule CabWeb.ClubProfileTest do
     assert directory =~ "Australs"
   end
 
+  test "the directory searches clubs by name or city", %{conn: conn, head: head, club: club} do
+    {:ok, _} = Cab.Clubs.update_club(club, %{city: "Lviv"})
+    club_fixture(head, %{name: "Kharkiv Debaters"})
+
+    page = conn |> get(~p"/clubs?q=lviv") |> html_response(200)
+    assert page =~ club.name
+    refute page =~ "Kharkiv Debaters"
+    assert page =~ ~s(value="lviv")
+
+    page = conn |> get(~p"/clubs?q=kharkiv") |> html_response(200)
+    assert page =~ "Kharkiv Debaters"
+    refute page =~ ~s(href="/c/#{club.uuid}")
+
+    assert conn |> get(~p"/clubs?q=nowhere") |> html_response(200) =~ "No club matches nowhere."
+  end
+
   test "GET /api/cab/v1/clubs lists every club that is not archived, public profile only",
        %{conn: conn, head: head, club: club} do
     {:ok, _} = Cab.Clubs.update_club(club, %{formats: ["bp"], is_private: true})

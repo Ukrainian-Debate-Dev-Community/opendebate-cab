@@ -4,10 +4,11 @@ defmodule CabWeb.PageController do
   alias Cab.{Clubs, Events}
 
   # GET /clubs - the clubs directory with each club's next event, the
-  # same for everyone; signed in, a banner points at an event open in
+  # same for everyone, searched by name or city (?q=); signed in, a banner points at an event open in
   # one of my clubs
-  def clubs(conn, _params) do
-    clubs = Clubs.list_clubs()
+  def clubs(conn, params) do
+    search = Core.Text.trim(params["q"])
+    clubs = Clubs.list_clubs(search)
     next = Events.next_by_club(clubs)
 
     open_club =
@@ -18,6 +19,7 @@ defmodule CabWeb.PageController do
 
     render(conn, :clubs,
       clubs: clubs,
+      search: search,
       member_counts: Clubs.member_counts(Enum.map(clubs, & &1.id)),
       tonight: next,
       open_club: open_club,

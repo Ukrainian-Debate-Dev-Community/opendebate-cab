@@ -594,6 +594,11 @@ msgstr "Анна, спікерка"
 msgid "Answers"
 msgstr "Відповіді"
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Any status"
+msgstr "Будь-який стан"
+
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Archived"
@@ -835,6 +840,7 @@ msgid "City"
 msgstr "Місто"
 
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
+#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
 msgid "Clear"
 msgstr "Скасувати вибір"
@@ -944,11 +950,6 @@ msgstr "Клуби щотижня проводять тренувальні ра
 #, elixir-autogen, elixir-format
 msgid "Clubs, their heads and accounts across cab."
 msgstr "Клуби, їхні голови й акаунти в cab."
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Coming up"
-msgstr "Незабаром"
 
 #: lib/cab_web/components/layouts/app.html.heex
 #, elixir-autogen, elixir-format
@@ -1379,6 +1380,7 @@ msgstr "Знайдіть свій клуб"
 msgid "Finish spar"
 msgstr "Завершити засідання"
 
+#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/owner_html.ex
 #, elixir-autogen, elixir-format
 msgid "Finished"
@@ -1689,11 +1691,6 @@ msgstr "Прив'язка дає змогу входити в цей самий 
 msgid "Live clubs"
 msgstr "Діючі клуби"
 
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Live now"
-msgstr "Зараз тривають"
-
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
 msgid "Logo"
@@ -1920,6 +1917,11 @@ msgstr "Акаунт не потрібен — ви отримаєте перс�
 
 #: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
+msgid "No club matches %{search}."
+msgstr "Жоден клуб не відповідає «%{search}»."
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
 msgid "No clubs here yet."
 msgstr "Тут ще немає клубів."
 
@@ -1933,16 +1935,6 @@ msgstr "Клубів ще немає."
 #, elixir-autogen, elixir-format
 msgid "No finished spar yet."
 msgstr "Завершених засідань ще немає."
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No finished spars yet."
-msgstr "Завершених засідань ще немає."
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No finished tournaments yet."
-msgstr "Завершених турнірів ще немає."
 
 #: lib/cab_web/controllers/me_html/show.html.heex
 #, elixir-autogen, elixir-format
@@ -1970,17 +1962,11 @@ msgstr "Результатів цього засідання ще немає."
 msgid "No results yet."
 msgstr "Результатів ще немає."
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No spar is running."
-msgstr "Жодне засідання зараз не триває."
-
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "No spars are open for registration right now."
 msgstr "Зараз немає засідань з відкритою реєстрацією."
 
-#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/home_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars coming up."
@@ -1996,25 +1982,21 @@ msgstr "Ще жодного засідання."
 msgid "No spars open for registration."
 msgstr "Зараз немає засідань з відкритою реєстрацією."
 
+#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars yet."
 msgstr "Засідань ще немає."
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No tournament is running."
-msgstr "Жоден турнір зараз не триває."
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No tournaments coming up."
-msgstr "Найближчих турнірів немає."
-
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
 msgid "No tournaments open for registration."
 msgstr "Зараз немає турнірів з відкритою реєстрацією."
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "No tournaments yet."
+msgstr "Турнірів ще немає."
 
 #: lib/cab_web/controllers/owner_html/responses.html.heex
 #, elixir-autogen, elixir-format
@@ -2066,6 +2048,11 @@ msgstr "Ще не задано — суддя задає його, коли по
 #, elixir-autogen, elixir-format
 msgid "Nothing is open for registration."
 msgstr "Зараз ніде немає відкритої реєстрації."
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing matches - change the search or the filters."
+msgstr "Нічого не знайдено - змініть пошук або фільтри."
 
 #: lib/cab_web/controllers/home_html/index.html.heex
 #, elixir-autogen, elixir-format
@@ -2250,11 +2237,6 @@ msgstr "Обмеження учасників знято."
 #, elixir-autogen, elixir-format
 msgid "Participant limit saved."
 msgstr "Обмеження учасників збережено."
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Past"
-msgstr "Минулі"
 
 #: lib/cab_web/controllers/tour_html/show.html.heex
 #, elixir-autogen, elixir-format
@@ -2486,6 +2468,11 @@ msgstr "Реєстрація"
 msgid "Registration cancelled."
 msgstr "Реєстрацію скасовано."
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Registration closed"
+msgstr "Реєстрацію закрито"
+
 #: lib/cab_web/controllers/owner_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Registration closed. Drag people into the rooms when ready."
@@ -2504,6 +2491,11 @@ msgstr "Форма реєстрації"
 msgid "Registration form preview"
 msgstr "Попередній перегляд форми реєстрації"
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Registration full"
+msgstr "Усі місця зайнято"
+
 #: lib/cab_web/controllers/club_public_controller.ex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
 #: lib/cab_web/controllers/owner_html/event.html.heex
@@ -2515,6 +2507,11 @@ msgstr "Реєстрацію на це засідання закрито."
 #, elixir-autogen, elixir-format
 msgid "Registration is full."
 msgstr "Усі місця зайнято."
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Registration open"
+msgstr "Реєстрація відкрита"
 
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
@@ -2705,6 +2702,11 @@ msgstr "Керування"
 msgid "Run the spar"
 msgstr "Проведення засідання"
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Running"
+msgstr "Триває"
+
 #: lib/cab_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "SIDE"
@@ -2752,6 +2754,26 @@ msgstr "Зберегти обмеження"
 #, elixir-autogen, elixir-format
 msgid "Scan or open"
 msgstr "Скануйте або відкрийте"
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search"
+msgstr "Шукати"
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search clubs by name or city"
+msgstr "Пошук клубу за назвою чи містом"
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Search spars"
+msgstr "Пошук засідань"
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Search tournaments"
+msgstr "Пошук турнірів"
 
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
 #, elixir-autogen, elixir-format
@@ -3065,6 +3087,7 @@ msgstr "Стан"
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
+#: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
@@ -3263,11 +3286,6 @@ msgstr "Запрошення стати головою %{club} скасован�
 #, elixir-autogen, elixir-format
 msgid "The invitation to head %{club} is saved."
 msgstr "Запрошення стати головою %{club} збережено."
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "The latest finished %{events} are shown."
-msgstr "Показано останні завершені %{events}."
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #, elixir-autogen, elixir-format
@@ -4283,11 +4301,6 @@ msgstr "сторінка засідання"
 msgid "spar:"
 msgstr "засідання:"
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "spars"
-msgstr "засідання"
-
 #: lib/cab_web/controllers/me_html.ex
 #, elixir-autogen, elixir-format
 msgid "speaker"
@@ -4394,11 +4407,6 @@ msgstr "щоб зберігати свою історію, розклад і о�
 #, elixir-autogen, elixir-format
 msgid "to register as yourself."
 msgstr "щоб зареєструватися від свого імені."
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "tournaments"
-msgstr "турніри"
 
 #: lib/cab_web/club_profile.ex
 #, elixir-autogen, elixir-format

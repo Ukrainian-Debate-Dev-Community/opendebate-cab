@@ -581,6 +581,11 @@ msgstr ""
 msgid "Answers"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Any status"
+msgstr ""
+
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Archived"
@@ -822,6 +827,7 @@ msgid "City"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
+#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
 msgid "Clear"
 msgstr ""
@@ -930,11 +936,6 @@ msgstr ""
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Clubs, their heads and accounts across cab."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Coming up"
 msgstr ""
 
 #: lib/cab_web/components/layouts/app.html.heex
@@ -1364,6 +1365,7 @@ msgstr ""
 msgid "Finish spar"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/owner_html.ex
 #, elixir-autogen, elixir-format
 msgid "Finished"
@@ -1674,11 +1676,6 @@ msgstr ""
 msgid "Live clubs"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Live now"
-msgstr ""
-
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
 msgid "Logo"
@@ -1905,6 +1902,11 @@ msgstr ""
 
 #: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
+msgid "No club matches %{search}."
+msgstr ""
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
 msgid "No clubs here yet."
 msgstr ""
 
@@ -1917,16 +1919,6 @@ msgstr ""
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
 msgid "No finished spar yet."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No finished spars yet."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No finished tournaments yet."
 msgstr ""
 
 #: lib/cab_web/controllers/me_html/show.html.heex
@@ -1955,17 +1947,11 @@ msgstr ""
 msgid "No results yet."
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No spar is running."
-msgstr ""
-
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "No spars are open for registration right now."
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/home_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars coming up."
@@ -1981,24 +1967,20 @@ msgstr ""
 msgid "No spars open for registration."
 msgstr ""
 
+#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars yet."
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No tournament is running."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No tournaments coming up."
-msgstr ""
-
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
 msgid "No tournaments open for registration."
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "No tournaments yet."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/responses.html.heex
@@ -2050,6 +2032,11 @@ msgstr ""
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing is open for registration."
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing matches - change the search or the filters."
 msgstr ""
 
 #: lib/cab_web/controllers/home_html/index.html.heex
@@ -2234,11 +2221,6 @@ msgstr ""
 #: lib/cab_web/controllers/owner_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Participant limit saved."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Past"
 msgstr ""
 
 #: lib/cab_web/controllers/tour_html/show.html.heex
@@ -2471,6 +2453,11 @@ msgstr ""
 msgid "Registration cancelled."
 msgstr ""
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Registration closed"
+msgstr ""
+
 #: lib/cab_web/controllers/owner_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Registration closed. Drag people into the rooms when ready."
@@ -2489,6 +2476,11 @@ msgstr ""
 msgid "Registration form preview"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Registration full"
+msgstr ""
+
 #: lib/cab_web/controllers/club_public_controller.ex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
 #: lib/cab_web/controllers/owner_html/event.html.heex
@@ -2499,6 +2491,11 @@ msgstr ""
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is full."
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Registration open"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/club.html.heex
@@ -2687,6 +2684,11 @@ msgstr ""
 msgid "Run the spar"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Running"
+msgstr ""
+
 #: lib/cab_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "SIDE"
@@ -2733,6 +2735,26 @@ msgstr ""
 #: lib/cab_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Scan or open"
+msgstr ""
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search"
+msgstr ""
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
+msgid "Search clubs by name or city"
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Search spars"
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "Search tournaments"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
@@ -3047,6 +3069,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
+#: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
@@ -3244,11 +3267,6 @@ msgstr ""
 #: lib/cab_web/controllers/admin_controller.ex
 #, elixir-autogen, elixir-format
 msgid "The invitation to head %{club} is saved."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "The latest finished %{events} are shown."
 msgstr ""
 
 #: lib/cab_web/controllers/account_html/show.html.heex
@@ -4264,11 +4282,6 @@ msgstr ""
 msgid "spar:"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "spars"
-msgstr ""
-
 #: lib/cab_web/controllers/me_html.ex
 #, elixir-autogen, elixir-format
 msgid "speaker"
@@ -4374,11 +4387,6 @@ msgstr ""
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "to register as yourself."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "tournaments"
 msgstr ""
 
 #: lib/cab_web/club_profile.ex
