@@ -576,7 +576,8 @@ defmodule PublicWeb.Site do
     end
   end
 
-  def display_name(user), do: user.name || user.username
+  def display_name(user),
+    do: Cab.Accounts.User.display_name(user, Gettext.get_locale(PublicWeb.Gettext))
 
   def initials(user) do
     user

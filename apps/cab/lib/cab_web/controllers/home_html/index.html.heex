@@ -64,7 +64,7 @@
         </:col>
         <:col :let={invitation} label={gettext("Added by")}>
           {invitation.invited_by &&
-            (invitation.invited_by.name || invitation.invited_by.username)}
+            person_name(invitation.invited_by)}
         </:col>
         <:col :let={invitation}>
           <.link

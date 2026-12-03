@@ -14,8 +14,10 @@ defmodule Cab.Fixtures do
   def user_fixture(attrs \\ %{}) do
     unique = System.unique_integer([:positive])
     {node_user_id, attrs} = Map.pop(attrs, :node_user_id, 1000 + unique)
+    # someone who answered the name question; pass nil to be asked
+    {confirmed, attrs} = Map.pop(attrs, :name_confirmed_at, ~U[2026-01-01 00:00:00Z])
 
-    %User{node_user_id: node_user_id}
+    %User{node_user_id: node_user_id, name_confirmed_at: confirmed}
     |> User.changeset(Map.merge(%{username: "user-#{unique}"}, attrs))
     |> Repo.insert!()
   end

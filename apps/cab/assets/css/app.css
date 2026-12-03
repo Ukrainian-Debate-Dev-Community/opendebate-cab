@@ -544,6 +544,13 @@ input.pick { width:0.9375rem; height:0.9375rem; margin:0 var(--sp-2) 0 0; vertic
 /* ---- a spar's tabs: Spar, You, Run - one place per event, the
    sections by the viewer's part in it ---- */
 .pbody > .filters { margin-bottom:var(--stack); }
+/* the once-only name question, over the page */
+.name-dialog { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:var(--sp-4);
+               background:color-mix(in oklch, var(--ink) 45%, transparent); overflow-y:auto; }
+.name-dialog-card { width:min(32rem, 100%); background:var(--surface); border:1px solid var(--line);
+                    border-radius:var(--r); box-shadow:var(--shadow-sm); }
+.name-dialog-card .pad { display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-4); align-items:baseline;
+                         font-size:var(--step-m1); }
 .spar-tabs { display:flex; gap:var(--sp-6); border-bottom:1px solid var(--line); margin-bottom:var(--stack); }
 .spar-tabs a { padding:var(--sp-2) 0; margin-bottom:-1px; color:var(--muted); font-weight:650;
                text-decoration:none; border-bottom:2px solid transparent; }

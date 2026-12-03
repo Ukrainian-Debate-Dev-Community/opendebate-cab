@@ -113,7 +113,7 @@ defmodule Cab.Invitations do
   defp prefix?(user, query) do
     q = String.downcase(query)
 
-    [user.username | String.split(user.name || "")]
+    [user.username | String.split((user.name || "") <> " " <> (user.name_en || ""))]
     |> Enum.any?(&String.starts_with?(String.downcase(&1), q))
   end
 

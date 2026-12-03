@@ -4451,6 +4451,13 @@
               "null"
             ]
           },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name in English (Latin letters), if the person gave one; pages in English show it instead of the name."
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -4860,6 +4867,13 @@
               "string",
               "null"
             ]
+          },
+          "name_en": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name in English (Latin letters), if the person gave one; pages in English show it instead of the name."
           }
         }
       },
