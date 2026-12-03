@@ -25,7 +25,7 @@ defmodule CabWeb.Api.EventController do
   # across clubs as the viewer may see them (Cab.Events.list/2): the
   # Spars and Tournaments lists, from cab's rows only
   def index(conn, params) do
-    filters = Map.take(params, ~w(kind club format status mine limit))
+    filters = Map.take(params, ~w(kind club q format status mine limit))
 
     with {:ok, events} <- Events.list(conn.assigns.current_user, filters) do
       json(conn, %{events: Enum.map(events, &listed/1)})

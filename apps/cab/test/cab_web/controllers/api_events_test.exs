@@ -108,6 +108,8 @@ defmodule CabWeb.ApiEventsTest do
     assert names(conn, %{kind: "tournament"}) == ["Winter Cup"]
     assert names(conn, %{kind: "spar", status: "open"}) == ["Open night"]
     assert names(conn, %{format: "aus"}) == ["Winter Cup"]
+    assert names(conn, %{q: "winter"}) == ["Winter Cup"]
+    assert names(conn, %{q: "%"}) == []
     assert names(conn, %{status: "full"}) == ["Full night"]
     assert names(conn, %{status: "running"}) == ["Live night"]
     assert names(conn, %{club: private.uuid}) == []

@@ -177,7 +177,8 @@ defmodule Cab.Events.Query do
   public club's events, and a private club's for its members (an admin
   sees all) - latest date first, each with its club and `status`.
   Filters, all optional: `kind` (spar | tournament), `club` (a club
-  uuid), `format` (a `Cab.Format` key: bp | aus), `status` (open | full | closed | running | finished, as
+  uuid), `q` (words in the event's or the club's name), `format` (a
+  `Cab.Format` key: bp | aus), `status` (open | full | closed | running | finished, as
   `stage_of/1` and `full?/1` read the row), `mine` (true: events the
   viewer attends - registered, invited, on a personal link - or runs,
   as an approved head of the club), `limit` (1-#{@limit_max}, default
@@ -251,6 +252,11 @@ defmodule Cab.Events.Query do
     if kind in Event.kinds(),
       do: {:ok, where(query, [event: e], e.kind == ^kind)},
       else: {:error, dgettext("errors", "Unknown kind: spar or tournament.")}
+  end
+
+  defp narrow(query, "q", text, _viewer) when is_binary(text) do
+    pattern = Core.Text.contains(text)
+    {:ok, where(query, [event: e, club: c], ilike(e.name, ^pattern) or ilike(c.name, ^pattern))}
   end
 
   defp narrow(query, "format", format, _viewer) do

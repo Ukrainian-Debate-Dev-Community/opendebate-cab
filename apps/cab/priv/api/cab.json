@@ -2595,6 +2595,15 @@
             "description": "Only this club's events."
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search: events whose name, or whose club's name, contains this text (case-insensitive)."
+          },
+          {
             "name": "format",
             "in": "query",
             "required": false,
