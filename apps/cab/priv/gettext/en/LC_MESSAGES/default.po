@@ -755,10 +755,12 @@ msgid "Cancel or open them in Club Spars below."
 msgstr ""
 
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
+#: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Cancel registration"
 msgstr ""
 
+#: lib/cab_web/controllers/seat_html/show.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
 msgid "Cancel your registration?"
@@ -1463,7 +1465,7 @@ msgstr ""
 
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format
-msgid "Guests need no account: a personal link opens a page of their own with the same Now - and from it the spar's You tab: the seat, the motion and, for a guest adjudicator, the ballot."
+msgid "Guests need no account: a personal link opens the spar's You tab - the seat, the motion and, for a guest adjudicator, the ballot."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html.ex
@@ -1981,11 +1983,6 @@ msgstr ""
 msgid "No spars are open for registration right now."
 msgstr ""
 
-#: lib/cab_web/controllers/home_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "No spars coming up."
-msgstr ""
-
 #: lib/cab_web/controllers/me_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars debated yet."
@@ -2176,11 +2173,6 @@ msgstr ""
 msgid "Open events"
 msgstr ""
 
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "Open my page"
-msgstr ""
-
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open new spar"
@@ -2190,6 +2182,11 @@ msgstr ""
 #: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open the spar"
+msgstr ""
+
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "Open your page for this spar"
 msgstr ""
 
 #: lib/cab_web/event_format.ex
@@ -2280,10 +2277,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/club_public_html.ex
-#: lib/cab_web/controllers/home_html/index.html.heex
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
-#: lib/cab_web/live/home_live.ex
-#: lib/cab_web/tour/pages.ex
 #, elixir-autogen, elixir-format
 msgid "Personal link"
 msgstr ""
@@ -3466,7 +3460,7 @@ msgstr ""
 msgid "This page is not open to your account."
 msgstr ""
 
-#: lib/cab_web/controllers/home_html/index.html.heex
+#: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
 msgstr ""
@@ -3882,11 +3876,6 @@ msgstr ""
 #: lib/cab_web/controllers/event_page_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Your seat, the motion, the ballot and feedback are under"
-msgstr ""
-
-#: lib/cab_web/controllers/home_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Your spar"
 msgstr ""
 
 #: lib/cab/feedback.ex
@@ -4373,11 +4362,6 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html/guest_form_preview.html.heex
 #, elixir-autogen, elixir-format
 msgid "the next spar"
-msgstr ""
-
-#: lib/cab_web/tour.ex
-#, elixir-autogen, elixir-format
-msgid "the personal link page"
 msgstr ""
 
 #: lib/cab_web/tour.ex

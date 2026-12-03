@@ -1,5 +1,5 @@
-<Layouts.app flash={@flash} current_user={@current_user} active={!@guest && "home"}>
-  <.chrome here={if @guest, do: gettext("Personal link"), else: gettext("Home")}></.chrome>
+<Layouts.app flash={@flash} current_user={@current_user} active="home">
+  <.chrome here={gettext("Home")}></.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
@@ -13,13 +13,6 @@
       hidden
     >
     </div>
-
-    <%!-- a guest's home: this link's events only --%>
-    <.banner :if={@guest} kind={:info}>
-      {gettext(
-        "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
-      )}
-    </.banner>
 
     <div :if={!@current_user} class="welcome" id="welcome">
       <h2>{gettext("Welcome to")} <span class="brand-script">cab</span></h2>
@@ -106,16 +99,8 @@
       registering={@registering}
     />
 
-    <%!-- a guest's link events; everyone else the events open for registration --%>
+    <%!-- the events open for registration --%>
     <CabWeb.EventRows.events_table
-      :if={@guest}
-      id="home-events"
-      title={gettext("Your spar")}
-      rows={@events}
-      empty={gettext("No spars coming up.")}
-    />
-    <CabWeb.EventRows.events_table
-      :if={!@guest}
       id="home-events"
       title={gettext("Open events")}
       rows={@events}
@@ -137,7 +122,5 @@
         </div>
       </:filter>
     </CabWeb.EventRows.events_table>
-
-    <CabWeb.MeHTML.feedback_on_me :if={@guest} blocks={@feedback_on_me} />
   </div>
 </Layouts.app>

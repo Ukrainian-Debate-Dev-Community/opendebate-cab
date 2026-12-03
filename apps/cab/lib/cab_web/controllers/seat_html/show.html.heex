@@ -17,6 +17,13 @@
   <div class="pbody">
     <.flash_banners flash={@flash} />
     <.spar_tabs spar={@event} active={:you} you run={@run} />
+
+    <%!-- the page a personal link opens --%>
+    <.banner :if={Map.get(@current_user, :guest, false)} kind={:info} id="you-personal-link">
+      {gettext(
+        "This page is yours through your personal link: keep it, anyone with it acts as you. Sign in with an account to keep your results under your name."
+      )}
+    </.banner>
     <% dot = tab_dot(@seats) %>
     <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
     </div>
@@ -64,6 +71,19 @@
             <span :if={@checked_in}>{gettext("The head has checked you in.")}</span>
             {gettext("Your seat, the motion and the ballot appear here once the draw is out.")}
           </.banner>
+          <%!-- while registration is open: change of plans --%>
+          <.link
+            :if={@state.stage == :signup}
+            id="you-cancel"
+            href={
+              ~p"/c/#{@club.uuid}/s/#{@event.uuid}/signups/#{@my_signup["id"]}/remove?from=club"
+            }
+            method="post"
+            data-confirm={gettext("Cancel your registration?")}
+            class="btn-quiet btn-sm"
+          >
+            {gettext("Cancel registration")}
+          </.link>
       <% end %>
     <% end %>
   </div>

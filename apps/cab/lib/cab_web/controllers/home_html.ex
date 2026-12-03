@@ -1,8 +1,7 @@
 defmodule CabWeb.HomeHTML do
   @moduledoc """
   The home page: Now, invitations, Open events (all, spars or
-  tournaments) with the person's part in each; a welcome for visitors;
-  a personal-link guest's home.
+  tournaments) with the person's part in each; a welcome for visitors.
   """
   use CabWeb, :html
 

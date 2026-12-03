@@ -288,25 +288,30 @@ defmodule CabWeb.GuestLinksTest do
       %{guest: guest, event: event, link: link}
     end
 
-    test "lands on the guest's hub with the guest identity; removed and unknown codes are 404",
+    test "lands on the spar's You with the guest identity; removed and unknown codes are 404",
          %{conn: conn, club: club, event: event, link: link} do
       stub_stage([guest_signup(41, nil)])
 
       conn = get(conn, ~p"/l/#{link.code}")
-      hub = "/l/#{link.code}/hub"
-      assert redirected_to(conn) == hub
+      you = "/spars/#{event.uuid}/you"
+      assert redirected_to(conn) == you
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "anyone with it acts as you"
 
-      # the hub: this link's event, registered, with Cancel
-      html = conn |> get(hub) |> html_response(200)
-      assert html =~ "Personal link"
-      assert html =~ ~s(id="home-events")
+      # the spar's You: the personal-link note, registered, with Cancel
+      html = conn |> get(you) |> html_response(200)
+      assert html =~ ~s(id="you-personal-link")
+      assert html =~ "You are registered for this spar."
       assert html =~ club.name
-      assert html =~ "you are registered"
-      assert html =~ ~s(phx-click="cancel_registration")
+
+      assert html =~
+               ~s(href="/c/#{club.uuid}/s/#{event.uuid}/signups/41/remove?from=club")
+
       # an account's parts are not a guest's
       refute html =~ ~s(id="me-stats")
       refute html =~ ~s(id="my-clubs")
+
+      # the old hub address lands on the same page, through the link
+      assert conn |> get("/l/#{link.code}/hub") |> redirected_to() == you
 
       # the spar page points the guest to their You
       page = conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
@@ -314,8 +319,8 @@ defmodule CabWeb.GuestLinksTest do
       assert page =~ ~s(href="/spars/#{event.uuid}/you")
       refute page =~ "Cancel my registration"
 
-      # another browser holds no identity for the hub: through the link first
-      assert build_conn() |> get(hub) |> redirected_to() == "/l/#{link.code}"
+      # another browser opening the old hub address adopts the link too
+      assert build_conn() |> get("/l/#{link.code}/hub") |> redirected_to() == you
 
       assert conn |> get("/l/#{Cab.Links.Link.generate_code()}") |> response(404)
 
@@ -486,7 +491,7 @@ defmodule CabWeb.GuestLinksTest do
 
       conn = conn |> init_test_session(%{user_id: other.id}) |> get(~p"/l/#{link.code}")
 
-      assert redirected_to(conn) == "/l/#{link.code}/hub"
+      assert redirected_to(conn) == "/spars/#{event.uuid}/you"
       assert Plug.Conn.get_session(conn, :user_id) == link.user_id
     end
 
@@ -495,7 +500,7 @@ defmodule CabWeb.GuestLinksTest do
       stub_stage([guest_signup(41, nil)])
 
       conn = get(conn, ~p"/l/#{link.code}")
-      assert redirected_to(conn) == "/l/#{link.code}/hub"
+      assert redirected_to(conn) == "/spars/#{event.uuid}/you"
       # the browser session now carries the guest identity ...
       assert Plug.Conn.get_session(conn, :user_id) == guest.id
 
@@ -655,7 +660,7 @@ defmodule CabWeb.GuestLinksTest do
       %{guest: guest, event: event, link: link}
     end
 
-    test "the chair guest's hub says the ballot is owed; it is on the spar's You; the form's post stays",
+    test "the chair guest's link opens the spar's You with the ballot; the form's post stays",
          %{conn: conn, club: club, event: event, link: link} do
       test_pid = self()
 
@@ -682,15 +687,9 @@ defmodule CabWeb.GuestLinksTest do
       |> Ecto.Changeset.change(started_at: DateTime.utc_now(:second))
       |> Cab.Repo.update!()
 
-      # the personal link lands on the hub, whose Now says the ballot is
-      # owed; the ballot itself is on the spar's You
+      # the personal link lands on the spar's You, where the ballot is
       conn = get(conn, ~p"/l/#{link.code}")
-      hub = "/l/#{link.code}/hub"
-      assert redirected_to(conn) == hub
-
-      html = conn |> get(hub) |> html_response(200)
-      assert html =~ "Submit the ballot - R1"
-      assert html =~ ~s(href="/spars/#{event.uuid}/you")
+      assert redirected_to(conn) == "/spars/#{event.uuid}/you"
 
       you = conn |> get(~p"/spars/#{event.uuid}/you") |> html_response(200)
       assert you =~ "You adjudicate this room."

@@ -417,7 +417,7 @@ defmodule CabWeb.MeLiveTest do
     assert tab_dot(html) =~ ~s(data-due="false")
   end
 
-  test "a guest chair's link page says the motion is owed; they publish it on the spar's You", %{
+  test "a guest chair's link opens the spar's You; they publish the motion there", %{
     conn: conn
   } do
     head = user_fixture(%{node_user_id: 9})
@@ -427,19 +427,17 @@ defmodule CabWeb.MeLiveTest do
     link = link_fixture(guest, event, participant_id: 90)
     stub_engine(self())
 
-    {:ok, view, html} =
-      conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/l/#{link.code}/hub")
+    # the old hub address goes through the link to the spar's You
+    assert {:error, {:redirect, %{to: you_path}}} =
+             conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/l/#{link.code}/hub")
 
-    assert html =~ "Personal link"
+    assert you_path == "/spars/#{event.uuid}/you"
+
+    {:ok, you, html} =
+      conn |> init_test_session(%{user_id: guest.id}) |> live(you_path)
+
+    assert html =~ ~s(id="you-personal-link")
     refute html =~ ~s(id="me-stats")
-    # the hub's Now: the motion is owed, on the spar's You
-    assert html =~ "Publish the motion - R1"
-    assert html =~ ~s(href="/spars/#{event.uuid}/you")
-    refute html =~ ~s(phx-submit="publish_motion")
-    _ = view
-
-    {:ok, you, _html} =
-      conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/spars/#{event.uuid}/you")
 
     html =
       you

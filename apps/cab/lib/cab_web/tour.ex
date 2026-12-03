@@ -47,7 +47,6 @@ defmodule CabWeb.Tour do
   def where("me-" <> _rest), do: gettext("My page")
   def where("home-" <> _rest), do: gettext("the home page")
   def where("you-" <> _rest), do: gettext("the spar's You tab")
-  def where("guest-hub"), do: gettext("the personal link page")
   def where("owner-club"), do: gettext("the club settings")
   def where("new-spar"), do: gettext("the New spar page")
   def where("owner-members"), do: gettext("the members page")
@@ -378,10 +377,10 @@ defmodule CabWeb.Tour do
         ),
         step(
           more,
-          "guest-hub",
-          "#home-now",
+          "you-guest",
+          "#you-personal-link",
           gettext(
-            "Guests need no account: a personal link opens a page of their own with the same Now - and from it the spar's You tab: the seat, the motion and, for a guest adjudicator, the ballot."
+            "Guests need no account: a personal link opens the spar's You tab - the seat, the motion and, for a guest adjudicator, the ballot."
           ),
           as: gettext("Greta, a guest")
         ),

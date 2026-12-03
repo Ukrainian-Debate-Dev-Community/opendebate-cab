@@ -217,7 +217,7 @@ defmodule CabWeb.Router do
 
   # /l/:code is a guest's permanent personal link - the code IS the identity:
   # opening it signs the browser session in as the guest and lands
-  # on their hub (/l/:code/hub), where their cancel/ballot/feedback
+  # on the spar's You (/spars/:uuid/you), where their cancel/ballot/feedback
   # actions work by that identity.
   scope "/", CabWeb do
     pipe_through :browser
@@ -230,10 +230,8 @@ defmodule CabWeb.Router do
     get "/l/:code", GuestLinkController, :show
     post "/l/:code/claim", GuestLinkController, :claim
 
-    # the guest's hub: My page for that link's events, live
-    live_session :guest_hub, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :guest_link}] do
-      live "/l/:code/hub", HomeLive, :guest
-    end
+    # the old hub: the guest's spar page now
+    get "/l/:code/hub", GuestLinkController, :show
   end
 
   # JSON API over the same contexts (club creation is admin-only:

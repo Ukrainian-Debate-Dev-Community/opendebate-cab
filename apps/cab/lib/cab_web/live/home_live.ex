@@ -10,9 +10,6 @@ defmodule CabWeb.HomeLive do
   action - Register (the club's questions open here), Cancel, Run.
   Anonymous: a welcome and the public open events. The events a person sits
   in or runs push changes, so the page follows without a reload.
-
-  `/l/:code/hub` (`:guest`) is a personal-link guest's home: Now and
-  their link's events, the feedback on their adjudication.
   """
   use CabWeb, :live_view
 
@@ -25,8 +22,7 @@ defmodule CabWeb.HomeLive do
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
-    guest? = socket.assigns.live_action == :guest
-    memberships = if user && !guest?, do: Clubs.list_user_memberships(user), else: []
+    memberships = if user, do: Clubs.list_user_memberships(user), else: []
     schedule = if user, do: Events.user_schedule(user), else: []
 
     if connected?(socket) and user do
@@ -38,15 +34,13 @@ defmodule CabWeb.HomeLive do
     {:ok,
      socket
      |> assign(
-       guest: guest?,
        memberships: memberships,
        schedule: schedule,
-       invitations: if(user && !guest?, do: Invitations.for_user(user), else: []),
-       feedback_on_me: if(guest?, do: guest_feedback_on_me(user, schedule), else: []),
+       invitations: if(user, do: Invitations.for_user(user), else: []),
        # the registration form open on the page: %{event, kind, fields, values, errors}
        registering: nil,
        show: "all",
-       page_title: if(guest?, do: gettext("Personal link"), else: gettext("Home"))
+       page_title: gettext("Home")
      )
      |> load_now()}
   end
@@ -92,33 +86,12 @@ defmodule CabWeb.HomeLive do
 
   defp load_now(socket) do
     socket = CabWeb.Seats.load(socket)
-    %{current_user: user, seats: seats, guest: guest?} = socket.assigns
-    assign(socket, :inbox, Events.inbox(user, seats, heads?: not guest?))
+    %{current_user: user, seats: seats} = socket.assigns
+    assign(socket, :inbox, Events.inbox(user, seats, heads?: not Map.get(user, :guest, false)))
   end
 
   # Open events: open for registration, the soonest first; each row says
-  # the person's part and what they can do. A guest sees their link's events.
-  defp load_events(%{assigns: %{guest: true}} = socket) do
-    rows =
-      for %{event: event, club: club} <- socket.assigns.schedule do
-        event = %{event | club: club}
-        status = Events.status(event)
-
-        %{
-          event: event,
-          club: club,
-          status: status,
-          registered: true,
-          checked_in: false,
-          head: false,
-          registerable: false,
-          cancellable: status in [:open, :full]
-        }
-      end
-
-    assign(socket, :events, rows)
-  end
-
+  # the person's part and what they can do
   defp load_events(socket) do
     %{current_user: user, schedule: schedule, memberships: memberships, show: show} =
       socket.assigns
@@ -147,23 +120,5 @@ defmodule CabWeb.HomeLive do
         event <- Events.list_for_club(club),
         is_nil(event.finished_at),
         do: event
-  end
-
-  # a guest who adjudicated: the feedback on them in their finished
-  # link events, anonymous, as My page shows an account's
-  defp guest_feedback_on_me(user, schedule) do
-    for %{event: event, club: club} <- schedule,
-        event.finished_at != nil,
-        event = %{event | club: club},
-        {:ok, state} <- [Events.state(event)],
-        entries = Cab.Feedback.on_adjudicator(event, state, user),
-        entries != [] do
-      %{
-        event: event,
-        state: state,
-        entries: entries,
-        average: Cab.Feedback.my_average(event, state, user)
-      }
-    end
   end
 end
