@@ -21,7 +21,7 @@
       >
         <:col :let={request} label={gettext("Who")}>
           {request.user.username}
-          <.sub :if={request.user.name}>{request.user.name}</.sub>
+          <.sub :if={request.user.name}>{person_name(request.user)}</.sub>
         </:col>
         <:col :let={request} label={gettext("Answers")}>
           <Ui.FormComponents.form_answers answers={request.answers} />
@@ -57,7 +57,7 @@
       <.table id="members-list" rows={@members} empty={gettext("No members yet.")}>
         <:col :let={membership} label={gettext("Member")}>
           {membership.user.username}
-          <.sub :if={membership.user.name}>{membership.user.name}</.sub>
+          <.sub :if={membership.user.name}>{person_name(membership.user)}</.sub>
         </:col>
         <:col :let={membership} label={gettext("Role")}>{role_word(membership.role)}</:col>
         <:col :let={membership} label={gettext("Answers")}>

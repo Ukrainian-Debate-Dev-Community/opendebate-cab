@@ -32,7 +32,7 @@
           phx-click="add_member"
           phx-value-id={user.id}
         >
-          {user.name || user.username} <span>{gettext("member")}</span>
+          {person_name(user)} <span>{gettext("member")}</span>
         </button>
         <button
           :for={user <- @suggestions.users}
@@ -40,7 +40,7 @@
           phx-click="invite"
           phx-value-id={user.id}
         >
-          {user.name || user.username}
+          {person_name(user)}
           <span>{gettext("registered user, will accept on their home page")}</span>
         </button>
         <div :if={@suggestions.guest} class="guest-offer">

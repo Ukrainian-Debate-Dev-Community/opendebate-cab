@@ -51,5 +51,5 @@ defmodule CabWeb.Api.PeopleController do
     end
   end
 
-  defp person(user), do: %{username: user.username, name: user.name}
+  defp person(user), do: %{username: user.username, name: user.name, name_en: user.name_en}
 end

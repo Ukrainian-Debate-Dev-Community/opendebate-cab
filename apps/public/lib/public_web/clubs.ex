@@ -31,7 +31,7 @@ defmodule PublicWeb.Clubs do
   def head_name(club) do
     case Enum.find(Cab.Clubs.list_members(club), &(&1.role == "head")) do
       nil -> nil
-      m -> m.user.name || m.user.username
+      m -> PublicWeb.Site.display_name(m.user)
     end
   end
 

@@ -28,7 +28,7 @@ defmodule PublicWeb.Manage.PeopleController do
         |> put_flash(
           :info,
           gettext("%{name} can now manage the site. Send them the link %{link}.",
-            name: user.name || user.username,
+            name: PublicWeb.Site.display_name(user),
             link: PublicWeb.Endpoint.url() <> ~p"/manage"
           )
         )

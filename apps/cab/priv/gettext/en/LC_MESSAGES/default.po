@@ -1015,6 +1015,11 @@ msgstr ""
 
 #: lib/cab_web/controllers/account_controller.ex
 #, elixir-autogen, elixir-format
+msgid "Could not save the name."
+msgstr ""
+
+#: lib/cab_web/controllers/account_controller.ex
+#, elixir-autogen, elixir-format
 msgid "Could not save the profile."
 msgstr ""
 
@@ -1097,6 +1102,11 @@ msgstr ""
 #: lib/cab_web/controllers/account_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Debated as a guest? Paste that spar's personal link to move its results onto this account."
+msgstr ""
+
+#: lib/cab_web/components/ui.ex
+#, elixir-autogen, elixir-format
+msgid "Debaters and club heads see it on rosters, draws and results. Please use your real name."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html.ex
@@ -1547,6 +1557,11 @@ msgstr ""
 msgid "How accurate was the adjudicator's call?"
 msgstr ""
 
+#: lib/cab_web/components/ui.ex
+#, elixir-autogen, elixir-format
+msgid "How should your name show?"
+msgstr ""
+
 #: lib/cab/feedback.ex
 #, elixir-autogen, elixir-format
 msgid "How was the adjudicator's reasoning?"
@@ -1638,6 +1653,11 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html/members.html.heex
 #, elixir-autogen, elixir-format
 msgid "Join requests (%{count})"
+msgstr ""
+
+#: lib/cab_web/components/ui.ex
+#, elixir-autogen, elixir-format
+msgid "Keep it as it is"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/delete_event.html.heex
@@ -2214,6 +2234,12 @@ msgstr ""
 msgid "Optional — when the spar is planned to start, in your time zone."
 msgstr ""
 
+#: lib/cab_web/components/ui.ex
+#: lib/cab_web/controllers/account_html/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "Optional, in Latin letters - shown on pages in English."
+msgstr ""
+
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #, elixir-autogen, elixir-format
 msgid "Optional. PNG, JPEG or WebP, at most 1 MB; a square image looks best."
@@ -2743,6 +2769,7 @@ msgstr ""
 msgid "Same person's other account"
 msgstr ""
 
+#: lib/cab_web/components/ui.ex
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/me_html/answers.html.heex
 #: lib/cab_web/controllers/owner_html/club.html.heex
@@ -3149,6 +3176,11 @@ msgstr ""
 #: lib/cab_web/controllers/signin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Terms"
+msgstr ""
+
+#: lib/cab_web/controllers/account_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Thank you - your name is saved."
 msgstr ""
 
 #: lib/cab_web/tour.ex
@@ -3773,6 +3805,11 @@ msgstr ""
 msgid "You are registered."
 msgstr ""
 
+#: lib/cab_web/components/ui.ex
+#, elixir-autogen, elixir-format
+msgid "You can change it any time in Account settings."
+msgstr ""
+
 #: lib/cab_web/controllers/account_html/merge.html.heex
 #, elixir-autogen, elixir-format
 msgid "You can keep the two accounts apart, or merge them into one."
@@ -3846,10 +3883,19 @@ msgstr ""
 msgid "Your link to %{event}"
 msgstr ""
 
+#: lib/cab_web/components/ui.ex
+#: lib/cab_web/controllers/account_controller.ex
 #: lib/cab_web/controllers/owner_html/guest_form.html.heex
 #: lib/cab_web/controllers/registration_html.ex
 #, elixir-autogen, elixir-format
 msgid "Your name"
+msgstr ""
+
+#: lib/cab_web/components/ui.ex
+#: lib/cab_web/controllers/account_controller.ex
+#: lib/cab_web/controllers/account_html/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "Your name in English"
 msgstr ""
 
 #: lib/cab_web/controllers/event_page_html/show.html.heex
