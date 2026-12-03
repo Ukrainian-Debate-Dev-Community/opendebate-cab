@@ -15,7 +15,7 @@ defmodule PublicWeb.Endpoint do
   plug Plug.Static, at: "/", from: :ui, gzip: false, only: ~w(fonts)
   plug Ui.TenantStatic
   plug Plug.Static, at: "/", from: :public, gzip: false, only: PublicWeb.static_paths()
-  plug PublicWeb.UploadsStatic
+  plug Ui.UploadsStatic, uploads: Public.Uploads
 
   if code_reloading? do
     plug Phoenix.CodeReloader
