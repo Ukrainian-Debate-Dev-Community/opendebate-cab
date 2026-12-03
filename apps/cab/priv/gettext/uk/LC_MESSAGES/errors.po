@@ -363,6 +363,11 @@ msgstr "Невідомий фільтр: %{key}."
 
 #: lib/cab/events/query.ex
 #, elixir-autogen, elixir-format
+msgid "Unknown format."
+msgstr "Невідомий формат."
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
 msgid "Unknown kind: spar or tournament."
 msgstr "Невідомий вид: засідання або турнір."
 
