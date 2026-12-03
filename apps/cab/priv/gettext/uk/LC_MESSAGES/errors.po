@@ -41,8 +41,8 @@ msgstr "%{name} вже сидить у кімнаті. Видалити можн
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "A finished spar cannot be cancelled."
-msgstr "Завершене засідання не можна скасувати."
+msgid "A finished spar cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
+msgstr "Завершене засідання не можна видалити: його результати лишаються в історії клубу. Якщо його треба прибрати, зверніться до адміністратора."
 
 #: lib/cab/events/rooms.ex
 #, elixir-autogen, elixir-format
