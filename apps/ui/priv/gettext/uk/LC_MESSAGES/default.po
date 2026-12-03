@@ -26,6 +26,11 @@ msgstr "Додати поле"
 msgid "Add images"
 msgstr "Додати зображення"
 
+#: lib/ui/components.ex
+#, elixir-autogen, elixir-format
+msgid "All"
+msgstr "Усі"
+
 #: lib/ui/form_components.ex
 #, elixir-autogen, elixir-format
 msgid "Always asked. You can choose whether it is required and give it a hint."

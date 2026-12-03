@@ -17,6 +17,31 @@ defmodule CabWeb.ClubProfile do
     Enum.map(keys ++ kept ++ ["other"], &{format(&1), &1})
   end
 
+  @doc """
+  The directory's filters as `{value, label}` pairs, as the public site
+  offers them: only what some of `clubs` name - their formats (in cab's
+  order), languages and audiences.
+  """
+  def filter_choices(:format, clubs),
+    do: for(key <- Cab.Clubs.formats_named(clubs), do: {key, capital(format(key))})
+
+  def filter_choices(:language, clubs),
+    do: for(key <- named(clubs, :languages, ~w(uk en)), do: {key, capital(language(key))})
+
+  def filter_choices(:audience, clubs),
+    do:
+      for(
+        key <- named(clubs, :audiences, ~w(school university open)),
+        do: {key, capital(audience(key))}
+      )
+
+  defp named(clubs, field, keys) do
+    named = MapSet.new(Enum.flat_map(clubs, &(Map.get(&1, field) || [])))
+    Enum.filter(keys, &MapSet.member?(named, &1))
+  end
+
+  defp capital(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
+
   def language_options, do: Enum.map(Club.languages(), &{language(&1), &1})
   def audience_options, do: Enum.map(Club.audiences(), &{audience(&1), &1})
 

@@ -1,0 +1,90 @@
+<Layouts.app flash={@flash} current_user={@current_user} active={to_string(@live_action)}>
+  <.chrome here={@page_title}></.chrome>
+
+  <div class="pbody">
+    <.flash_banners flash={@flash} />
+
+    <%!-- the search and the club as you type and pick; the pills patch --%>
+    <form
+      class="filters"
+      id="events-filters"
+      role="search"
+      phx-change="filter"
+      phx-submit="filter"
+    >
+      <div class="inline-field">
+        <span>{gettext("Search")}</span>
+        <span class="inline-row">
+          <input
+            type="search"
+            name="q"
+            value={@filters["q"]}
+            class="input"
+            aria-label={gettext("The event's or the club's name")}
+            placeholder={gettext("The event's or the club's name")}
+            phx-debounce="300"
+            autocomplete="off"
+            id="events-filter-q"
+          />
+        </span>
+      </div>
+      <div class="inline-field">
+        <span>{gettext("Club")}</span>
+        <span class="inline-row">
+          <select name="club" class="input" id="events-filter-club" aria-label={gettext("Club")}>
+            <option value="">{gettext("All clubs")}</option>
+            <option
+              :for={club <- @clubs}
+              value={club.uuid}
+              selected={@filters["club"] == club.uuid}
+            >
+              {club.name}
+            </option>
+          </select>
+        </span>
+      </div>
+      <.filter_pills
+        id="events-filter-status"
+        name="status"
+        label={gettext("Status")}
+        values={statuses()}
+        filters={@filters}
+        path={path(@live_action)}
+        patch
+      />
+      <.filter_pills
+        id="events-filter-format"
+        name="format"
+        label={gettext("Format")}
+        values={formats()}
+        filters={@filters}
+        path={path(@live_action)}
+        patch
+      />
+      <.filter_pills
+        :if={@current_user}
+        id="events-filter-mine"
+        name="mine"
+        label={gettext("Whose")}
+        all={gettext("Everyone's")}
+        values={[{"true", gettext("Mine")}]}
+        filters={@filters}
+        path={path(@live_action)}
+        patch
+      />
+    </form>
+
+    <CabWeb.EventRows.register_form
+      :if={@registering}
+      id="events-register-form"
+      registering={@registering}
+    />
+
+    <CabWeb.EventRows.events_table
+      id="events"
+      title={@page_title}
+      rows={@rows}
+      empty={empty(@live_action, set(@filters))}
+    />
+  </div>
+</Layouts.app>

@@ -64,8 +64,8 @@ defmodule CabWeb.Ui do
 
   @doc """
   The left sidenav - ONLY navigation: brand script cap -> home, plain
-  place-name items for the current context (global: Home / Clubs /
-  Standings / + Admin for admins; club: Club / Events (the head's) /
+  place-name items for the current context (global: Home / Spars /
+  Tournaments / Clubs / Standings / + Admin for admins; club: Club / Events (the head's) /
   Standings / Members) and the profile block
   pinned to the bottom (avatar initials + username -> My page, sign
   out; anonymous: Sign in). No badges, counters or suffixes; the
@@ -124,6 +124,13 @@ defmodule CabWeb.Ui do
           />
         <% else %>
           <.nav_item active={@active} key="home" href={~p"/"} label={gettext("Home")} />
+          <.nav_item active={@active} key="spars" href={~p"/spars"} label={gettext("Spars")} />
+          <.nav_item
+            active={@active}
+            key="tournaments"
+            href={~p"/tournaments"}
+            label={gettext("Tournaments")}
+          />
           <.nav_item active={@active} key="clubs" href={~p"/clubs"} label={gettext("Clubs")} />
           <.nav_item
             active={@active}

@@ -71,4 +71,12 @@ defmodule Core.TextTest do
       refute Text.blank?(" a ")
     end
   end
+
+  describe "contains/1" do
+    test "a LIKE pattern for text containing the trimmed value, its own characters literal" do
+      assert Text.contains(" spar ") == "%spar%"
+      assert Text.contains("50%_off\\") == "%50\\%\\_off\\\\%"
+      assert Text.contains(nil) == "%%"
+    end
+  end
 end

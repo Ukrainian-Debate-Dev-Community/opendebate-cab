@@ -361,6 +361,11 @@ msgstr ""
 
 #: lib/cab/events/query.ex
 #, elixir-autogen, elixir-format
+msgid "Unknown format."
+msgstr ""
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
 msgid "Unknown kind: spar or tournament."
 msgstr ""
 

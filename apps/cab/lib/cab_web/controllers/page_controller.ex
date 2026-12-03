@@ -1,30 +1,6 @@
 defmodule CabWeb.PageController do
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Events}
-
-  # GET /clubs - the clubs directory with each club's next event, the
-  # same for everyone; signed in, a banner points at an event open in
-  # one of my clubs
-  def clubs(conn, _params) do
-    clubs = Clubs.list_clubs()
-    next = Events.next_by_club(clubs)
-
-    open_club =
-      case conn.assigns.current_user do
-        nil -> nil
-        user -> find_open_club(Clubs.list_user_memberships(user), next)
-      end
-
-    render(conn, :clubs,
-      clubs: clubs,
-      member_counts: Clubs.member_counts(Enum.map(clubs, & &1.id)),
-      tonight: next,
-      open_club: open_club,
-      page_title: gettext("Clubs")
-    )
-  end
-
   # GET /policy - how cab handles personal data
   def policy(conn, _params), do: legal(conn, "policy", gettext("Policy"))
 
@@ -33,17 +9,6 @@ defmodule CabWeb.PageController do
 
   # GET /privacy - the policy's old address
   def privacy_moved(conn, _params), do: redirect(conn, to: ~p"/policy")
-
-  # The first of my clubs with an event open right now (registration
-  # or running), for the banner above the directory.
-  defp find_open_club(memberships, next) do
-    Enum.find_value(memberships, fn membership ->
-      case membership.status == "approved" && next[membership.club_id] do
-        {_session, stage, _rooms} when stage in [:signup, :running] -> membership.club
-        _ -> nil
-      end
-    end)
-  end
 
   # Policy and Terms are the deployment's documents, not cab's: one
   # Markdown file per language in the configured legal_dir, read on each

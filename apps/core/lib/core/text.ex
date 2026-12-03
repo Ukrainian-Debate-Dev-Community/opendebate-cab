@@ -64,6 +64,14 @@ defmodule Core.Text do
   @doc "Is nothing visible typed?"
   def blank?(value), do: trim(value) == ""
 
+  @doc """
+  A LIKE pattern matching text that contains `value` (trimmed), with
+  the pattern's own characters (`%`, `_`, `\\`) taken literally - for
+  `ilike/2` searches.
+  """
+  def contains(value),
+    do: "%" <> String.replace(trim(value), ~r/[\\%_]/, fn char -> "\\" <> char end) <> "%"
+
   defp empty(opts) do
     if opts[:required], do: {:error, :required}, else: {:ok, nil}
   end

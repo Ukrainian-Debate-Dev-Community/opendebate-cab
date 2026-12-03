@@ -7,6 +7,7 @@ defmodule CabWeb.ClubProfileTest do
   use CabWeb.ConnCase, async: true
 
   import Cab.Fixtures
+  import Phoenix.LiveViewTest
 
   defp log_in(conn, user), do: init_test_session(conn, %{user_id: user.id})
 
@@ -131,6 +132,39 @@ defmodule CabWeb.ClubProfileTest do
 
     directory = conn |> get(~p"/clubs") |> html_response(200)
     assert directory =~ "Australs"
+  end
+
+  test "the directory filters as the public site does: city, format, language, audience",
+       %{conn: conn, head: head, club: club} do
+    {:ok, _} = Cab.Clubs.update_club(club, %{formats: ["bp"], languages: ["uk"]})
+
+    {:ok, _} =
+      head
+      |> club_fixture(%{name: "Lviv Debaters", city: "Lviv"})
+      |> Cab.Clubs.update_club(%{formats: ["aus"], audiences: ["school"]})
+
+    page = conn |> get(~p"/clubs?city=Lviv") |> html_response(200)
+    assert page =~ "Lviv Debaters"
+    refute page =~ ~s(href="/c/#{club.uuid}")
+    # the pills keep the city
+    assert page =~ ~s(href="/clubs?city=Lviv&amp;format=aus")
+
+    page = conn |> get(~p"/clubs?format=bp&language=uk") |> html_response(200)
+    assert page =~ club.name
+    refute page =~ "Lviv Debaters"
+
+    assert conn |> get(~p"/clubs?audience=university") |> html_response(200) =~
+             "No club matches these filters."
+
+    # live: the city as it is picked, the pills patch, no reload
+    {:ok, view, _html} = live(conn, ~p"/clubs?format=aus")
+
+    view
+    |> element("#clubs-filters")
+    |> render_change(%{"city" => "Lviv"})
+
+    assert_patch(view, "/clubs?city=Lviv&format=aus")
+    assert render(view) =~ "Lviv Debaters"
   end
 
   test "GET /api/cab/v1/clubs lists every club that is not archived, public profile only",

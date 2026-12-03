@@ -1,8 +1,8 @@
 defmodule CabWeb.HomeLiveTest do
   @moduledoc """
-  The home page, where people live: the events in two columns (spars,
-  tournaments) as the viewer may see them, each with their part and one
-  action; My page keeps only the person's record.
+  The home page, where people live: Open events - the events open for
+  registration the viewer may see, all, spars or tournaments - each with
+  their part and one action; My page keeps only the person's record.
   """
   use CabWeb.ConnCase, async: false
 
@@ -45,19 +45,50 @@ defmodule CabWeb.HomeLiveTest do
     %{head: head, club: club, spar: spar, cup: cup, hidden: hidden, done: done}
   end
 
-  test "visitors see the welcome and the public events, spars and tournaments apart",
+  test "visitors see the welcome and the open events; the filter shows spars or tournaments",
        %{conn: conn, spar: spar, cup: cup} do
     {:ok, view, html} = live(conn, ~p"/")
 
     assert html =~ ~s(id="welcome")
-    assert has_element?(view, "#home-spars", "Thursday spar")
-    assert has_element?(view, "#home-tournaments", "Winter Cup")
-    refute has_element?(view, "#home-spars", "Winter Cup")
-    # finished events and members-only clubs stay off the columns
+    assert has_element?(view, "#home-events", "Thursday spar")
+    assert has_element?(view, "#home-events", "Winter Cup")
+    assert has_element?(view, ~s(#home-show a.on[href="/"]))
+    # finished events and members-only clubs stay off it
     refute html =~ "Old night"
     refute html =~ "Members night"
     assert html =~ ~s(href="/spars/#{spar.uuid}")
     assert html =~ ~s(href="/spars/#{cup.uuid}")
+
+    assert has_element?(view, ~s(#home-show a[href="/?show=tournaments"]))
+
+    {:ok, view, _html} = live(conn, ~p"/?show=tournaments")
+    assert has_element?(view, ~s(#home-show a.on[href="/?show=tournaments"]))
+    assert has_element?(view, "#home-events", "Winter Cup")
+    refute has_element?(view, "#home-events", "Thursday spar")
+    assert has_element?(view, ~s(#home-events a[href="/tournaments"]))
+
+    {:ok, view, _html} = live(conn, ~p"/?show=spars")
+    assert has_element?(view, "#home-events", "Thursday spar")
+    refute has_element?(view, "#home-events", "Winter Cup")
+  end
+
+  test "only events open for registration show", %{conn: conn, club: club} do
+    event_fixture(club,
+      name: "Closed night",
+      signups_closed_at: DateTime.utc_now(:second),
+      engine_event_id: 15
+    )
+
+    event_fixture(club,
+      name: "Live night",
+      started_at: DateTime.utc_now(:second),
+      engine_event_id: 16
+    )
+
+    {:ok, _view, html} = live(conn, ~p"/")
+    assert html =~ "Thursday spar"
+    refute html =~ "Closed night"
+    refute html =~ "Live night"
   end
 
   test "a member sees Register; the head sees Run and that they run it",
@@ -70,7 +101,7 @@ defmodule CabWeb.HomeLiveTest do
 
     {:ok, view, html} = conn |> init_test_session(%{user_id: head.id}) |> live(~p"/")
     assert html =~ "you run it"
-    assert has_element?(view, ~s(#home-spars a[href="/spars/#{spar.uuid}/run"]))
+    assert has_element?(view, ~s(#home-events a[href="/spars/#{spar.uuid}/run"]))
     # the head's members-only club shows on their home
     assert html =~ "Members night"
     refute html =~ ~s(id="welcome")
@@ -83,7 +114,7 @@ defmodule CabWeb.HomeLiveTest do
 
     assert html =~ ~s(href="/account")
     refute html =~ ~s(id="home-now")
-    refute html =~ ~s(id="home-spars")
+    refute html =~ ~s(id="home-events")
     refute html =~ ~s(phx-click="open_register")
   end
 end

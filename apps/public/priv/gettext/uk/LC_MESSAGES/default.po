@@ -94,7 +94,6 @@ msgid "Admins only. Turn it off to keep every event off the public site."
 msgstr "Лише для адміністраторів. Вимкніть, щоб жодна подія не потрапляла на публічний сайт."
 
 #: lib/public_web/controllers/calendar_html.ex
-#: lib/public_web/controllers/club_html.ex
 #: lib/public_web/controllers/news_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "All"
@@ -1235,11 +1234,6 @@ msgstr "вересня"
 #, elixir-autogen, elixir-format
 msgid "Share this article"
 msgstr "Поділитися статтею"
-
-#: lib/public_web/controllers/club_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Show"
-msgstr "Показати"
 
 #: lib/public_web/components/site.ex
 #, elixir-autogen, elixir-format

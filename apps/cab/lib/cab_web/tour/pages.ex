@@ -32,6 +32,9 @@ defmodule CabWeb.Tour.Pages do
     {CabWeb.PageHTML, :clubs,
      base(Demo.newcomer(), nil, :public, %{
        clubs: [club],
+       all_clubs: [club],
+       cities: [],
+       filters: %{},
        member_counts: %{club.id => length(Demo.members())},
        tonight: %{club.id => {Demo.event(:signup), :signup, 0}},
        open_club: nil,
@@ -284,8 +287,8 @@ defmodule CabWeb.Tour.Pages do
        inbox: Cab.Events.inbox(user, seats, heads?: false),
        invitations: [],
        registering: registering,
-       spars: [row],
-       tournaments: [],
+       events: [row],
+       show: "all",
        feedback_on_me: [],
        page_title: if(guest?, do: gettext("Personal link"), else: gettext("Home"))
      })}

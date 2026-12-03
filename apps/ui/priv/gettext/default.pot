@@ -26,6 +26,11 @@ msgstr ""
 msgid "Add images"
 msgstr ""
 
+#: lib/ui/components.ex
+#, elixir-autogen, elixir-format
+msgid "All"
+msgstr ""
+
 #: lib/ui/form_components.ex
 #, elixir-autogen, elixir-format
 msgid "Always asked. You can choose whether it is required and give it a hint."

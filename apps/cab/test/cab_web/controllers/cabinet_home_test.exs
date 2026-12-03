@@ -327,7 +327,7 @@ defmodule CabWeb.CabinetHomeTest do
 
     html = conn |> log_in(user) |> get(~p"/") |> html_response(200)
 
-    assert html =~ ~s(id="home-spars")
+    assert html =~ ~s(id="home-events")
     assert html =~ "you are registered"
     # one row per event, across clubs - membership not required
     assert html =~ ~s(href="/spars/#{s1.uuid}")

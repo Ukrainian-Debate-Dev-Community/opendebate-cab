@@ -300,7 +300,7 @@ defmodule CabWeb.GuestLinksTest do
       # the hub: this link's event, registered, with Cancel
       html = conn |> get(hub) |> html_response(200)
       assert html =~ "Personal link"
-      assert html =~ ~s(id="home-spars")
+      assert html =~ ~s(id="home-events")
       assert html =~ club.name
       assert html =~ "you are registered"
       assert html =~ ~s(phx-click="cancel_registration")

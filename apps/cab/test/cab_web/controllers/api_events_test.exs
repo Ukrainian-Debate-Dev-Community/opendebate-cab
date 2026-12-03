@@ -39,7 +39,14 @@ defmodule CabWeb.ApiEventsTest do
         engine_event_id: 14
       )
 
-    cup = event_fixture(public, name: "Winter Cup", kind: "tournament", engine_event_id: 15)
+    cup =
+      event_fixture(public,
+        name: "Winter Cup",
+        kind: "tournament",
+        format: "aus",
+        engine_event_id: 15
+      )
+
     hidden = event_fixture(private, name: "Members night", engine_event_id: 16)
 
     %{
@@ -100,6 +107,9 @@ defmodule CabWeb.ApiEventsTest do
   } do
     assert names(conn, %{kind: "tournament"}) == ["Winter Cup"]
     assert names(conn, %{kind: "spar", status: "open"}) == ["Open night"]
+    assert names(conn, %{format: "aus"}) == ["Winter Cup"]
+    assert names(conn, %{q: "winter"}) == ["Winter Cup"]
+    assert names(conn, %{q: "%"}) == []
     assert names(conn, %{status: "full"}) == ["Full night"]
     assert names(conn, %{status: "running"}) == ["Live night"]
     assert names(conn, %{club: private.uuid}) == []
@@ -107,6 +117,7 @@ defmodule CabWeb.ApiEventsTest do
 
     assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?kind=match") |> json_response(422)
     assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?status=soon") |> json_response(422)
+    assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?format=wsdc") |> json_response(422)
     # a parameter it does not know is ignored, as query strings go
     assert names(conn, %{sort: "name"}) == names(conn)
   end

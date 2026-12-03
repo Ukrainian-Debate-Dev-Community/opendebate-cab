@@ -1,26 +1,33 @@
 defmodule CabWeb.HomeHTML do
   @moduledoc """
-  The home page: Now, invitations, the events in two columns (spars,
+  The home page: Now, invitations, Open events (all, spars or
   tournaments) with the person's part in each; a welcome for visitors;
   a personal-link guest's home.
   """
   use CabWeb, :html
-
-  import Ui.FormComponents,
-    only: [
-      answer_name: 1,
-      block_type: 1,
-      field_label: 1,
-      input_type: 1,
-      placeholder: 1,
-      prompt: 1
-    ]
 
   embed_templates "home_html/*"
 
   @doc "The home page's dot: owed as Now says (a head's work too), news from the seats."
   def tab_dot(seats, inbox),
     do: %{CabWeb.SeatHTML.tab_dot(seats) | due: Enum.any?(inbox, & &1.due)}
+
+  # Open events' filter, and where its whole list is
+  defp shows,
+    do: [
+      {"spars", gettext("Spars")},
+      {"tournaments", gettext("Tournaments")}
+    ]
+
+  defp open_empty("spars"), do: gettext("No spars open for registration.")
+  defp open_empty("tournaments"), do: gettext("No tournaments open for registration.")
+  defp open_empty(_all), do: gettext("Nothing is open for registration.")
+
+  defp more_path("tournaments"), do: ~p"/tournaments"
+  defp more_path(_spars_or_all), do: ~p"/spars"
+
+  defp more_label("tournaments"), do: gettext("All tournaments")
+  defp more_label(_spars_or_all), do: gettext("All spars")
 
   # Now's lines: what to do, and where (the event's You, or the head's Run)
   defp inbox_text(%{kind: :publish_motion, room: room}),
@@ -65,75 +72,4 @@ defmodule CabWeb.HomeHTML do
 
   defp inbox_id(%{kind: kind, event: event, room: room}),
     do: "now-#{kind}-#{event.uuid}" <> if(room, do: "-#{room["id"]}", else: "")
-
-  # an event's status, as the columns write it
-  defp status_words(:open), do: gettext("registration open")
-  defp status_words(:full), do: gettext("registration full")
-  defp status_words(:closed), do: gettext("registration closed")
-  defp status_words(:running), do: gettext("running")
-  defp status_words(:finished), do: gettext("finished")
-
-  # the person's part in it, if any
-  defp part_words(%{head: true}), do: gettext("you run it")
-  defp part_words(%{registered: true, checked_in: true}), do: gettext("you are checked in")
-  defp part_words(%{registered: true}), do: gettext("you are registered")
-  defp part_words(_row), do: nil
-
-  attr :id, :string, required: true
-  attr :title, :string, required: true
-  attr :rows, :list, required: true
-  attr :empty, :string, required: true
-
-  # one column of events: name and club, when, status and the person's
-  # part, one action - Register, Cancel, Run - or the event page
-  defp events_column(assigns) do
-    ~H"""
-    <.section id={@id} title={@title}>
-      <.table id={@id <> "-list"} rows={@rows} empty={@empty}>
-        <:col :let={row} label={gettext("Event")}>
-          <.link navigate={spar_path(row.event)}>{row.event.name || row.club.name}</.link>
-          <.sub>
-            {row.club.name}
-            <span :if={row.event.scheduled_at}>
-              · <.local_time at={row.event.scheduled_at} as={:short} />
-            </span>
-          </.sub>
-        </:col>
-        <:col :let={row} label={gettext("Status")}>
-          {status_words(row.status)}
-          <.sub :if={part_words(row)}>{part_words(row)}</.sub>
-        </:col>
-        <:col :let={row}>
-          <.link
-            :if={row.head}
-            navigate={spar_run_path(row.event)}
-            class="btn-quiet btn-sm"
-          >
-            {gettext("Run")}
-          </.link>
-          <button
-            :if={row.registerable}
-            type="button"
-            class="btn-go btn-sm"
-            phx-click="open_register"
-            phx-value-event={row.event.uuid}
-            id={"register-" <> row.event.uuid}
-          >
-            {gettext("Register")}
-          </button>
-          <button
-            :if={row.cancellable}
-            type="button"
-            class="btn-quiet btn-sm quiet"
-            phx-click="cancel_registration"
-            phx-value-event={row.event.uuid}
-            data-confirm={gettext("Cancel your registration?")}
-          >
-            {gettext("Cancel")}
-          </button>
-        </:col>
-      </.table>
-    </.section>
-    """
-  end
 end

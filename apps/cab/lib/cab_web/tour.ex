@@ -122,12 +122,12 @@ defmodule CabWeb.Tour do
         step(
           event,
           "home-register",
-          "#home-spars",
+          "#home-events",
           gettext(
             "Anna is a member: Thursday's spar shows on her home page, where she does everything from here on."
           ),
           as: anna,
-          click: "#home-spars button[phx-click=open_register]"
+          click: "#home-events button[phx-click=open_register]"
         ),
         step(
           event,
@@ -142,7 +142,7 @@ defmodule CabWeb.Tour do
         step(
           event,
           "home-registered",
-          "#home-spars",
+          "#home-events",
           gettext("Registered, with Cancel if her plans change."),
           as: anna
         ),

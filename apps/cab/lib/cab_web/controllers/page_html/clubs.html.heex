@@ -11,11 +11,39 @@
       {gettext("%{club}: a spar is open.", club: @open_club.name)}
     </.banner>
 
+    <%!-- the public site's filters: a city, then format, language, audience --%>
+    <form class="filters" id="clubs-filters" phx-change="city">
+      <div class="inline-field">
+        <span>{gettext("City")}</span>
+        <span class="inline-row">
+          <select name="city" class="input" aria-label={gettext("City")}>
+            <option value="">{gettext("All cities")}</option>
+            <option :for={city <- @cities} value={city} selected={@filters["city"] == city}>
+              {city}
+            </option>
+          </select>
+        </span>
+      </div>
+      <.filter_pills
+        :for={{name, label, values} <- filter_groups(@all_clubs)}
+        name={name}
+        label={label}
+        values={values}
+        filters={@filters}
+        path={~p"/clubs"}
+        patch
+      />
+    </form>
+
     <.section title={gettext("Clubs")}>
       <.table
         id="clubs-directory"
         rows={@clubs}
-        empty={gettext("No clubs here yet.")}
+        empty={
+          if @all_clubs == [],
+            do: gettext("No clubs here yet."),
+            else: gettext("No club matches these filters.")
+        }
       >
         <:col :let={club} label={gettext("Club")}>
           <span class="club-name">
