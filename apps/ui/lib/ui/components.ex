@@ -151,40 +151,43 @@ defmodule Ui.Components do
 
   def table(assigns) do
     ~H"""
-    <table class="t t-rows" id={@id}>
-      <thead>
-        <tr>
-          <th :if={@rank} style="width:40px">#</th>
-          <th
-            :for={{col, i} <- Enum.with_index(@col)}
-            class={[(col[:num] || col[:float]) && "num", col[:center] && "c"]}
+    <%!-- a table wider than its card scrolls sideways inside it --%>
+    <div class="t-scroll">
+      <table class="t t-rows" id={@id}>
+        <thead>
+          <tr>
+            <th :if={@rank} style="width:40px">#</th>
+            <th
+              :for={{col, i} <- Enum.with_index(@col)}
+              class={[(col[:num] || col[:float]) && "num", col[:center] && "c"]}
+            >
+              {if i == 0, do: render_slot(@head)}{col[:label]}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :if={@rows == []}>
+            <td
+              class="empty"
+              colspan={length(@col) + ((@rank && 1) || 0)}
+            >
+              {@empty || gettext("Nothing here yet.")}
+            </td>
+          </tr>
+          <tr
+            :for={{row, index} <- Enum.with_index(@rows, 1)}
+            id={@row_id && @row_id.(row)}
+            class={[@row_class && @row_class.(row), @row_href && "linked"]}
+            data-href={@row_href && @row_href.(row)}
+            data-group={@row_group && @row_group.(row)}
+            hidden={@show != nil and @row_group != nil and @row_group.(row) != @show}
           >
-            {if i == 0, do: render_slot(@head)}{col[:label]}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr :if={@rows == []}>
-          <td
-            class="empty"
-            colspan={length(@col) + ((@rank && 1) || 0)}
-          >
-            {@empty || gettext("Nothing here yet.")}
-          </td>
-        </tr>
-        <tr
-          :for={{row, index} <- Enum.with_index(@rows, 1)}
-          id={@row_id && @row_id.(row)}
-          class={[@row_class && @row_class.(row), @row_href && "linked"]}
-          data-href={@row_href && @row_href.(row)}
-          data-group={@row_group && @row_group.(row)}
-          hidden={@show != nil and @row_group != nil and @row_group.(row) != @show}
-        >
-          <td :if={@rank} class="rank">{index}</td>
-          <.cell :for={col <- @col} col={col} content={render_slot(col, row)} />
-        </tr>
-      </tbody>
-    </table>
+            <td :if={@rank} class="rank">{index}</td>
+            <.cell :for={col <- @col} col={col} content={render_slot(col, row)} />
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 

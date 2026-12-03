@@ -31,6 +31,25 @@ defmodule Ui.ComponentsTest do
     assert html =~ ~s(class="num")
   end
 
+  test "table scrolls sideways inside its card; row groups start with one shown" do
+    assigns = %{rows: [%{n: "A", g: "coming"}, %{n: "B", g: "past"}]}
+
+    html =
+      rendered_to_string(~H"""
+      <.table id="t" rows={@rows} row_group={& &1.g} show="coming">
+        <:col :let={r} label="Name">{r.n}</:col>
+      </.table>
+      """)
+
+    # a card clips what overflows it: the table's own box scrolls instead
+    assert html =~ ~r/<div[^>]*class="t-scroll">\s*<table class="t t-rows" id="t">/
+    assert html =~ ~r/<tr[^>]*data-group="coming"(?![^>]*hidden)[^>]*>/
+    assert html =~ ~r/<tr[^>]*data-group="past"[^>]*hidden[^>]*>/
+
+    css = File.read!(Path.expand("../../assets/css/components/table.css", __DIR__))
+    assert css =~ ~r/\.t-scroll\s*\{[^}]*overflow-x:auto/
+  end
+
   test "table: the head slot leads the first header cell only, the rest are plain labels" do
     assigns = %{}
 
