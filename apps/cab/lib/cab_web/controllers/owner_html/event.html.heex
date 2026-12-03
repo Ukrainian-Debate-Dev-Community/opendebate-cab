@@ -19,27 +19,27 @@
     </:seg>
     <:seg
       :if={@view == :registration}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/responses"}
+      href={~p"/spars/#{@current.uuid}/run/responses"}
     >
       {gettext("Responses")}
     </:seg>
     <:seg
       :if={@view == :registration and @state.stage == :signup}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/close-signups"}
+      href={~p"/spars/#{@current.uuid}/run/close-signups"}
       method="post"
     >
       {gettext("Close registration")}
     </:seg>
     <:seg
       :if={@view == :registration and @state.stage == :closed}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/reopen-signups"}
+      href={~p"/spars/#{@current.uuid}/run/reopen-signups"}
       method="post"
     >
       {gettext("Reopen registration")}
     </:seg>
     <:seg
       :if={@view == :registration and Cab.Events.deletable?(@state)}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/delete"}
+      href={~p"/spars/#{@current.uuid}/run/delete"}
       quiet
     >
       {gettext("Delete spar")}
@@ -53,7 +53,7 @@
     </:seg>
     <:seg
       :if={@view == :rooms and deletable_rooms?(@state)}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/reopen-registration"}
+      href={~p"/spars/#{@current.uuid}/run/reopen-registration"}
       method="post"
       quiet
     >
@@ -67,7 +67,7 @@
     </:seg>
     <:seg
       :if={@view == :debates and @state.stage == :running}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/finish"}
+      href={~p"/spars/#{@current.uuid}/run/finish"}
       method="post"
       confirm={
         @feedback_missing != [] &&
@@ -89,7 +89,7 @@
     </:seg>
     <:seg
       :if={@view == :finished and @state.stage == :done}
-      href={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/reopen"}
+      href={~p"/spars/#{@current.uuid}/run/reopen"}
       method="post"
       quiet
     >

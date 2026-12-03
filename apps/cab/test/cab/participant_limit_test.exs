@@ -135,15 +135,15 @@ defmodule Cab.ParticipantLimitTest do
       event = event_fixture(club, max_participants: 2)
       agent = engine(signups(1))
 
-      assert {:ok, _info} = CabWeb.OwnerController.add_resolved(head, event, {:guest, "Gil"})
+      assert {:ok, _info} = CabWeb.EventRunController.add_resolved(head, event, {:guest, "Gil"})
 
       assert {:error, :conflict, "Registration is full."} =
-               CabWeb.OwnerController.add_resolved(head, event, {:guest, "Gus"})
+               CabWeb.EventRunController.add_resolved(head, event, {:guest, "Gus"})
 
       invitee = user_fixture(%{node_user_id: 45})
 
       assert {:error, :conflict, "Registration is full."} =
-               CabWeb.OwnerController.add_resolved(head, event, {:user, invitee})
+               CabWeb.EventRunController.add_resolved(head, event, {:user, invitee})
 
       assert length(Agent.get(agent, & &1)) == 2
     end

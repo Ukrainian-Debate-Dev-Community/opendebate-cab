@@ -26,7 +26,7 @@
       <.section title={gettext("Delete spar")}>
         <.form_for
           id="delete-event-form"
-          action={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/cancel"}
+          action={~p"/spars/#{@current.uuid}/run/cancel"}
           title={gettext("Delete %{event}?", event: @name || gettext("this spar"))}
           description={
             gettext(

@@ -187,31 +187,29 @@ defmodule CabWeb.Router do
 
     # the head's spar console moved to /spars/:uuid/run
     get "/owner/s/:event_uuid", SparRedirectController, :run
+  end
 
-    post "/owner/sessions/:event_uuid/start", OwnerController, :start
-    post "/owner/sessions/:event_uuid/close-signups", OwnerController, :close_signups
-    post "/owner/sessions/:event_uuid/reopen-signups", OwnerController, :reopen_signups
-    post "/owner/sessions/:event_uuid/schedule", OwnerController, :reschedule
+  # the head's actions on an event, under its Run whatever club runs it
+  # (CabWeb.ClubScope finds the club from the event)
+  scope "/spars/:event_uuid/run", CabWeb do
+    pipe_through :browser
 
-    post "/owner/sessions/:event_uuid/reopen-registration",
-         OwnerController,
-         :reopen_registration
-
-    post "/owner/sessions/:event_uuid/limit", OwnerController, :set_limit
-    post "/owner/sessions/:event_uuid/signups", OwnerController, :add_person
-
-    post "/owner/sessions/:event_uuid/signups/:participant_id/remove",
-         OwnerController,
-         :remove_signup
-
-    post "/owner/sessions/:event_uuid/rooms", OwnerController, :make_rooms
-    post "/owner/sessions/:event_uuid/rooms/delete", OwnerController, :delete_rooms
-    post "/owner/sessions/:event_uuid/finish", OwnerController, :finish
-    post "/owner/sessions/:event_uuid/reopen", OwnerController, :reopen_event
-    get "/owner/sessions/:event_uuid/delete", OwnerController, :confirm_delete
-    post "/owner/sessions/:event_uuid/cancel", OwnerController, :cancel_event
-    get "/owner/sessions/:event_uuid/responses", OwnerController, :responses
-    get "/owner/sessions/:event_uuid/responses/csv", OwnerController, :responses_csv
+    post "/start", EventRunController, :start
+    post "/close-signups", EventRunController, :close_signups
+    post "/reopen-signups", EventRunController, :reopen_signups
+    post "/schedule", EventRunController, :reschedule
+    post "/reopen-registration", EventRunController, :reopen_registration
+    post "/limit", EventRunController, :set_limit
+    post "/signups", EventRunController, :add_person
+    post "/signups/:participant_id/remove", EventRunController, :remove_signup
+    post "/rooms", EventRunController, :make_rooms
+    post "/rooms/delete", EventRunController, :delete_rooms
+    post "/finish", EventRunController, :finish
+    post "/reopen", EventRunController, :reopen_event
+    get "/delete", EventRunController, :confirm_delete
+    post "/cancel", EventRunController, :cancel_event
+    get "/responses", EventRunController, :responses
+    get "/responses/csv", EventRunController, :responses_csv
   end
 
   # /l/:code is a guest's permanent personal link - the code IS the identity:

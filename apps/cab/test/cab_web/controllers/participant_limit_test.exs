@@ -124,7 +124,7 @@ defmodule CabWeb.ParticipantLimitTest do
       assert page =~ ~s(id="participant-limit-form")
 
       saved =
-        post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/limit", %{
+        post(conn, ~p"/spars/#{event.uuid}/run/limit", %{
           "max_participants" => "12"
         })
 
@@ -132,14 +132,14 @@ defmodule CabWeb.ParticipantLimitTest do
       assert %{max_participants: 12, signups_count: 4} = Repo.get!(Event, event.id)
 
       refused =
-        post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/limit", %{
+        post(conn, ~p"/spars/#{event.uuid}/run/limit", %{
           "max_participants" => "0"
         })
 
       assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "whole number above zero"
       assert Repo.get!(Event, event.id).max_participants == 12
 
-      post(conn, ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/limit", %{
+      post(conn, ~p"/spars/#{event.uuid}/run/limit", %{
         "max_participants" => ""
       })
 

@@ -3,7 +3,7 @@
     <div class="pad addp">
       <form
         id="add-person-form"
-        action={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/signups"}
+        action={~p"/spars/#{@current.uuid}/run/signups"}
         method="post"
         phx-change="search"
         phx-submit="add_typed"
@@ -85,7 +85,7 @@
   <.section title={gettext("Participant limit")}>
     <.form_for
       id="participant-limit-form"
-      action={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/limit"}
+      action={~p"/spars/#{@current.uuid}/run/limit"}
     >
       <:block
         name={:max_participants}

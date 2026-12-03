@@ -443,7 +443,7 @@ defmodule CabWeb.EventRunLive do
   defp add(socket, resolved, words \\ & &1) do
     %{current_user: head, current: event} = socket.assigns
 
-    case CabWeb.OwnerController.add_resolved(head, event, resolved) do
+    case CabWeb.EventRunController.add_resolved(head, event, resolved) do
       {:ok, info} ->
         {:noreply,
          socket
