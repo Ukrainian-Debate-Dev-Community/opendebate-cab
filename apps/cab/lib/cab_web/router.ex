@@ -76,6 +76,10 @@ defmodule CabWeb.Router do
       live "/me", MeLive, :show
     end
 
+    # a head opens a spar, picking the club (before /spars/:event_uuid)
+    get "/spars/new", NewEventController, :new
+    post "/spars", NewEventController, :create
+
     # a spar's own pages, whatever club runs it: the spar (everyone),
     # You (a participant's seat, motion, ballot, feedback) and Run (the
     # club head's stages) - one place per event, sections by role
@@ -179,7 +183,6 @@ defmodule CabWeb.Router do
     post "/owner/form/fields/:field_id", OwnerController, :update_field
     post "/owner/form/fields/:field_id/remove", OwnerController, :remove_field
     post "/owner/form/fields/:field_id/move/:direction", OwnerController, :move_field
-    post "/owner/sessions", OwnerController, :open_event
     get "/owner/members", OwnerController, :members
     post "/owner/join-requests/:id/approve", OwnerController, :approve
     post "/owner/join-requests/:id/decline", OwnerController, :decline

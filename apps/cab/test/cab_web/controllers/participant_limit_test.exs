@@ -148,16 +148,13 @@ defmodule CabWeb.ParticipantLimitTest do
 
     test "the open-event form refuses a bad limit before the engine",
          %{conn: conn, head: head, club: club} do
-      html = conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
+      html = conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200)
       assert html =~ ~s(name="max_participants")
 
       conn =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions", %{
-          "name" => "Night",
-          "max_participants" => "x"
-        })
+        |> post(~p"/spars", %{"club" => club.uuid, "name" => "Night", "max_participants" => "x"})
 
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "whole number above zero"
       assert Repo.all(Event) == []

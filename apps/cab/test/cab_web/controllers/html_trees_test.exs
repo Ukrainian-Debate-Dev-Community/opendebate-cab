@@ -326,7 +326,7 @@ defmodule CabWeb.HtmlTreesTest do
   # Events archive + open new event
   # ---------------------------------------------------------------
 
-  test "events archive: on the club pages; the owner opens new events from /owner", %{
+  test "events archive: on the club pages; the owner opens new events from /spars/new", %{
     conn: conn,
     club: club,
     head: head
@@ -368,17 +368,17 @@ defmodule CabWeb.HtmlTreesTest do
     refute member_html =~ ~s(id="open-event-form")
     refute member_html =~ "Open new spar"
 
-    # owner path: the archive + open-event form live on /owner now
+    # owner path: the archive on /owner, its Open new spar leads to /spars/new
     owner_html =
       conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
 
     assert owner_html =~ ~s(id="club-events")
-    assert owner_html =~ ~s(id="open-event-form")
-    assert owner_html =~ ~s(form="open-event-form")
+    refute owner_html =~ ~s(id="open-event-form")
     assert owner_html =~ "Open new spar"
     # both formats run: the head picks one, the club's own preset
-    assert owner_html =~ ~s(name="format")
-    assert owner_html =~ "Australs"
+    new_html = conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200)
+    assert new_html =~ ~s(name="format")
+    assert new_html =~ "Australs"
     # the events table opens a finished event's results; the
     # sidenav's Events opens the head's page for it
     table =
@@ -390,13 +390,15 @@ defmodule CabWeb.HtmlTreesTest do
     assert table =~ ~s(href="/spars/#{done.uuid}")
     refute table =~ ~s(href="/spars/#{done.uuid}/run")
 
-    # the separate owner Events page is gone (v3.1: two trees, no extras)
+    # a spar opens on /spars/new, the club picked there
     assert conn |> log_in(head) |> get("/c/#{club.uuid}/owner/sessions") |> response(404)
+    assert owner_html =~ ~s(href="/spars/new?club=#{club.uuid}")
 
     opened =
       conn
       |> log_in(head)
-      |> post(~p"/c/#{club.uuid}/owner/sessions", %{
+      |> post(~p"/spars", %{
+        "club" => club.uuid,
         name: "Tuesday",
         date: "2026-10-09",
         time: "18:30"
@@ -411,7 +413,7 @@ defmodule CabWeb.HtmlTreesTest do
     # Australs, chosen in the form
     conn
     |> log_in(head)
-    |> post(~p"/c/#{club.uuid}/owner/sessions", %{name: "Thursday", format: "aus"})
+    |> post(~p"/spars", %{"club" => club.uuid, name: "Thursday", format: "aus"})
 
     assert Enum.any?(Cab.Events.list_for_club(club), &(&1.format == "aus"))
 
@@ -421,13 +423,50 @@ defmodule CabWeb.HtmlTreesTest do
     refused =
       conn
       |> log_in(head)
-      |> post(~p"/c/#{club.uuid}/owner/sessions", %{name: "Friday", format: "wsdc"})
+      |> post(~p"/spars", %{"club" => club.uuid, name: "Friday", format: "wsdc"})
 
     assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "can't be chosen"
     assert length(Cab.Events.list_for_club(club)) == count
 
     # the old member archive route is gone
     assert conn |> get("/c/#{club.uuid}/member/sessions") |> response(404)
+  end
+
+  test "/spars/new: a head picks among the clubs they head; anyone else is turned away",
+       %{conn: conn, head: head, club: club} do
+    second = club_fixture(head, %{name: "Second Club"})
+    html = conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200)
+    assert html =~ ~s(value="#{club.uuid}")
+    assert html =~ ~s(value="#{second.uuid}")
+
+    # preselected from the club page's link
+    html = conn |> log_in(head) |> get(~p"/spars/new?club=#{second.uuid}") |> html_response(200)
+
+    chosen =
+      html
+      |> LazyHTML.from_document()
+      |> LazyHTML.query(
+        ~s([name="club"][value="#{second.uuid}"]:checked, option[value="#{second.uuid}"][selected])
+      )
+
+    assert Enum.count(chosen) == 1
+
+    # no club picked: refused on the field, nothing opened
+    refused = conn |> log_in(head) |> post(~p"/spars", %{name: "Nowhere"})
+    assert html_response(refused, 422) =~ "Choose the club."
+
+    # a club they do not head is no choice
+    stranger_club = club_fixture(user_fixture(), %{name: "Not Mine"})
+    refute conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200) =~ "Not Mine"
+    refused = conn |> log_in(head) |> post(~p"/spars", %{club: stranger_club.uuid, name: "X"})
+    assert html_response(refused, 422) =~ "Choose the club."
+    assert Cab.Events.list_for_club(stranger_club) == []
+
+    # a member who heads nothing, and a visitor
+    member = user_fixture()
+    membership_fixture(member, club, status: "approved")
+    assert conn |> log_in(member) |> get(~p"/spars/new") |> redirected_to() == "/spars"
+    assert conn |> get(~p"/spars/new") |> redirected_to() == "/signin"
   end
 
   # ---------------------------------------------------------------

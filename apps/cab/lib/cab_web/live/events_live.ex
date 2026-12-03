@@ -26,6 +26,8 @@ defmodule CabWeb.EventsLive do
      assign(socket,
        memberships: memberships,
        clubs: visible_clubs(user, memberships),
+       # a head (or an admin) opens spars from here
+       opens: user != nil and (user.is_admin == true or Enum.any?(memberships, &head?/1)),
        registering: nil
      )}
   end
@@ -107,6 +109,9 @@ defmodule CabWeb.EventsLive do
       &(admin? or not &1.is_private or MapSet.member?(member, &1.id))
     )
   end
+
+  defp head?(%{status: "approved", role: "head"}), do: true
+  defp head?(_membership), do: false
 
   defp presence(value) when is_binary(value) and value != "", do: value
   defp presence(_value), do: nil

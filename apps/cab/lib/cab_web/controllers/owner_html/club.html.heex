@@ -9,7 +9,7 @@
   <.chrome crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]} here={gettext("Edit")}>
     <:seg href={~p"/c/#{@club.uuid}"} quiet>{gettext("View as public")}</:seg>
     <:seg href={~p"/c/#{@club.uuid}/owner/form"}>{gettext("Registration form")}</:seg>
-    <:seg form="open-event-form" primary={is_nil(@live)}>
+    <:seg href={~p"/spars/new?#{[club: @club.uuid]}"} primary={is_nil(@live)}>
       {gettext("Open new spar")}
     </:seg>
     <:seg form="club-profile-form" primary={not is_nil(@live)}>{gettext("Save")}</:seg>
@@ -33,7 +33,7 @@
       {gettext("The current spar lives under Spars.")}
     </.banner>
 
-    <%!-- the profile and the events; opening one beside them (first on phones) --%>
+    <%!-- the profile and the club's spars beside it; a new spar opens on /spars/new --%>
     <div class="split">
       <div class="stack">
         <.section title={gettext("Club profile")}>
@@ -140,53 +140,9 @@
             />
           </.form_for>
         </.section>
-
-        <.archive_section club={@club} archive={@archive} owner />
       </div>
-      <div class="stack lead">
-        <.section title={gettext("Open a spar")}>
-          <.form_for
-            id="open-event-form"
-            action={~p"/c/#{@club.uuid}/owner/sessions"}
-            description={gettext("Registration opens as soon as you open the spar.")}
-            errors={@opening.errors}
-          >
-            <:block
-              name={:name}
-              type={:text}
-              label={gettext("Spar name")}
-              maxlength={Cab.Events.max_lengths().name}
-              value={@opening.values["name"]}
-              hint={gettext("Shown to members on the club page; defaults to the date.")}
-            />
-            <:block
-              :if={length(@formats) > 1}
-              name={:format}
-              type={:select}
-              label={gettext("Format")}
-              value={@opening.values["format"] || opening_format(@profile, @formats)}
-              options={Enum.map(@formats, &{format_name(&1.key), &1.key})}
-            />
-            <:block
-              names={[:date, :time]}
-              type={:datetime}
-              label={gettext("Date and start time")}
-              hint={gettext("Optional — when the spar is planned to start, in your time zone.")}
-            />
-            <:block
-              name={:max_participants}
-              type={:int}
-              label={gettext("Participant limit")}
-              min={1}
-              value={@opening.values["max_participants"]}
-              hint={
-                gettext(
-                  "Optional — registration stops once this many people are in. Empty = no limit."
-                )
-              }
-            />
-          </.form_for>
-        </.section>
+      <div class="stack">
+        <.archive_section club={@club} archive={@archive} owner />
       </div>
     </div>
   </div>
