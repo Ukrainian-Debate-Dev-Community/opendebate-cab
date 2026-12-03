@@ -1473,6 +1473,54 @@ defmodule Cab.EventsTest do
     assert Events.stage_of(recorded) == :done
   end
 
+  test "a reopened spar finishes again: its round stays completed, untouched",
+       %{head: head, club: club} do
+    event =
+      event_fixture(club,
+        engine_event_id: 11,
+        engine_round_id: 21,
+        started_at: ~U[2026-10-09 18:00:00Z]
+      )
+
+    test_pid = self()
+
+    stub(fn conn, params ->
+      case {conn.method, conn.request_path} do
+        {"GET", "/api/events/11"} ->
+          ok(conn, %{"id" => 11, "name" => "Night", "status" => "in_progress"})
+
+        # reopen_event leaves the engine's round completed
+        {"GET", "/api/events/11/rounds"} ->
+          ok(conn, [%{"id" => 21, "sequence" => 1, "status" => "completed"}])
+
+        {"GET", "/api/events/11/participants"} ->
+          ok(conn, [])
+
+        {"GET", "/api/rounds/21/rooms"} ->
+          ok(conn, [%{"id" => 71, "status" => "confirmed", "RoomTeams" => []}])
+
+        {"PUT", "/api/rounds/21"} ->
+          send(test_pid, :round_touched)
+
+          conn
+          |> Plug.Conn.put_status(400)
+          |> Req.Test.json(%{
+            "status" => "error",
+            "message" => "Cannot modify a round that has already been completed"
+          })
+
+        {"PUT", "/api/events/11"} ->
+          send(test_pid, {:engine_event, params})
+          ok(conn, %{"id" => 11, "status" => "completed"})
+      end
+    end)
+
+    assert :ok = Events.finish(head, event)
+    refute_received :round_touched
+    assert_received {:engine_event, %{"status" => "completed"}}
+    assert %DateTime{} = Events.get_by_uuid(event.uuid).finished_at
+  end
+
   describe "the club's current event" do
     test "a running event first, else the nearest scheduled date", %{club: club} do
       _far = event_fixture(club, scheduled_at: ~U[2026-12-01 18:00:00Z])

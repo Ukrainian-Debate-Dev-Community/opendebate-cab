@@ -27,7 +27,7 @@ msgstr ""
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "A finished spar cannot be cancelled."
+msgid "A finished spar cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
 msgstr ""
 
 #: lib/cab/events/rooms.ex
