@@ -43,7 +43,7 @@ defmodule CabWeb.UiTest do
     refute html =~ ~s(href="/motion" data-method)
   end
 
-  test "sidenav: My page and Admin in every context for the signed-in" do
+  test "sidenav: the name opens My page and Admin shows in every context for the signed-in" do
     assigns = %{
       club: %{uuid: "abc", name: "Kyiv Debate Club", is_private: false},
       admin: %{username: "root", name: nil, is_admin: true},
@@ -55,8 +55,9 @@ defmodule CabWeb.UiTest do
       <.sidenav club={@club} club_role={:member} current_user={@user} active="club" />
       """)
 
-    assert member =~ ~s(href="/me")
-    assert member =~ ">My page<"
+    # no My page item: the name in the profile block opens it
+    assert member =~ ~s(id="sidenav-me" href="/me") or member =~ ~s(href="/me" id="sidenav-me")
+    refute member =~ ">My page<"
     refute member =~ ">Admin<"
 
     admin =
@@ -64,7 +65,7 @@ defmodule CabWeb.UiTest do
       <.sidenav club={@club} club_role={:admin} current_user={@admin} active="club" />
       """)
 
-    assert admin =~ ">My page<"
+    assert admin =~ ~s(href="/me")
     assert admin =~ ~s(href="/admin")
 
     anonymous =
@@ -72,11 +73,11 @@ defmodule CabWeb.UiTest do
       <.sidenav club={@club} club_role={:public} current_user={nil} active="club" />
       """)
 
-    refute anonymous =~ ">My page<"
+    refute anonymous =~ ~s(href="/me")
     refute anonymous =~ ">Admin<"
   end
 
-  test "sidenav global context: cap, Clubs/Standings, Admin for admins only" do
+  test "sidenav global context: cap, Home/Clubs/Standings, Admin for admins only" do
     assigns = %{
       admin: %{username: "root", name: nil, is_admin: true},
       user: %{username: "anna", name: "Anna Kovalenko", is_admin: false}
@@ -89,6 +90,8 @@ defmodule CabWeb.UiTest do
 
     # the brand script cap goes home; plain place names, no badges
     assert html =~ ~s(class="cap")
+    assert html =~ ">Home<"
+    assert html =~ ~s(href="/clubs")
     assert html =~ ">Clubs<"
     assert html =~ ~s(href="/standings/teams")
     refute html =~ ">Admin<"
@@ -97,11 +100,11 @@ defmodule CabWeb.UiTest do
     # the active item carries .on (a left border in CSS, no shadows)
     assert html =~ "item on"
 
-    # profile pinned to the bottom: initials avatar + name -> /account
+    # profile pinned to the bottom: initials avatar + name -> My page
     assert html =~ ~s(class="profile")
     assert html =~ ~s(class="av")
     assert html =~ "AK"
-    assert html =~ ~s(href="/account")
+    assert html =~ ~s(href="/me")
     assert html =~ "Sign out"
     assert html =~ ~s(href="/auth/logout")
 

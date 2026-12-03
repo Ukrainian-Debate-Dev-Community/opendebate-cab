@@ -41,7 +41,7 @@
           phx-value-id={user.id}
         >
           {user.name || user.username}
-          <span>{gettext("registered user, will accept on My page")}</span>
+          <span>{gettext("registered user, will accept on their home page")}</span>
         </button>
         <div :if={@suggestions.guest} class="guest-offer">
           <button type="button" phx-click="add_guest" phx-value-name={@suggestions.guest}>

@@ -1,31 +1,27 @@
 defmodule CabWeb.PageController do
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Invitations, Events}
+  alias Cab.{Clubs, Events}
 
-  # GET / - the clubs directory with each club's next event, the
-  # same for everyone; signed in, banners point at an event open in
-  # one of my clubs and at invitations waiting on My page
-  def home(conn, _params) do
+  # GET /clubs - the clubs directory with each club's next event, the
+  # same for everyone; signed in, a banner points at an event open in
+  # one of my clubs
+  def clubs(conn, _params) do
     clubs = Clubs.list_clubs()
     next = Events.next_by_club(clubs)
 
-    {open_club, invitations} =
+    open_club =
       case conn.assigns.current_user do
-        nil ->
-          {nil, 0}
-
-        user ->
-          {find_open_club(Clubs.list_user_memberships(user), next),
-           length(Invitations.for_user(user))}
+        nil -> nil
+        user -> find_open_club(Clubs.list_user_memberships(user), next)
       end
 
-    render(conn, :home,
+    render(conn, :clubs,
       clubs: clubs,
       member_counts: Clubs.member_counts(Enum.map(clubs, & &1.id)),
       tonight: next,
       open_club: open_club,
-      invitations: invitations
+      page_title: gettext("Clubs")
     )
   end
 

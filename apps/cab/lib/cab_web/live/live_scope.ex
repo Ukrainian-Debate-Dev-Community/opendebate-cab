@@ -37,6 +37,12 @@ defmodule CabWeb.LiveScope do
     end
   end
 
+  # pages for anyone: the viewer, if signed in (home)
+  def on_mount(:viewer, _params, session, socket) do
+    user = session["user_id"] && Accounts.get_viewer(session["user_id"])
+    {:cont, assign(socket, :current_user, user)}
+  end
+
   # a spar's pages, whatever club runs it: the spar, its club and the
   # viewer's role there (anonymous may look; You and Run ask more)
   def on_mount(:spar, %{"event_uuid" => uuid}, session, socket) do

@@ -10,10 +10,10 @@ defmodule CabWeb.Tour.Pages do
 
   alias CabWeb.Tour.Demo
 
-  @frames ~w(clubs club-visitor join me-pending me-register me-register-form me-registered
-             me-now me-result me-feedback-sent me-figures me-chair me-ballot 
-             me-on-me guest-hub owner-club owner-members owner-form owner-registration
-             owner-rooms owner-debates owner-finished results)
+  @frames ~w(clubs club-visitor join me-pending home-register home-register-form
+             home-registered home-now me-figures me-on-me guest-hub you-now you-chair
+             you-ballot you-result you-feedback-sent owner-club owner-members owner-form
+             owner-registration owner-rooms owner-debates owner-finished results)
 
   @doc "Every frame's key."
   def frames, do: @frames
@@ -29,13 +29,12 @@ defmodule CabWeb.Tour.Pages do
   defp build("clubs") do
     club = Demo.club()
 
-    {CabWeb.PageHTML, :home,
+    {CabWeb.PageHTML, :clubs,
      base(Demo.newcomer(), nil, :public, %{
        clubs: [club],
        member_counts: %{club.id => length(Demo.members())},
        tonight: %{club.id => {Demo.event(:signup), :signup, 0}},
        open_club: nil,
-       invitations: 0,
        page_title: gettext("Clubs")
      })}
   end
@@ -73,25 +72,25 @@ defmodule CabWeb.Tour.Pages do
   # ---------------------------------------------------------------
 
   defp build("me-pending"),
-    do: me(Demo.newcomer(), :signup, membership: "pending", registered: false, newcomer: true)
+    do: me(Demo.newcomer(), :signup, membership: "pending", newcomer: true)
 
-  defp build("me-register"), do: me(Demo.speaker(), :signup, registered: false)
+  # the home page: Anna registers, then Now says where she debates
+  defp build("home-register"), do: home(Demo.speaker(), :signup, registered: false)
 
-  defp build("me-register-form"),
-    do: me(Demo.speaker(), :signup, registered: false, registering: true)
+  defp build("home-register-form"),
+    do: home(Demo.speaker(), :signup, registered: false, registering: true)
 
-  defp build("me-registered"), do: me(Demo.speaker(), :signup, registered: true)
-  defp build("me-now"), do: me(Demo.speaker(), :running, room: :judging)
-  defp build("me-result"), do: me(Demo.speaker(), :running, room: :completed)
-
-  defp build("me-feedback-sent"),
-    do: me(Demo.speaker(), :running, room: :completed, feedback_sent: true)
-
+  defp build("home-registered"), do: home(Demo.speaker(), :signup, registered: true)
+  defp build("home-now"), do: home(Demo.speaker(), :running, room: :judging)
   defp build("me-figures"), do: me(Demo.speaker(), :none, figures: true)
-  defp build("me-chair"), do: me(Demo.chair(), :running, room: :pending)
-  defp build("me-ballot"), do: me(Demo.chair(), :running, room: :judging)
   defp build("me-on-me"), do: me(Demo.chair(), :none, figures: true, on_me: true)
-  defp build("guest-hub"), do: me(Demo.guest(), :running, room: :judging, guest: true)
+  defp build("guest-hub"), do: home(Demo.guest(), :running, room: :judging, guest: true)
+  # the work is on the spar's You
+  defp build("you-now"), do: you(Demo.speaker(), room: :judging)
+  defp build("you-chair"), do: you(Demo.chair(), room: :pending)
+  defp build("you-ballot"), do: you(Demo.chair(), room: :judging)
+  defp build("you-result"), do: you(Demo.speaker(), room: :completed)
+  defp build("you-feedback-sent"), do: you(Demo.speaker(), room: :completed, feedback_sent: true)
 
   # ---------------------------------------------------------------
   # The head's pages
@@ -214,30 +213,47 @@ defmodule CabWeb.Tour.Pages do
 
   # My page for `user` with tonight's event at `stage` (:none: no
   # event tonight)
+  # My page: the person's record (figures, history, feedback, clubs)
   defp me(user, stage, opts) do
-    guest? = Keyword.get(opts, :guest, false)
     event = if stage != :none, do: Demo.event(stage)
-    state = event && Demo.state(stage, Keyword.get(opts, :room, :judging))
     format = Cab.Format.of(Demo.event(:signup))
     # a newcomer (Mark, before his first event) has no figures yet
     newcomer? = Keyword.get(opts, :newcomer, false)
-    figures? = not guest? and not newcomer?
+    by_format = if newcomer?, do: [], else: [{format, Demo.stats()}]
 
-    by_format = if figures? and not guest?, do: [{format, Demo.stats()}], else: []
+    {CabWeb.MeHTML, :show,
+     base(user, nil, :public, %{
+       by_format: by_format,
+       stats: if(by_format != [], do: Demo.stats()),
+       stats_format: if(by_format != [], do: format),
+       stats_formats: Enum.map(by_format, &elem(&1, 0)),
+       memberships: [
+         %{Demo.membership(user) | status: Keyword.get(opts, :membership, "approved")}
+       ],
+       tonight: %{-1 => event && {event, stage, 0}},
+       history:
+         if(newcomer?,
+           do: [],
+           else: Demo.history(if(user == Demo.chair(), do: "adjudicator", else: "speaker"))
+         ),
+       feedback_on_me: if(Keyword.get(opts, :on_me), do: on_me(), else: []),
+       page_title: gettext("My page")
+     })}
+  end
 
-    schedule =
-      if event && (stage != :signup or Keyword.get(opts, :registered, true)),
-        do: [%{event: event, club: event.club, role: "speaker"}],
+  # the home page as CabWeb.HomeLive assigns it: Now from the seats alone
+  # (the tour reads no database), the spar in the spars column
+  defp home(user, stage, opts) do
+    guest? = Keyword.get(opts, :guest, false)
+    event = Demo.event(stage)
+    state = Demo.state(stage, Keyword.get(opts, :room, :judging))
+    registered? = stage != :signup or Keyword.get(opts, :registered, true)
+    status = Cab.Events.status(event)
+
+    seats =
+      if stage == :running,
+        do: seats(user, event, state, Keyword.get(opts, :feedback_sent, false)),
         else: []
-
-    member? = Keyword.get(opts, :membership, "approved") == "approved"
-
-    open_events =
-      cond do
-        stage != :signup or not member? -> []
-        guest? -> [%{event: event, club: event.club, registered: true}]
-        true -> [%{event: event, club: event.club, registered: schedule != []}]
-      end
 
     registering =
       if Keyword.get(opts, :registering) do
@@ -250,38 +266,47 @@ defmodule CabWeb.Tour.Pages do
         }
       end
 
-    seats =
-      if state,
-        do: seats(user, event, state, Keyword.get(opts, :feedback_sent, false)),
-        else: []
+    row = %{
+      event: event,
+      club: event.club,
+      status: status,
+      registered: registered?,
+      checked_in: false,
+      head: false,
+      registerable: not registered? and status == :open,
+      cancellable: registered? and status in [:open, :full]
+    }
 
-    {CabWeb.MeHTML, :show,
+    {CabWeb.HomeHTML, :index,
      base(user, nil, :public, %{
        guest: guest?,
-       by_format: by_format,
-       stats: if(by_format != [], do: Demo.stats()),
-       stats_format: if(by_format != [], do: format),
-       stats_formats: Enum.map(by_format, &elem(&1, 0)),
+       seats: seats,
+       inbox: Cab.Events.inbox(user, seats, heads?: false),
        invitations: [],
-       memberships:
-         if(guest?,
-           do: [],
-           else: [%{Demo.membership(user) | status: Keyword.get(opts, :membership, "approved")}]
-         ),
-       tonight: %{-1 => event && {event, stage, length(state.rooms)}},
-       schedule: schedule,
-       history:
-         if(guest? or newcomer?,
-           do: [],
-           else: Demo.history(if(user == Demo.chair(), do: "adjudicator", else: "speaker"))
-         ),
-       feedback_on_me: if(Keyword.get(opts, :on_me), do: on_me(), else: []),
+       registering: registering,
+       spars: [row],
+       tournaments: [],
+       feedback_on_me: [],
+       page_title: if(guest?, do: gettext("Personal link"), else: gettext("Home"))
+     })}
+  end
+
+  # a running spar's You tab for `user`, as CabWeb.SeatLive assigns it
+  defp you(user, opts) do
+    event = Demo.event(:running)
+    state = Demo.state(:running, Keyword.get(opts, :room, :judging))
+
+    {CabWeb.SeatHTML, :show,
+     base(user, event.club, :member, %{
+       event: event,
+       state: state,
+       my_signup: %{},
+       checked_in: true,
+       seats: seats(user, event, state, Keyword.get(opts, :feedback_sent, false)),
+       run: false,
        ballot_drafts: %{},
        feedback_drafts: %{},
-       registering: registering,
-       seats: seats,
-       open_events: open_events,
-       page_title: if(guest?, do: gettext("Personal link"), else: gettext("My page"))
+       page_title: "#{gettext("You")} - #{state.engine_event["name"]}"
      })}
   end
 

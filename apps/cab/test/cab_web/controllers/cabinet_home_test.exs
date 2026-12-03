@@ -15,7 +15,7 @@ defmodule CabWeb.CabinetHomeTest do
     |> Plug.Conn.put_private(:plug_skip_csrf_protection, true)
   end
 
-  test "anonymous front page: sidenav shell, pitch, clubs directory", %{conn: conn} do
+  test "anonymous: home has the sidenav shell and the pitch; /clubs the directory", %{conn: conn} do
     head = user_fixture()
 
     club =
@@ -29,6 +29,7 @@ defmodule CabWeb.CabinetHomeTest do
     # the sidenav shell: brand cap, global items, Sign in profile
     assert html =~ ~s(id="sidenav")
     assert html =~ ~s(class="cap")
+    assert html =~ ">Home<"
     assert html =~ ">Clubs<"
     assert html =~ ~s(href="/standings/teams")
     assert html =~ ~s(id="sidenav-profile")
@@ -41,8 +42,10 @@ defmodule CabWeb.CabinetHomeTest do
     assert html =~ "Welcome to"
     assert html =~ "needs no account"
     assert html =~ "follow standings and your own results in one place"
+    refute html =~ "Sign out"
 
-    # directory: name, city, members, Next event words
+    # the directory is /clubs: name, city, members, Next event words
+    html = conn |> get(~p"/clubs") |> html_response(200)
     assert html =~ ~s(id="clubs-directory")
     assert html =~ "Next spar"
     assert html =~ "Kyiv Debate Club"
@@ -58,17 +61,17 @@ defmodule CabWeb.CabinetHomeTest do
     club = club_fixture(head, %{name: "Gone Club #{System.unique_integer([:positive])}"})
     {:ok, _} = Cab.Clubs.archive_club(club)
 
-    html = conn |> get(~p"/") |> html_response(200)
+    html = conn |> get(~p"/clubs") |> html_response(200)
     refute html =~ club.name
   end
 
-  test "signed in, home is still the whole directory, not my clubs", %{conn: conn} do
+  test "signed in, /clubs is still the whole directory, not my clubs", %{conn: conn} do
     user = user_fixture(%{username: "dana"})
 
     other =
       club_fixture(user_fixture(), %{name: "Not Mine #{System.unique_integer([:positive])}"})
 
-    html = conn |> log_in(user) |> get(~p"/") |> html_response(200)
+    html = conn |> log_in(user) |> get(~p"/clubs") |> html_response(200)
 
     assert html =~ ~s(id="clubs-directory")
     assert html =~ other.name
@@ -176,7 +179,7 @@ defmodule CabWeb.CabinetHomeTest do
       end
     end)
 
-    html = conn |> log_in(user) |> get(~p"/") |> html_response(200)
+    html = conn |> log_in(user) |> get(~p"/clubs") |> html_response(200)
 
     assert html =~ "a spar is open"
     assert html =~ ~s(href="/c/#{club.uuid}")
@@ -256,7 +259,7 @@ defmodule CabWeb.CabinetHomeTest do
     end)
   end
 
-  test "my schedule lists upcoming signups across clubs", %{conn: conn} do
+  test "home's spars list the person's sign-ups across clubs, marked", %{conn: conn} do
     user = user_fixture(%{username: "vera", node_user_id: 344})
     head_a = user_fixture(%{node_user_id: 9})
     head_b = user_fixture(%{node_user_id: 10})
@@ -302,18 +305,31 @@ defmodule CabWeb.CabinetHomeTest do
         "/api/rounds/21/rooms" ->
           Req.Test.json(req, %{"status" => "success", "data" => []})
 
-        "/api/events/11" ->
-          Req.Test.json(req, %{
-            "status" => "success",
-            "data" => %{"id" => 11, "status" => "scheduled"}
-          })
+        "/api/events/" <> rest ->
+          cond do
+            String.ends_with?(rest, "/rounds") ->
+              Req.Test.json(req, %{
+                "status" => "success",
+                "data" => [%{"id" => 21, "sequence" => 1}]
+              })
+
+            String.ends_with?(rest, "/participants") ->
+              Req.Test.json(req, %{"status" => "success", "data" => []})
+
+            true ->
+              Req.Test.json(req, %{
+                "status" => "success",
+                "data" => %{"id" => 12, "status" => "scheduled"}
+              })
+          end
       end
     end)
 
-    html = conn |> log_in(user) |> get(~p"/me") |> html_response(200)
+    html = conn |> log_in(user) |> get(~p"/") |> html_response(200)
 
-    assert html =~ ~s(id="my-schedule")
-    # one row per signup, across clubs - membership not required
+    assert html =~ ~s(id="home-spars")
+    assert html =~ "you are registered"
+    # one row per event, across clubs - membership not required
     assert html =~ ~s(href="/spars/#{s1.uuid}")
     assert html =~ ~s(href="/spars/#{s2.uuid}")
     # registration carries no role, so the schedule shows none

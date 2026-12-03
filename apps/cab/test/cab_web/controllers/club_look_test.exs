@@ -223,7 +223,7 @@ defmodule CabWeb.ClubLookTest do
       page = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
       refute page =~ "club-logo"
 
-      directory = conn |> get(~p"/") |> html_response(200)
+      directory = conn |> get(~p"/clubs") |> html_response(200)
       refute directory =~ "club-logo"
     end
 
@@ -237,7 +237,7 @@ defmodule CabWeb.ClubLookTest do
       page = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
       assert img?(page, "logo", club.logo)
 
-      directory = conn |> get(~p"/") |> html_response(200)
+      directory = conn |> get(~p"/clubs") |> html_response(200)
       assert img?(directory, "club-logo", club.logo)
 
       # the club's sidebar stays as it is

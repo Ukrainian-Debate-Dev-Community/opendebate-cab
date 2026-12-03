@@ -548,3 +548,12 @@ input.pick { width:0.9375rem; height:0.9375rem; margin:0 var(--sp-2) 0 0; vertic
                text-decoration:none; border-bottom:2px solid transparent; }
 .spar-tabs a:hover { color:var(--ink); }
 .spar-tabs a[aria-current="page"] { color:var(--ink); border-bottom-color:var(--brand); }
+
+/* ---- My page's Now: one line per thing to do, each a link to where
+   it is done; an owed line carries the gold action ---- */
+.inbox { list-style:none; margin:0; padding:0; }
+.inbox li { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4);
+            padding:var(--sp-3) var(--px); border-top:1px solid var(--line); }
+.inbox li:first-child { border-top:0; }
+.inbox li.due { background:var(--me-tint); }
+.inbox-text { display:flex; flex-direction:column; gap:var(--sp-1); min-width:0; }

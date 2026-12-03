@@ -226,15 +226,13 @@ defmodule Cab.InvitationsTest do
       assert length(calls(agent, "POST", "/api/events/11/participants")) == 1
     end
 
-    test "home points at My page, which lists the invitation with accept and decline",
+    test "home lists the invitation with accept and decline",
          %{conn: conn, head: head, event: event} do
       olena = user_fixture(%{username: "olena", node_user_id: 600})
       {:ok, invitation} = Invitations.invite(head, event, olena)
 
-      home = conn |> init_test_session(%{user_id: olena.id}) |> get(~p"/") |> html_response(200)
-      assert home =~ "A club head added you to a spar."
-
-      html = conn |> init_test_session(%{user_id: olena.id}) |> get(~p"/me") |> html_response(200)
+      html = conn |> init_test_session(%{user_id: olena.id}) |> get(~p"/") |> html_response(200)
+      assert html =~ ~s(id="home-invitations")
       assert html =~ ~s(id="my-invitations")
       assert html =~ "/invitations/#{invitation.id}/accept"
       assert html =~ "/invitations/#{invitation.id}/decline"
@@ -286,7 +284,8 @@ defmodule Cab.InvitationsTest do
     assert_email_sent(fn email ->
       assert email.to == [{"", "olena@example.com"}]
       assert email.subject =~ "added you to"
-      assert email.text_body =~ "/me"
+      # accepting is on the home page
+      assert email.text_body =~ "http://localhost:4000/\n"
     end)
 
     # a name nobody in cab answers to: a guest, with what to do next

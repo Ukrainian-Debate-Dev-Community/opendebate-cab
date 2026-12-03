@@ -400,7 +400,7 @@ defmodule CabWeb.OwnerController do
         with {:ok, _} <-
                Events.claim_place(event, fn -> Cab.Invitations.invite(head, event, user) end) do
           added =
-            gettext("%{name} is in the spar. They accept on their My page.",
+            gettext("%{name} is in the spar. They accept on their home page.",
               name: user.name || user.username
             )
 
