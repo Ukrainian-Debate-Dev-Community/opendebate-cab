@@ -61,3 +61,10 @@
     </footer>
   </div>
 </div>
+
+<%!-- once per account: how the person's name shows (after the first
+     sign-in, and once for every account made before the question) --%>
+<CabWeb.Ui.name_dialog
+  :if={@current_user && Cab.Accounts.ask_name?(@current_user)}
+  user={@current_user}
+/>

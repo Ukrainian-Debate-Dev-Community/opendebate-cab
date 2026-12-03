@@ -141,6 +141,7 @@ defmodule CabWeb.Api.ClubController do
           user_id: membership.user.id,
           username: membership.user.username,
           name: membership.user.name,
+          name_en: membership.user.name_en,
           role: membership.role
         }
       end)

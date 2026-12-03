@@ -138,7 +138,7 @@ defmodule CabWeb.Ui do
               <div class="who">
                 <span class="av">{initials(@current_user)}</span>
                 <%= if guest?(@current_user) do %>
-                  <span>{@current_user.name || @current_user.username}</span>
+                  <span>{person_name(@current_user)}</span>
                 <% else %>
                   <%!-- the person's own page: their record, account settings --%>
                   <.link href={~p"/me"} id="sidenav-me">{@current_user.username}</.link>
@@ -218,6 +218,67 @@ defmodule CabWeb.Ui do
       >
         {label}
       </.link>
+    </div>
+    """
+  end
+
+  @doc "A person's name as this page's language shows it (`Cab.Accounts.User.display_name/2`)."
+  def person_name(user),
+    do: Cab.Accounts.User.display_name(user, Gettext.get_locale(CabWeb.Gettext))
+
+  @doc """
+  The once-only name question, over the page: the real name (required)
+  and the English one (optional, shown on English pages). Save sends
+  both; Keep it as it is confirms the name the account has. Either way
+  cab does not ask again (`Cab.Accounts.ask_name?/1`).
+  """
+  attr :user, :map, required: true
+
+  def name_dialog(assigns) do
+    ~H"""
+    <div
+      class="name-dialog"
+      id="name-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label={gettext("Your name")}
+    >
+      <div class="name-dialog-card">
+        <Ui.Form.form_for
+          id="name-dialog-form"
+          action={~p"/account/name"}
+          title={gettext("How should your name show?")}
+          description={
+            gettext(
+              "Debaters and club heads see it on rosters, draws and results. Please use your real name."
+            )
+          }
+        >
+          <:block
+            name={:name}
+            type={:text}
+            label={gettext("Your name")}
+            required
+            maxlength={Cab.Accounts.name_max()}
+            value={@user.name}
+          />
+          <:block
+            name={:name_en}
+            type={:text}
+            label={gettext("Your name in English")}
+            maxlength={Cab.Accounts.name_max()}
+            value={@user.name_en}
+            hint={gettext("Optional, in Latin letters - shown on pages in English.")}
+          />
+          <:submit>{gettext("Save")}</:submit>
+        </Ui.Form.form_for>
+        <div class="pad">
+          <.link href={~p"/account/name/keep"} method="post" id="name-dialog-keep" class="quiet">
+            {gettext("Keep it as it is")}
+          </.link>
+          <span class="mut">{gettext("You can change it any time in Account settings.")}</span>
+        </div>
+      </div>
     </div>
     """
   end

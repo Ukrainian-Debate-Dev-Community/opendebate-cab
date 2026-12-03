@@ -106,6 +106,9 @@ defmodule CabWeb.Router do
     # profile - entry only via the sidenav bottom
     get "/account", AccountController, :show
     post "/account", AccountController, :update
+    # the once-only name question (the dialog over every page until answered)
+    post "/account/name", AccountController, :confirm_name
+    post "/account/name/keep", AccountController, :keep_name
     post "/account/claim", AccountController, :claim
     get "/account/link/:provider", AccountController, :link
     post "/account/unlink/:provider", AccountController, :unlink

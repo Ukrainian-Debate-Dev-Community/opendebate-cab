@@ -18,7 +18,7 @@ defmodule CabWeb.ClubPublicHTML do
   embed_templates "club_public_html/*"
 
   # list_members/1 orders head first
-  defp head_name([%{user: user} | _rest]), do: user.name || user.username
+  defp head_name([%{user: user} | _rest]), do: person_name(user)
   defp head_name([]), do: nil
 
   # the section's own form is the page's gold action while it is open
