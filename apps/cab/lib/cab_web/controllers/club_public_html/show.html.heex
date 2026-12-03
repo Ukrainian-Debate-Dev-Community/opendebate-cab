@@ -3,7 +3,6 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_event={@nav_event}
   active="club"
 >
   <.chrome here={@club.name}>
@@ -65,7 +64,17 @@
           </p>
         </.section>
 
-        <CabWeb.MemberHTML.archive_section club={@club} archive={@recent} mine={@mine} />
+        <%!-- one table: what is coming, or the latest past spars, switched
+             by pills; the club's whole list on /spars --%>
+        <% rows = club_rows(@recent) %>
+        <CabWeb.MemberHTML.archive_section
+          club={@club}
+          archive={rows}
+          mine={@mine}
+          groups={club_groups(rows)}
+          show={first_group(rows)}
+          more={~p"/spars?#{[club: @club.uuid]}"}
+        />
       </div>
       <div :if={@registration} class="stack lead">
         <.registration_section club={@club} registration={@registration} />

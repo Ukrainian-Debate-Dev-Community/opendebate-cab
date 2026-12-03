@@ -1,0 +1,58 @@
+<Layouts.app flash={@flash} current_user={@current_user} active="spars">
+  <.chrome crumbs={[{gettext("Spars"), ~p"/spars"}]} here={gettext("New spar")}></.chrome>
+
+  <div class="pbody">
+    <.flash_banners flash={@flash} />
+
+    <.form_for
+      id="new-event-form"
+      action={~p"/spars"}
+      title={gettext("Open a spar")}
+      description={gettext("Registration opens as soon as you open the spar.")}
+      errors={@errors}
+    >
+      <:block
+        name={:club}
+        type={:select}
+        label={gettext("Club")}
+        required
+        value={@club}
+        prompt={if length(@clubs) > 1, do: gettext("Choose the club")}
+        options={Enum.map(@clubs, &{&1.name, &1.uuid})}
+      />
+      <:block
+        name={:name}
+        type={:text}
+        label={gettext("Spar name")}
+        maxlength={Cab.Events.max_lengths().name}
+        value={@values["name"]}
+        hint={gettext("Shown to members on the club page; defaults to the date.")}
+      />
+      <:block
+        :if={length(@formats) > 1}
+        name={:format}
+        type={:select}
+        label={gettext("Format")}
+        value={@values["format"]}
+        options={Enum.map(@formats, &{format_name(&1.key), &1.key})}
+      />
+      <:block
+        names={[:date, :time]}
+        type={:datetime}
+        label={gettext("Date and start time")}
+        hint={gettext("Optional — when the spar is planned to start, in your time zone.")}
+      />
+      <:block
+        name={:max_participants}
+        type={:int}
+        label={gettext("Participant limit")}
+        min={1}
+        value={@values["max_participants"]}
+        hint={
+          gettext("Optional — registration stops once this many people are in. Empty = no limit.")
+        }
+      />
+      <:submit>{gettext("Open the spar")}</:submit>
+    </.form_for>
+  </div>
+</Layouts.app>

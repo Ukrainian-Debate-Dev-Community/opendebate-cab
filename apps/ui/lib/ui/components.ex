@@ -56,6 +56,43 @@ defmodule Ui.Components do
     """
   end
 
+  @doc """
+  Pills that switch a table between its row groups (`table/1` with
+  `row_group` and `show`) in the page, without a reload: ui.js hides the
+  other groups' rows. For a page that is no LiveView; inside
+  `<div class="filters">` like `filter_pills/1`.
+
+      <div class="filters">
+        <.group_pills table="club-events" label="Show" show="coming"
+          groups={[{"coming", "Coming up"}, {"past", "Past"}]} />
+      </div>
+  """
+  attr :table, :string, required: true, doc: "the table's id"
+  attr :label, :string, required: true
+  attr :groups, :list, required: true, doc: "{group, label} pairs"
+  attr :show, :string, required: true
+  attr :id, :string, default: nil
+
+  def group_pills(assigns) do
+    ~H"""
+    <div class="filter" id={@id}>
+      <span>{@label}</span>
+      <span class="pills">
+        <label :for={{group, label} <- @groups}>
+          <input
+            type="radio"
+            name={"show-" <> @table}
+            value={group}
+            checked={group == @show}
+            data-show-in={@table}
+          />
+          <span>{label}</span>
+        </label>
+      </span>
+    </div>
+    """
+  end
+
   @doc "`path` with `filters`, `name` set to `value` (nil drops it); blank filters left out."
   def filter_href(path, filters, name, value) do
     query = filters |> Map.put(name, value) |> Enum.reject(fn {_k, v} -> unset?(v) end)
@@ -94,6 +131,12 @@ defmodule Ui.Components do
 
   attr :empty, :string, default: nil, doc: "the empty-table line; nil = \"Nothing here yet.\""
 
+  attr :row_group, :any,
+    default: nil,
+    doc: "row -> its group (`group_pills/1` shows one group at a time)"
+
+  attr :show, :string, default: nil, doc: "the group shown first; the others hidden"
+
   slot :head, doc: "markup before the first column's label (a select-all box)"
 
   slot :col do
@@ -108,38 +151,43 @@ defmodule Ui.Components do
 
   def table(assigns) do
     ~H"""
-    <table class="t t-rows" id={@id}>
-      <thead>
-        <tr>
-          <th :if={@rank} style="width:40px">#</th>
-          <th
-            :for={{col, i} <- Enum.with_index(@col)}
-            class={[(col[:num] || col[:float]) && "num", col[:center] && "c"]}
+    <%!-- a table wider than its card scrolls sideways inside it --%>
+    <div class="t-scroll">
+      <table class="t t-rows" id={@id}>
+        <thead>
+          <tr>
+            <th :if={@rank} style="width:40px">#</th>
+            <th
+              :for={{col, i} <- Enum.with_index(@col)}
+              class={[(col[:num] || col[:float]) && "num", col[:center] && "c"]}
+            >
+              {if i == 0, do: render_slot(@head)}{col[:label]}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :if={@rows == []}>
+            <td
+              class="empty"
+              colspan={length(@col) + ((@rank && 1) || 0)}
+            >
+              {@empty || gettext("Nothing here yet.")}
+            </td>
+          </tr>
+          <tr
+            :for={{row, index} <- Enum.with_index(@rows, 1)}
+            id={@row_id && @row_id.(row)}
+            class={[@row_class && @row_class.(row), @row_href && "linked"]}
+            data-href={@row_href && @row_href.(row)}
+            data-group={@row_group && @row_group.(row)}
+            hidden={@show != nil and @row_group != nil and @row_group.(row) != @show}
           >
-            {if i == 0, do: render_slot(@head)}{col[:label]}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr :if={@rows == []}>
-          <td
-            class="empty"
-            colspan={length(@col) + ((@rank && 1) || 0)}
-          >
-            {@empty || gettext("Nothing here yet.")}
-          </td>
-        </tr>
-        <tr
-          :for={{row, index} <- Enum.with_index(@rows, 1)}
-          id={@row_id && @row_id.(row)}
-          class={[@row_class && @row_class.(row), @row_href && "linked"]}
-          data-href={@row_href && @row_href.(row)}
-        >
-          <td :if={@rank} class="rank">{index}</td>
-          <.cell :for={col <- @col} col={col} content={render_slot(col, row)} />
-        </tr>
-      </tbody>
-    </table>
+            <td :if={@rank} class="rank">{index}</td>
+            <.cell :for={col <- @col} col={col} content={render_slot(col, row)} />
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 
@@ -246,6 +294,7 @@ defmodule Ui.Components do
   attr :prev_off, :boolean, default: false, doc: "shown but off, keeping its value"
   attr :next_off, :boolean, default: false
   attr :event, :string, default: nil
+  attr :patch, :boolean, default: false, doc: "links patch the LiveView they are in"
   attr :name, :string, default: "value", doc: "the phx-value-<name> an event sends"
   attr :prev_text, :string, default: "<"
   attr :next_text, :string, default: ">"
@@ -260,6 +309,7 @@ defmodule Ui.Components do
         value={@prev}
         off={@prev_off or @prev in [nil, false]}
         event={@event}
+        patch={@patch}
         name={@name}
         text={@prev_text}
         label={@prev_label}
@@ -269,6 +319,7 @@ defmodule Ui.Components do
         value={@next}
         off={@next_off or @next in [nil, false]}
         event={@event}
+        patch={@patch}
         name={@name}
         text={@next_text}
         label={@next_label}
@@ -280,6 +331,7 @@ defmodule Ui.Components do
   attr :value, :any
   attr :off, :boolean
   attr :event, :string
+  attr :patch, :boolean
   attr :name, :string
   attr :text, :string
   attr :label, :string
@@ -303,7 +355,15 @@ defmodule Ui.Components do
 
   defp step(assigns) do
     ~H"""
-    <.link :if={!@off} href={@value} aria-label={@label} title={@label}>{@text}</.link>
+    <.link
+      :if={!@off}
+      href={!@patch && @value}
+      patch={@patch && @value}
+      aria-label={@label}
+      title={@label}
+    >
+      {@text}
+    </.link>
     <span :if={@off} class="off" aria-hidden="true">{@text}</span>
     """
   end

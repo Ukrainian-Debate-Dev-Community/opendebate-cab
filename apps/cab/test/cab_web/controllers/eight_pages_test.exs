@@ -9,6 +9,7 @@ defmodule CabWeb.EightPagesTest do
   use CabWeb.ConnCase, async: true
 
   import Cab.Fixtures
+  import Phoenix.LiveViewTest, only: [live: 2]
 
   defp log_in(conn, user) do
     conn
@@ -229,7 +230,7 @@ defmodule CabWeb.EightPagesTest do
   end
 
   # ---------------------------------------------------------------
-  # /c/:club/standings - the SAME four tabs, rule-0 passthrough
+  # /standings?club= - one club's standings, rule-0 passthrough
   # ---------------------------------------------------------------
 
   defp stub_calculated do
@@ -313,16 +314,16 @@ defmodule CabWeb.EightPagesTest do
          %{conn: conn, club: club} do
       stub_calculated()
 
-      html = conn |> get(~p"/c/#{club.uuid}/standings/speakers") |> html_response(200)
+      html = conn |> get(~p"/standings/speakers?club=#{club.uuid}") |> html_response(200)
 
       # three tabs at club scope - Clubs is global-only
       assert html =~ ~s(id="standings-tabs")
 
       for tab <- ~w(teams speakers adjudicators) do
-        assert html =~ ~s(href="/c/#{club.uuid}/standings/#{tab}")
+        assert html =~ ~s(href="/standings/#{tab}?club=#{club.uuid}")
       end
 
-      refute html =~ ~s(href="/c/#{club.uuid}/standings/clubs")
+      refute html =~ ~s(href="/standings/clubs?club=#{club.uuid}")
 
       # engine output verbatim: name, raw total, average and speeches
       assert html =~ ~s(id="standings-speakers")
@@ -345,20 +346,40 @@ defmodule CabWeb.EightPagesTest do
       refute html =~ "played"
       refute html =~ "Played"
 
-      teams = conn |> get(~p"/c/#{club.uuid}/standings/teams") |> html_response(200)
+      teams = conn |> get(~p"/standings/teams?club=#{club.uuid}") |> html_response(200)
       assert teams =~ "Anna &amp; Bohdan"
       assert teams =~ ~r/>\s*3\s*</
 
-      # the bare /standings URL lands on the teams tab
-      bare = conn |> get(~p"/c/#{club.uuid}/standings") |> html_response(200)
-      assert bare =~ ~s(id="standings-teams")
+      # the club is picked live, the tabs keep it, All clubs drops it
+      {:ok, view, _html} = live(conn, ~p"/standings/speakers")
+
+      view
+      |> Phoenix.LiveViewTest.element("#standings-filters")
+      |> Phoenix.LiveViewTest.render_change(%{"club" => club.uuid})
+
+      Phoenix.LiveViewTest.assert_patch(view, "/standings/speakers?club=#{club.uuid}")
+
+      assert Phoenix.LiveViewTest.has_element?(
+               view,
+               ~s(#standings-tabs a[href="/standings/teams?club=#{club.uuid}"])
+             )
+
+      view
+      |> Phoenix.LiveViewTest.element("#standings-filters")
+      |> Phoenix.LiveViewTest.render_change(%{"club" => ""})
+
+      Phoenix.LiveViewTest.assert_patch(view, "/standings/speakers")
+
+      # the club's old standings address lands on the teams tab, club chosen
+      assert conn |> get(~p"/c/#{club.uuid}/standings") |> redirected_to(301) ==
+               "/standings/teams?club=#{club.uuid}"
     end
 
     test "judges tab is the engine's judge stats verbatim; clubs tab is global-only",
          %{conn: conn, club: club} do
       stub_calculated()
 
-      judges = conn |> get(~p"/c/#{club.uuid}/standings/adjudicators") |> html_response(200)
+      judges = conn |> get(~p"/standings/adjudicators?club=#{club.uuid}") |> html_response(200)
       assert judges =~ ~s(id="standings-adjudicators")
       assert judges =~ "Petro"
       assert judges =~ "Rooms adjudicated"
@@ -367,7 +388,8 @@ defmodule CabWeb.EightPagesTest do
       assert judges =~ "Feedback"
       assert judges =~ ~r/>\s*4\s*</
 
-      assert conn |> get(~p"/c/#{club.uuid}/standings/clubs") |> response(404)
+      assert conn |> get(~p"/standings/clubs?club=#{club.uuid}") |> redirected_to() ==
+               "/standings/teams?club=#{club.uuid}"
     end
 
     test "teams step through the finished events; other tabs do not",
@@ -427,16 +449,16 @@ defmodule CabWeb.EightPagesTest do
 
       # default: the latest finished; the stepper's < steps to the earlier
       # one, its > is off (nothing later)
-      html = conn |> get(~p"/c/#{club.uuid}/standings/teams") |> html_response(200)
+      html = conn |> get(~p"/standings/teams?club=#{club.uuid}") |> html_response(200)
       assert html =~ "Newer Winner"
       assert html =~ ~s(class="stepper")
-      assert html =~ ~s(href="/c/#{club.uuid}/standings/teams?event=#{first_event.uuid}")
+      assert html =~ ~s(href="/standings/teams?club=#{club.uuid}&amp;event=#{first_event.uuid}")
       assert html =~ ~r/<span[^>]*class="off"/
 
       # the selector shows exactly that event's engine rows
       old_html =
         conn
-        |> get(~p"/c/#{club.uuid}/standings/teams?event=#{first_event.uuid}")
+        |> get(~p"/standings/teams?club=#{club.uuid}&event=#{first_event.uuid}")
         |> html_response(200)
 
       assert old_html =~ "Anna Kovalenko"
@@ -444,10 +466,10 @@ defmodule CabWeb.EightPagesTest do
       refute old_html =~ "Newer Winner"
       # from the earlier one, > steps back to the latest
       assert old_html =~
-               ~r/<a[^>]*href="\/c\/#{club.uuid}\/standings\/teams\?event=[^"]+"[^>]*aria-label="Later spar"/
+               ~r/<a[^>]*href="\/standings\/teams\?club=#{club.uuid}&amp;event=[^"]+"[^>]*aria-label="Later spar"/
 
       # only teams go event by event
-      speakers = conn |> get(~p"/c/#{club.uuid}/standings/speakers") |> html_response(200)
+      speakers = conn |> get(~p"/standings/speakers?club=#{club.uuid}") |> html_response(200)
       refute speakers =~ ~s(class="stepper")
     end
 
@@ -456,17 +478,17 @@ defmodule CabWeb.EightPagesTest do
       fresh = club_fixture(user_fixture(%{node_user_id: 29}), %{engine_organisation_id: 5})
       _open = event_fixture(fresh, engine_event_id: 50)
 
-      html = conn |> get(~p"/c/#{fresh.uuid}/standings/teams") |> html_response(200)
+      html = conn |> get(~p"/standings/teams?club=#{fresh.uuid}") |> html_response(200)
       assert html =~ "No finished spar yet."
 
       stub(fn conn, _params -> Plug.Conn.send_resp(conn, 500, "boom") end)
 
-      html = conn |> get(~p"/c/#{club.uuid}/standings/teams") |> html_response(200)
+      html = conn |> get(~p"/standings/teams?club=#{club.uuid}") |> html_response(200)
       assert html =~ "No results for this spar yet."
     end
 
     test "an unknown tab is 404", %{conn: conn, club: club} do
-      assert conn |> get("/c/#{club.uuid}/standings/wins") |> response(404)
+      assert_error_sent 404, fn -> get(conn, "/standings/wins?club=#{club.uuid}") end
     end
   end
 end

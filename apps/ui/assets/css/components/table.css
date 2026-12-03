@@ -1,4 +1,7 @@
 /* table/1: dense, every cell format; on a phone every row is a card */
+/* wider than its card (which clips, for its rounded corners): it
+   scrolls sideways inside the card instead of being cut off */
+.t-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
 table.t { width:100%; border-collapse:collapse; font-size:var(--step-m1); }
 .t th { text-align:left; font-size:var(--step-m2); letter-spacing:.07em;
         text-transform:uppercase; font-weight:750; color:var(--muted); background:var(--surface-2);

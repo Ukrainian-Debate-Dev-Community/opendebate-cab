@@ -12,8 +12,7 @@ defmodule CabWeb.Layouts do
   the page fills with its chrome and body, the footer under it.
 
       <Layouts.app flash={@flash} current_user={@current_user}
-                   club={@club} club_role={@club_role}
-                   nav_event={@nav_event} active="spars">
+                   club={@club} club_role={@club_role} active="spars">
         <.chrome .../>
         <div class="pbody">...</div>
       </Layouts.app>
@@ -22,7 +21,6 @@ defmodule CabWeb.Layouts do
   attr :current_user, :any, default: nil
   attr :club, :any, default: nil, doc: "club context for the sidenav; nil = global"
   attr :club_role, :atom, default: :public
-  attr :nav_event, :any, default: nil, doc: "the club's current event (sidenav Events)"
   attr :active, :string, default: nil, doc: "the lit sidenav item"
 
   slot :inner_block, required: true

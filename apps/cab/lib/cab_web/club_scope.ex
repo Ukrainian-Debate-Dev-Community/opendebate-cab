@@ -54,7 +54,6 @@ defmodule CabWeb.ClubScope do
 
           Enum.reduce(assigns, conn, fn {key, value}, conn -> assign(conn, key, value) end)
           |> assign(:club_role, role)
-          |> assign_nav_event(club)
           |> enforce(role, required)
         end
 
@@ -67,15 +66,6 @@ defmodule CabWeb.ClubScope do
   # still resolves them (the /admin table is their home)
   defp archived_hidden?(club, user) do
     club.archived_at != nil and not (user != nil and user.is_admin)
-  end
-
-  # the sidenav's Rooms item needs the club's current event; HTML
-  # pages only (the JSON API carries no shell)
-  defp assign_nav_event(conn, club) do
-    case get_format(conn) do
-      "json" -> conn
-      _ -> assign(conn, :nav_event, Events.focus_for_club(club))
-    end
   end
 
   # ---------------------------------------------------------------

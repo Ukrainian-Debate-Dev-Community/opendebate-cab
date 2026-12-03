@@ -1,5 +1,9 @@
 <Layouts.app flash={@flash} current_user={@current_user} active={to_string(@live_action)}>
-  <.chrome here={@page_title}></.chrome>
+  <.chrome here={@page_title}>
+    <:seg :if={@opens and @live_action == :spars} href={~p"/spars/new"} primary id="new-spar">
+      {gettext("New spar")}
+    </:seg>
+  </.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />

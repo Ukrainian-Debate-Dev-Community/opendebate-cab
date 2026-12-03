@@ -74,7 +74,6 @@ defmodule CabWeb.Ui do
   attr :current_user, :any, default: nil
   attr :club, :any, default: nil, doc: "club context; nil = global"
   attr :club_role, :atom, default: :public
-  attr :nav_event, :any, default: nil, doc: "the club's current event row (Events target)"
   attr :active, :string, default: nil, doc: "the lit item key"
 
   def sidenav(assigns) do
@@ -94,6 +93,22 @@ defmodule CabWeb.Ui do
         </button>
       </div>
       <div class="navbody" id="sidenav-menu">
+        <.nav_item active={@active} key="home" href={~p"/"} label={gettext("Home")} />
+        <.nav_item active={@active} key="spars" href={~p"/spars"} label={gettext("Spars")} />
+        <.nav_item
+          active={@active}
+          key="tournaments"
+          href={~p"/tournaments"}
+          label={gettext("Tournaments")}
+        />
+        <.nav_item active={@active} key="clubs" href={~p"/clubs"} label={gettext("Clubs")} />
+        <.nav_item
+          active={@active}
+          key="standings"
+          href={~p"/standings/teams"}
+          label={gettext("Standings")}
+        />
+        <%!-- on a club's pages: the club and its members --%>
         <%= if @club do %>
           <div class="sec">{@club.name}</div>
           <.nav_item
@@ -103,40 +118,11 @@ defmodule CabWeb.Ui do
             label={gettext("Club")}
           />
           <.nav_item
-            :if={Cab.Clubs.covers?(@club_role, :owner)}
-            active={@active}
-            key="spars"
-            href={events_href(@club, @nav_event)}
-            label={gettext("Spars")}
-          />
-          <.nav_item
-            active={@active}
-            key="standings"
-            href={~p"/c/#{@club.uuid}/standings/teams"}
-            label={gettext("Standings")}
-          />
-          <.nav_item
             :if={not @club.is_private or Cab.Clubs.covers?(@club_role, :member)}
             active={@active}
             key="members"
             href={members_href(@club, @club_role)}
             label={gettext("Members")}
-          />
-        <% else %>
-          <.nav_item active={@active} key="home" href={~p"/"} label={gettext("Home")} />
-          <.nav_item active={@active} key="spars" href={~p"/spars"} label={gettext("Spars")} />
-          <.nav_item
-            active={@active}
-            key="tournaments"
-            href={~p"/tournaments"}
-            label={gettext("Tournaments")}
-          />
-          <.nav_item active={@active} key="clubs" href={~p"/clubs"} label={gettext("Clubs")} />
-          <.nav_item
-            active={@active}
-            key="standings"
-            href={~p"/standings/teams"}
-            label={gettext("Standings")}
           />
         <% end %>
         <.nav_item
@@ -194,14 +180,6 @@ defmodule CabWeb.Ui do
   defp club_href(club, role) when role in [:owner, :admin], do: ~p"/c/#{club.uuid}/owner"
   defp club_href(club, _role), do: ~p"/c/#{club.uuid}"
 
-  # the LIVE event lives under Rooms; with no event yet the item
-  # falls back to the archive (owner opens new events there)
-  # a finished event's results are on its event page, for everyone
-  # the head's event page: the club's current event, else the
-  # club's edit view, which opens new events
-  defp events_href(_club, %{uuid: uuid}), do: spar_run_path(uuid)
-  defp events_href(club, nil), do: ~p"/c/#{club.uuid}/owner"
-
   defp members_href(club, role) when role in [:owner, :admin],
     do: ~p"/c/#{club.uuid}/owner/members"
 
@@ -226,13 +204,15 @@ defmodule CabWeb.Ui do
   attr :id, :string, default: nil
   attr :tabs, :list, required: true
   attr :active, :string, required: true
+  attr :patch, :boolean, default: false, doc: "the tabs patch the LiveView they are in"
 
   def selrow(assigns) do
     ~H"""
     <div class="selrow" id={@id}>
       <.link
         :for={{key, label, href} <- @tabs}
-        href={href}
+        href={!@patch && href}
+        patch={@patch && href}
         class={key == @active && "on"}
         aria-current={key == @active && "page"}
       >

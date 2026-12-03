@@ -10,14 +10,6 @@ defmodule CabWeb.OwnerHTML do
 
   embed_templates "owner_html/*"
 
-  # template helpers
-
-  # a new event's format: the club's own when a head can choose it, else BP
-  defp opening_format(club, formats) do
-    keys = Enum.map(formats, & &1.key)
-    Enum.find(club.formats || [], "bp", &(&1 in keys))
-  end
-
   @steps [:registration, :rooms, :debates, :finished]
 
   @doc """

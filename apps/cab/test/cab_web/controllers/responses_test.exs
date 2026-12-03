@@ -76,7 +76,7 @@ defmodule CabWeb.ResponsesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses")
+      |> get(~p"/spars/#{event.uuid}/run/responses")
       |> html_response(200)
 
     assert html =~ ~s(id="responses")
@@ -96,7 +96,7 @@ defmodule CabWeb.ResponsesTest do
     assert html =~ ~s(datetime="2026-10-10T09:30:00Z")
 
     # the CSV link sits in the top bar, not gold
-    csv = ~s(href="/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses/csv")
+    csv = ~s(href="/spars/#{event.uuid}/run/responses/csv")
     assert html =~ csv
     refute html =~ ~s(class="go")
   end
@@ -106,7 +106,7 @@ defmodule CabWeb.ResponsesTest do
     conn =
       conn
       |> log_in(head)
-      |> get(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses/csv")
+      |> get(~p"/spars/#{event.uuid}/run/responses/csv")
 
     body = response(conn, 200)
     assert ["text/csv; charset=utf-8"] = get_resp_header(conn, "content-type")
@@ -186,7 +186,7 @@ defmodule CabWeb.ResponsesTest do
     assert bohdan["answers"]["School"] == "Lyceum 1,\nKyiv"
   end
 
-  test "head and admin only; another club's event is 404",
+  test "head and admin only; another club's head is refused",
        %{conn: conn, club: club, event: event} do
     member = user_fixture()
     membership_fixture(member, club, status: "approved")
@@ -196,7 +196,7 @@ defmodule CabWeb.ResponsesTest do
       |> Ecto.Changeset.change(is_admin: true)
       |> Repo.update!()
 
-    page = ~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/responses"
+    page = ~p"/spars/#{event.uuid}/run/responses"
     csv = page <> "/csv"
     api = ~p"/api/cab/v1/events/#{event.uuid}/responses"
 
@@ -210,19 +210,19 @@ defmodule CabWeb.ResponsesTest do
     assert conn |> log_in(member) |> get(api) |> json_response(403)
     assert conn |> log_in(admin) |> get(api) |> json_response(200)
 
-    # an event of another club through this club's URL
+    # another club's head: refused on this event, served on their own
     other_head = user_fixture()
     other = club_fixture(other_head)
     foreign = event_fixture(other)
 
     assert conn
            |> log_in(other_head)
-           |> get(~p"/c/#{other.uuid}/owner/sessions/#{event.uuid}/responses")
-           |> response(404)
+           |> get(~p"/spars/#{event.uuid}/run/responses")
+           |> response(403)
 
     assert conn
            |> log_in(other_head)
-           |> get(~p"/c/#{other.uuid}/owner/sessions/#{foreign.uuid}/responses/csv")
+           |> get(~p"/spars/#{foreign.uuid}/run/responses/csv")
            |> response(200)
   end
 end

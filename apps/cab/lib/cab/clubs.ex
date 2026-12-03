@@ -65,6 +65,30 @@ defmodule Cab.Clubs do
   end
 
   @doc """
+  The live clubs whose events `user` may see, alphabetical: the public
+  ones, the members-only ones they belong to (an admin: all). The club
+  filters of the Spars, Tournaments and Standings pages offer these.
+  """
+  def visible_to(%User{is_admin: true}), do: list_clubs()
+
+  def visible_to(user) do
+    member =
+      case user do
+        %User{id: id} ->
+          Repo.all(
+            from m in Membership,
+              where: m.user_id == ^id and m.status == "approved",
+              select: m.club_id
+          )
+
+        _anonymous ->
+          []
+      end
+
+    Enum.filter(list_clubs(), &(not &1.is_private or &1.id in member))
+  end
+
+  @doc """
   The directories' filters (cab's /clubs, the public site's Clubs):
   `clubs` narrowed by `params` - `city` (trimmed, exact), `format`,
   `language`, `audience` (one of the club's); blank ones do not narrow.

@@ -127,82 +127,51 @@ defmodule CabWeb.UiTest do
     refute anonymous =~ "Sign out"
   end
 
-  test "sidenav club context: place items, role-scoped targets" do
-    assigns = %{
-      club: %{uuid: "abc", name: "Kyiv Debate Club", is_private: false},
-      event: %Cab.Events.Event{uuid: "s1"}
-    }
+  test "sidenav club context: the global items, then the club and its members" do
+    assigns = %{club: %{uuid: "abc", name: "Kyiv Debate Club", is_private: false}}
 
     member_html =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:member} nav_event={@event} active="club" />
+      <.sidenav club={@club} club_role={:member} active="club" />
       """)
 
     assert member_html =~ "Kyiv Debate Club"
 
-    for item <- ~w(Club Standings Members) do
+    for item <- ~w(Home Spars Tournaments Clubs Standings Club Members) do
       assert member_html =~ ">#{item}<"
     end
 
-    # Events is the head's; a participant works on My page, and the
-    # club page is the archive
-    refute member_html =~ ">Spars<"
+    # the club keeps no Spars or Standings of its own (E7)
+    refute member_html =~ "/c/abc/standings"
     refute member_html =~ ">Rooms<"
-    refute member_html =~ "/c/abc/s/s1"
-
     assert member_html =~ ~s(href="/c/abc")
-    assert member_html =~ ~s(href="/c/abc/standings/teams")
     assert member_html =~ ~s(href="/c/abc/members")
+    assert member_html =~ ~s(href="/standings/teams")
     # registration lives on the club page, not in the sidebar
     refute member_html =~ ">Register<"
-    refute member_html =~ ~s(href="/r/s1")
 
     owner_html =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:owner} nav_event={@event} active="club" />
+      <.sidenav club={@club} club_role={:owner} active="club" />
       """)
 
     assert owner_html =~ ~s(href="/c/abc/owner")
-    assert owner_html =~ ">Spars<"
-    assert owner_html =~ ~s(href="/spars/s1/run")
     assert owner_html =~ ~s(href="/c/abc/owner/members")
-
-    # with no event yet Events falls back to the club's edit view
-    no_event =
-      rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:owner} nav_event={nil} />
-      """)
-
-    refute no_event =~ "/c/abc/owner/s/"
-    assert no_event =~ ~s(href="/c/abc/owner" class="item">Spars<)
-
-    # a finished event: the head's page for it (results, reopen)
-    assigns =
-      Map.put(assigns, :done, %Cab.Events.Event{
-        uuid: "s0",
-        finished_at: ~U[2026-10-08 20:00:00Z]
-      })
-
-    owner_done =
-      rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:owner} nav_event={@done} />
-      """)
-
-    assert owner_done =~ ~s(href="/spars/s0/run")
+    assert owner_html =~ ~s(href="/spars")
 
     # a private club's roster is members-only, so outsiders lose the item
     assigns = %{assigns | club: %{assigns.club | is_private: true}}
 
     private_public =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:public} nav_event={nil} />
+      <.sidenav club={@club} club_role={:public} />
       """)
 
     refute private_public =~ ">Members<"
 
     private_member =
       rendered_to_string(~H"""
-      <.sidenav club={@club} club_role={:member} nav_event={nil} />
+      <.sidenav club={@club} club_role={:member} />
       """)
 
     assert private_member =~ ">Members<"

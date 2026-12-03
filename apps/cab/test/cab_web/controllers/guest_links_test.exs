@@ -803,7 +803,7 @@ defmodule CabWeb.GuestLinksTest do
       assert html =~ "guest"
       assert html =~ "waiting"
       assert html =~ link.code
-      assert html =~ "/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups/41/remove"
+      assert html =~ "/spars/#{event.uuid}/run/signups/41/remove"
       refute html =~ "revoke"
       refute html =~ ~s(id="guest-links")
 
@@ -836,7 +836,7 @@ defmodule CabWeb.GuestLinksTest do
       removed =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups/41/remove")
+        |> post(~p"/spars/#{event.uuid}/run/signups/41/remove")
 
       assert redirected_to(removed) == "/spars/#{event.uuid}/run"
       assert_received {:renamed, "removed"}
@@ -863,7 +863,7 @@ defmodule CabWeb.GuestLinksTest do
       added =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups", %{
+        |> post(~p"/spars/#{event.uuid}/run/signups", %{
           q: "Handed Hanna"
         })
 
@@ -878,7 +878,7 @@ defmodule CabWeb.GuestLinksTest do
       neither =
         conn
         |> log_in(head)
-        |> post(~p"/c/#{club.uuid}/owner/sessions/#{event.uuid}/signups", %{q: " "})
+        |> post(~p"/spars/#{event.uuid}/run/signups", %{q: " "})
 
       assert Phoenix.Flash.get(neither.assigns.flash, :error) =~ "Type a member"
     end

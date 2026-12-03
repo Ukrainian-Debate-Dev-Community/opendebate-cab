@@ -1,12 +1,12 @@
 /* ================================================================
    filters: one row of groups, a small label over each - choices as
-   link pills (Ui.Components.filter_pills), a longer list as a select
-   with its button (.inline-field)
+   link pills (Ui.Components.filter_pills) or radio pills switching a
+   table's rows (group_pills), a longer list as a select (.inline-field)
    ================================================================ */
 .inline-field { display:flex; align-items:center; gap:var(--sp-2); font-size:var(--step-m1); font-weight:650; color:var(--muted); }
 .filters { display:flex; flex-wrap:wrap; gap:var(--sp-3) var(--sp-5); align-items:flex-end; }
-.filters label, .filters .inline-field { display:flex; flex-direction:column; align-items:flex-start; gap:var(--sp-1);
-                                         font-size:var(--step-m2); font-weight:700; color:var(--muted); }
+.filters > label, .filters > .filter, .filters .inline-field { display:flex; flex-direction:column; align-items:flex-start;
+                                         gap:var(--sp-1); font-size:var(--step-m2); font-weight:700; color:var(--muted); }
 .inline-row { display:flex; gap:var(--sp-2); }
 .filters .input { min-width:12rem; }
 .filters .btn-sm { flex:none; min-height:var(--target); }
@@ -15,11 +15,11 @@
   /* the filters stack, each the full width; their choices as chips
      that wrap */
   .filters { flex-direction:column; align-items:stretch; gap:var(--sp-3); }
-  .filters, .filters label { min-width:0; max-width:100%; }
-  .filters label, .filters .inline-field { align-items:stretch; }
+  .filters, .filters > label, .filters > .filter { min-width:0; max-width:100%; }
+  .filters > label, .filters > .filter, .filters .inline-field { align-items:stretch; }
   .filters .inline-field .input { flex:1; }
   .inline-row { width:100%; }
   .filters .pills { flex-wrap:wrap; gap:var(--sp-2); border:0; border-radius:0; overflow:visible; background:none; }
-  .filters .pills > a { flex:0 0 auto; min-height:2.25rem; padding:0 var(--sp-4); border:1px solid var(--line);
-                        border-radius:var(--r-pill); }
+  .filters .pills > a, .filters .pills > label { flex:0 0 auto; min-height:2.25rem; padding:0 var(--sp-4);
+                                               border:1px solid var(--line); border-radius:var(--r-pill); }
 }

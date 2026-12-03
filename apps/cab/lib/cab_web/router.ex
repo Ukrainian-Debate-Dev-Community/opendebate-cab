@@ -63,6 +63,9 @@ defmodule CabWeb.Router do
       live "/tournaments", EventsLive, :tournaments
       # the clubs directory, each club with its next spar
       live "/clubs", ClubsLive, :index
+      # the standings, RULE 0 - the engine's output; all clubs or one
+      live "/standings", StandingsLive, :index
+      live "/standings/:tab", StandingsLive, :show
     end
 
     # the ONLY auth entry; /auth/:provider is just the hop
@@ -75,6 +78,10 @@ defmodule CabWeb.Router do
     live_session :me, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :account}] do
       live "/me", MeLive, :show
     end
+
+    # a head opens a spar, picking the club (before /spars/:event_uuid)
+    get "/spars/new", NewEventController, :new
+    post "/spars", NewEventController, :create
 
     # a spar's own pages, whatever club runs it: the spar (everyone),
     # You (a participant's seat, motion, ballot, feedback) and Run (the
@@ -118,10 +125,7 @@ defmodule CabWeb.Router do
     post "/admin/head-invitations/:id/resend", AdminController, :resend_head_invitation
     post "/admin/head-invitations/:id/cancel", AdminController, :cancel_head_invitation
 
-    # global standings: four tabs, RULE 0 - engine output verbatim
     # per event (default: the latest finished platform-wide)
-    get "/standings", StandingsController, :index
-    get "/standings/:tab", StandingsController, :show
   end
 
   # Role-scoped HTML trees (tabbycat-style): the URL names the view,
@@ -130,9 +134,9 @@ defmodule CabWeb.Router do
   scope "/c/:club_uuid", CabWeb do
     pipe_through :browser
 
-    # public tree: the club page (profile view) + the four standings
-    # tabs + the join-request FORM (required answers, never a bare
-    # button)
+    # public tree: the club page (profile view), its old standings
+    # addresses (now /standings?club=) + the join-request FORM
+    # (required answers, never a bare button)
     get "/", ClubPublicController, :show
     get "/standings", ClubPublicController, :standings
     get "/standings/:tab", ClubPublicController, :standings
@@ -179,7 +183,6 @@ defmodule CabWeb.Router do
     post "/owner/form/fields/:field_id", OwnerController, :update_field
     post "/owner/form/fields/:field_id/remove", OwnerController, :remove_field
     post "/owner/form/fields/:field_id/move/:direction", OwnerController, :move_field
-    post "/owner/sessions", OwnerController, :open_event
     get "/owner/members", OwnerController, :members
     post "/owner/join-requests/:id/approve", OwnerController, :approve
     post "/owner/join-requests/:id/decline", OwnerController, :decline
@@ -187,31 +190,29 @@ defmodule CabWeb.Router do
 
     # the head's spar console moved to /spars/:uuid/run
     get "/owner/s/:event_uuid", SparRedirectController, :run
+  end
 
-    post "/owner/sessions/:event_uuid/start", OwnerController, :start
-    post "/owner/sessions/:event_uuid/close-signups", OwnerController, :close_signups
-    post "/owner/sessions/:event_uuid/reopen-signups", OwnerController, :reopen_signups
-    post "/owner/sessions/:event_uuid/schedule", OwnerController, :reschedule
+  # the head's actions on an event, under its Run whatever club runs it
+  # (CabWeb.ClubScope finds the club from the event)
+  scope "/spars/:event_uuid/run", CabWeb do
+    pipe_through :browser
 
-    post "/owner/sessions/:event_uuid/reopen-registration",
-         OwnerController,
-         :reopen_registration
-
-    post "/owner/sessions/:event_uuid/limit", OwnerController, :set_limit
-    post "/owner/sessions/:event_uuid/signups", OwnerController, :add_person
-
-    post "/owner/sessions/:event_uuid/signups/:participant_id/remove",
-         OwnerController,
-         :remove_signup
-
-    post "/owner/sessions/:event_uuid/rooms", OwnerController, :make_rooms
-    post "/owner/sessions/:event_uuid/rooms/delete", OwnerController, :delete_rooms
-    post "/owner/sessions/:event_uuid/finish", OwnerController, :finish
-    post "/owner/sessions/:event_uuid/reopen", OwnerController, :reopen_event
-    get "/owner/sessions/:event_uuid/delete", OwnerController, :confirm_delete
-    post "/owner/sessions/:event_uuid/cancel", OwnerController, :cancel_event
-    get "/owner/sessions/:event_uuid/responses", OwnerController, :responses
-    get "/owner/sessions/:event_uuid/responses/csv", OwnerController, :responses_csv
+    post "/start", EventRunController, :start
+    post "/close-signups", EventRunController, :close_signups
+    post "/reopen-signups", EventRunController, :reopen_signups
+    post "/schedule", EventRunController, :reschedule
+    post "/reopen-registration", EventRunController, :reopen_registration
+    post "/limit", EventRunController, :set_limit
+    post "/signups", EventRunController, :add_person
+    post "/signups/:participant_id/remove", EventRunController, :remove_signup
+    post "/rooms", EventRunController, :make_rooms
+    post "/rooms/delete", EventRunController, :delete_rooms
+    post "/finish", EventRunController, :finish
+    post "/reopen", EventRunController, :reopen_event
+    get "/delete", EventRunController, :confirm_delete
+    post "/cancel", EventRunController, :cancel_event
+    get "/responses", EventRunController, :responses
+    get "/responses/csv", EventRunController, :responses_csv
   end
 
   # /l/:code is a guest's permanent personal link - the code IS the identity:

@@ -3,7 +3,6 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  nav_event={@nav_event}
   active="spars"
 >
   <.chrome
@@ -26,7 +25,7 @@
       <.section title={gettext("Delete spar")}>
         <.form_for
           id="delete-event-form"
-          action={~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/cancel"}
+          action={~p"/spars/#{@current.uuid}/run/cancel"}
           title={gettext("Delete %{event}?", event: @name || gettext("this spar"))}
           description={
             gettext(

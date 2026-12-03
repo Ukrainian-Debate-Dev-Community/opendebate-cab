@@ -12,7 +12,7 @@ defmodule CabWeb.Tour.Pages do
 
   @frames ~w(clubs club-visitor join me-pending home-register home-register-form
              home-registered home-now me-figures me-on-me guest-hub you-now you-chair
-             you-ballot you-result you-feedback-sent owner-club owner-members owner-form
+             you-ballot you-result you-feedback-sent owner-club new-spar owner-members owner-form
              owner-registration owner-rooms owner-debates owner-finished results)
 
   @doc "Every frame's key."
@@ -106,11 +106,24 @@ defmodule CabWeb.Tour.Pages do
      base(Demo.head(), club, :owner, %{
        profile: club,
        profile_errors: %{},
-       opening: %{values: %{}, errors: %{}},
        archive: archive(),
        live: Demo.event(:signup),
        formats: Cab.Format.all(),
        page_title: gettext("%{club} — Edit", club: club.name)
+     })}
+  end
+
+  defp build("new-spar") do
+    club = Demo.club()
+
+    {CabWeb.NewEventHTML, :new,
+     base(Demo.head(), nil, :public, %{
+       clubs: [club],
+       formats: Cab.Format.all(),
+       values: %{"format" => "bp"},
+       club: club.uuid,
+       errors: %{},
+       page_title: gettext("New spar")
      })}
   end
 
@@ -174,8 +187,7 @@ defmodule CabWeb.Tour.Pages do
         flash: %{},
         current_user: user,
         club: club,
-        club_role: role,
-        nav_event: club && Demo.event(:signup)
+        club_role: role
       },
       assigns
     )

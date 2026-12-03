@@ -170,9 +170,7 @@
     <:col :let={participant}>
       <.link
         :if={removable?(participant, @state)}
-        href={
-          ~p"/c/#{@club.uuid}/owner/sessions/#{@current.uuid}/signups/#{participant["id"]}/remove"
-        }
+        href={~p"/spars/#{@current.uuid}/run/signups/#{participant["id"]}/remove"}
         method="post"
       >
         {gettext("remove")}

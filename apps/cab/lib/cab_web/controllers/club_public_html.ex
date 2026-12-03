@@ -5,8 +5,6 @@ defmodule CabWeb.ClubPublicHTML do
   """
   use CabWeb, :html
 
-  import CabWeb.StandingsHTML, only: [standings_tabs: 1, standings_body: 1]
-
   import Ui.FormComponents,
     only: [
       answer_name: 1,
@@ -77,6 +75,30 @@ defmodule CabWeb.ClubPublicHTML do
     |> Enum.filter(&(&1.status in [:open, :full, :closed]))
     |> Enum.min_by(& &1.date, DateTime, fn -> nil end)
   end
+
+  # the club page's one table: coming (not finished, running first,
+  # then the soonest) and past (the latest five), each row's group
+  defp club_rows(rows) do
+    coming =
+      rows
+      |> Enum.reject(&(&1.status == :finished))
+      |> Enum.sort_by(&{&1.status != :running, DateTime.to_unix(&1.date)})
+
+    past = rows |> Enum.filter(&(&1.status == :finished)) |> Enum.take(5)
+
+    Enum.map(coming, &Map.put(&1, :group, "coming")) ++
+      Enum.map(past, &Map.put(&1, :group, "past"))
+  end
+
+  # the pills, only when there is both something coming and something past
+  defp club_groups(rows) do
+    if Enum.any?(rows, &(&1.group == "coming")) and Enum.any?(rows, &(&1.group == "past")),
+      do: [{"coming", gettext("Coming up")}, {"past", gettext("Past")}],
+      else: []
+  end
+
+  defp first_group(rows),
+    do: if(Enum.any?(rows, &(&1.group == "coming")), do: "coming", else: "past")
 
   @doc """
   The club page's registration section (#register) for the chosen

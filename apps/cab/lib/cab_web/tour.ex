@@ -49,6 +49,7 @@ defmodule CabWeb.Tour do
   def where("you-" <> _rest), do: gettext("the spar's You tab")
   def where("guest-hub"), do: gettext("the personal link page")
   def where("owner-club"), do: gettext("the club settings")
+  def where("new-spar"), do: gettext("the New spar page")
   def where("owner-members"), do: gettext("the members page")
   def where("owner-form"), do: gettext("the registration form")
   def where("owner-" <> _stage), do: gettext("the spar page")
@@ -103,12 +104,12 @@ defmodule CabWeb.Tour do
         ),
         step(
           event,
-          "owner-club",
-          "#open-event-form",
+          "new-spar",
+          "#new-event-form",
           gettext("Daria opens Thursday's spar: a name, the date, the format and a place limit."),
           as: daria,
-          fill: [{"#open-event-form input[name=name]", "Thursday night"}],
-          click: ~s(button[form="open-event-form"])
+          fill: [{"#new-event-form input[name=name]", "Thursday night"}],
+          click: "#new-event-form button[type=submit]"
         ),
         step(
           event,
