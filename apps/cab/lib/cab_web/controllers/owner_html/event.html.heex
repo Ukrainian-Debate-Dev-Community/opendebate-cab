@@ -187,6 +187,7 @@
                 "Reopen it to edit a ballot or finish again: the results stay, the winners are recorded anew."
               )}
             </p>
+            <p id="run-finished-stays">{Cab.Events.deletion_refusal(@state)}</p>
           <% else %>
             {gettext("When the debates are over, Finish spar records the winners.")}
           <% end %>
