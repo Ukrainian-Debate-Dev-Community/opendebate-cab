@@ -941,7 +941,7 @@ msgstr ""
 msgid "Clubs, their heads and accounts across cab."
 msgstr ""
 
-#: lib/cab_web/controllers/club_public_html/show.html.heex
+#: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "Coming up"
 msgstr ""
@@ -1996,11 +1996,6 @@ msgstr ""
 msgid "No spars open for registration."
 msgstr ""
 
-#: lib/cab_web/controllers/club_public_html/show.html.heex
-#, elixir-autogen, elixir-format
-msgid "No spars planned yet."
-msgstr ""
-
 #: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
@@ -2258,9 +2253,9 @@ msgstr ""
 msgid "Participant limit saved."
 msgstr ""
 
-#: lib/cab_web/controllers/club_public_html/show.html.heex
+#: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
-msgid "Past spars"
+msgid "Past"
 msgstr ""
 
 #: lib/cab_web/controllers/tour_html/show.html.heex
@@ -2858,6 +2853,7 @@ msgid "Short link:"
 msgstr ""
 
 #: lib/cab_web/controllers/home_html/index.html.heex
+#: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""

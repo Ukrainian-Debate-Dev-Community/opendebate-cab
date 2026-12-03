@@ -56,6 +56,43 @@ defmodule Ui.Components do
     """
   end
 
+  @doc """
+  Pills that switch a table between its row groups (`table/1` with
+  `row_group` and `show`) in the page, without a reload: ui.js hides the
+  other groups' rows. For a page that is no LiveView; inside
+  `<div class="filters">` like `filter_pills/1`.
+
+      <div class="filters">
+        <.group_pills table="club-events" label="Show" show="coming"
+          groups={[{"coming", "Coming up"}, {"past", "Past"}]} />
+      </div>
+  """
+  attr :table, :string, required: true, doc: "the table's id"
+  attr :label, :string, required: true
+  attr :groups, :list, required: true, doc: "{group, label} pairs"
+  attr :show, :string, required: true
+  attr :id, :string, default: nil
+
+  def group_pills(assigns) do
+    ~H"""
+    <div class="filter" id={@id}>
+      <span>{@label}</span>
+      <span class="pills">
+        <label :for={{group, label} <- @groups}>
+          <input
+            type="radio"
+            name={"show-" <> @table}
+            value={group}
+            checked={group == @show}
+            data-show-in={@table}
+          />
+          <span>{label}</span>
+        </label>
+      </span>
+    </div>
+    """
+  end
+
   @doc "`path` with `filters`, `name` set to `value` (nil drops it); blank filters left out."
   def filter_href(path, filters, name, value) do
     query = filters |> Map.put(name, value) |> Enum.reject(fn {_k, v} -> unset?(v) end)
@@ -93,6 +130,12 @@ defmodule Ui.Components do
     doc: "row -> url the whole row opens (its links and buttons keep their own)"
 
   attr :empty, :string, default: nil, doc: "the empty-table line; nil = \"Nothing here yet.\""
+
+  attr :row_group, :any,
+    default: nil,
+    doc: "row -> its group (`group_pills/1` shows one group at a time)"
+
+  attr :show, :string, default: nil, doc: "the group shown first; the others hidden"
 
   slot :head, doc: "markup before the first column's label (a select-all box)"
 
@@ -134,6 +177,8 @@ defmodule Ui.Components do
           id={@row_id && @row_id.(row)}
           class={[@row_class && @row_class.(row), @row_href && "linked"]}
           data-href={@row_href && @row_href.(row)}
+          data-group={@row_group && @row_group.(row)}
+          hidden={@show != nil and @row_group != nil and @row_group.(row) != @show}
         >
           <td :if={@rank} class="rank">{index}</td>
           <.cell :for={col <- @col} col={col} content={render_slot(col, row)} />

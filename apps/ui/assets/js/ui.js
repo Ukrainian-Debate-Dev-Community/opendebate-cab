@@ -54,6 +54,14 @@ document.addEventListener("change", e => {
   form.querySelectorAll(".f-block[data-group]").forEach(b => { b.hidden = b.dataset.group !== e.target.value })
 })
 
+// group pills (Ui.Components.group_pills): the chosen group's rows of
+// the table show, the others hide - no reload
+document.addEventListener("change", e => {
+  const table = e.target.dataset?.showIn && document.getElementById(e.target.dataset.showIn)
+  if (!table) return
+  table.querySelectorAll("tr[data-group]").forEach(row => { row.hidden = row.dataset.group !== e.target.value })
+})
+
 // filters (form[data-autosubmit]): a select sends the form when it
 // changes, a text field when the typing pauses; after the page comes
 // back the field being typed in has the focus again, the caret at the end

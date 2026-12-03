@@ -954,7 +954,7 @@ msgstr "Клуби щотижня проводять тренувальні ра
 msgid "Clubs, their heads and accounts across cab."
 msgstr "Клуби, їхні голови й акаунти в cab."
 
-#: lib/cab_web/controllers/club_public_html/show.html.heex
+#: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "Coming up"
 msgstr "Незабаром"
@@ -2011,11 +2011,6 @@ msgstr "Ще жодного засідання."
 msgid "No spars open for registration."
 msgstr "Зараз немає засідань з відкритою реєстрацією."
 
-#: lib/cab_web/controllers/club_public_html/show.html.heex
-#, elixir-autogen, elixir-format
-msgid "No spars planned yet."
-msgstr "Засідань ще не заплановано."
-
 #: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
@@ -2273,10 +2268,10 @@ msgstr "Обмеження учасників знято."
 msgid "Participant limit saved."
 msgstr "Обмеження учасників збережено."
 
-#: lib/cab_web/controllers/club_public_html/show.html.heex
+#: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
-msgid "Past spars"
-msgstr "Минулі засідання"
+msgid "Past"
+msgstr "Минулі"
 
 #: lib/cab_web/controllers/tour_html/show.html.heex
 #, elixir-autogen, elixir-format
@@ -2876,6 +2871,7 @@ msgid "Short link:"
 msgstr "Коротке посилання:"
 
 #: lib/cab_web/controllers/home_html/index.html.heex
+#: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr "Показати"

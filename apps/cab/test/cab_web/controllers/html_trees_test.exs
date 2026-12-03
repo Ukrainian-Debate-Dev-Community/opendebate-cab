@@ -364,21 +364,21 @@ defmodule CabWeb.HtmlTreesTest do
 
     coming = event_fixture(club, engine_event_id: 13, name: "Next night")
 
-    # the club page: Coming up, then the latest past spars with a link
-    # to the club's whole list on /spars; no form
+    # the club page: one table, what is coming or the latest past spars,
+    # switched by pills (coming first; past rows hidden until picked),
+    # the club's whole list on /spars; no form
     member_html =
       conn |> log_in(member) |> get(~p"/c/#{club.uuid}") |> html_response(200)
 
     page = LazyHTML.from_document(member_html)
-    coming_html = page |> LazyHTML.query("#club-coming") |> LazyHTML.to_html()
-    past_html = page |> LazyHTML.query("#club-events-section") |> LazyHTML.to_html()
+    rows = fn selector -> page |> LazyHTML.query(selector) |> LazyHTML.to_html() end
 
-    assert coming_html =~ "Next night"
-    refute coming_html =~ "Done night"
-    assert past_html =~ "Done night"
-    refute past_html =~ "Next night"
-    assert past_html =~ ~s(href="/spars/#{done.uuid}")
-    assert past_html =~ ~s(href="/spars?club=#{club.uuid}")
+    assert rows.(~s|#club-events tr[data-group="coming"]:not([hidden])|) =~ "Next night"
+    assert rows.(~s|#club-events tr[data-group="past"][hidden]|) =~ "Done night"
+    assert rows.(~s|#club-events-show input[value="coming"][checked]|) != ""
+    assert rows.(~s|#club-events-show input[value="past"][data-show-in="club-events"]|) != ""
+    assert member_html =~ ~s(href="/spars/#{done.uuid}")
+    assert member_html =~ ~s(href="/spars?club=#{club.uuid}")
     assert member_html =~ ~s(href="/c/#{club.uuid}?event=#{coming.uuid}#register")
     refute member_html =~ ~s(id="open-event-form")
     refute member_html =~ "Open new spar"
