@@ -25,7 +25,7 @@ defmodule CabWeb.EventsLive do
     {:ok,
      assign(socket,
        memberships: memberships,
-       clubs: visible_clubs(user, memberships),
+       clubs: Clubs.visible_to(user),
        # a head (or an admin) opens spars from here
        opens: user != nil and (user.is_admin == true or Enum.any?(memberships, &head?/1)),
        registering: nil
@@ -98,17 +98,6 @@ defmodule CabWeb.EventsLive do
 
   defp date(event),
     do: DateTime.to_unix(event.scheduled_at || event.inserted_at || DateTime.utc_now())
-
-  # the club filter offers the clubs whose events the person may see
-  defp visible_clubs(user, memberships) do
-    member = MapSet.new(for %{status: "approved", club_id: id} <- memberships, do: id)
-    admin? = user != nil and user.is_admin == true
-
-    Enum.filter(
-      Clubs.list_clubs(),
-      &(admin? or not &1.is_private or MapSet.member?(member, &1.id))
-    )
-  end
 
   defp head?(%{status: "approved", role: "head"}), do: true
   defp head?(_membership), do: false

@@ -1,7 +1,7 @@
 defmodule CabWeb.ClubPublicController do
   use CabWeb, :controller
 
-  alias Cab.{Clubs, Events, Standings}
+  alias Cab.{Clubs, Events}
   alias Cab.Events.Event
 
   plug CabWeb.ClubScope,
@@ -295,167 +295,20 @@ defmodule CabWeb.ClubPublicController do
   defp registration_error(message) when is_binary(message), do: message
   defp registration_error(_other), do: gettext("registration is unavailable right now")
 
-  # GET /c/:club_uuid/standings[/:tab] - teams, speakers, adjudicators
-  # scoped to this club (RULE 0 passthrough); Clubs is global-only
+  # GET /c/:club_uuid/standings[/:tab] - the club's standings moved to
+  # the Standings page with the club chosen; old links land there
   def standings(conn, params) do
-    club = conn.assigns.club
+    tab = if params["tab"] in ~w(speakers adjudicators), do: params["tab"], else: "teams"
+    event = params["event"] || params["session"]
 
-    case params["tab"] || "teams" do
-      # speakers and adjudicators: every finished event of the club at
-      # once - only for whoever sees the whole club (a private club's
-      # members); someone who played some nights steps through teams
-      tab when tab in ~w(speakers adjudicators) ->
-        if whole_club?(club, conn) do
-          scope = Standings.latest_finished(club)
-          formats = if tab == "speakers", do: Standings.club_formats(club), else: []
-          format = standings_format(formats, params["format"], scope)
+    query =
+      [club: conn.assigns.club.uuid, event: event, format: params["format"]]
+      |> Enum.reject(fn {_key, value} -> value in [nil, ""] end)
 
-          conn
-          |> CabWeb.Caching.no_store()
-          |> render(:standings,
-            tab: tab,
-            scope: scope,
-            whole_club: true,
-            formats: formats,
-            format: format,
-            rows: if(scope, do: club_rows(tab, club, format), else: []),
-            archive: nil,
-            page_title: gettext("%{club} — Standings", club: club.name)
-          )
-        else
-          deny_private_standings(conn, club)
-        end
-
-      "teams" = tab ->
-        own = own_events(club, conn)
-
-        scope =
-          case {params["event"] || params["session"], own} do
-            # someone who only played here opens on their own latest night
-            {nil, [mine | _]} -> standings_scope(club, mine)
-            {event, _} -> standings_scope(club, event)
-          end
-
-        if standings_allowed?(club, conn, scope) do
-          archive = Events.archive(club)
-
-          archive =
-            if own == [],
-              do: archive,
-              else: Enum.filter(archive, &(&1.event_uuid in own))
-
-          conn
-          |> CabWeb.Caching.no_store()
-          |> render(:standings,
-            tab: tab,
-            scope: scope,
-            rows: standings_rows(tab, scope),
-            archive: archive,
-            page_title: gettext("%{club} — Standings", club: club.name)
-          )
-        else
-          deny_private_standings(conn, club)
-        end
-
-      _tab ->
-        conn |> CabWeb.ErrorHTML.respond(404)
-    end
+    conn
+    |> put_status(301)
+    |> redirect(to: ~p"/standings/#{tab}?#{query}")
   end
-
-  # A private club's standings are members-only, but whoever played a
-  # night keeps it: for a viewer who is not a member, the finished
-  # events of this club they took part in, newest first ([] for
-  # public clubs and members, who see everything). A guest's nights come
-  # from their personal links; an account's from its engine history.
-  defp own_events(%{is_private: false}, _conn), do: []
-
-  defp own_events(club, conn) do
-    user = conn.assigns.current_user
-
-    cond do
-      is_nil(user) or Clubs.covers?(conn.assigns.club_role, :member) ->
-        []
-
-      Map.get(user, :guest, false) ->
-        Cab.Links.finished_event_uuids(user, club)
-
-      true ->
-        for row <- Events.user_history(user), row.club_uuid == club.uuid, do: row.event_uuid
-    end
-  end
-
-  # default: the club's latest finished event; ?event=uuid walks
-  # the archive (only finished events resolve)
-  defp standings_scope(club, nil), do: Standings.latest_finished(club)
-
-  defp standings_scope(club, event_uuid) do
-    case Events.get_for_club(club, event_uuid) do
-      nil -> nil
-      event -> Standings.finished(%{event | club: club})
-    end
-  end
-
-  # private = standings only: members (ladder) always pass; a guest or
-  # user who PLAYED the shown event keeps that event's data - any
-  # other event is lost to them
-  defp standings_allowed?(%{is_private: false}, _conn, _scope), do: true
-
-  defp standings_allowed?(_club, conn, scope) do
-    Clubs.covers?(conn.assigns.club_role, :member) or
-      participant_of?(conn.assigns.current_user, scope)
-  end
-
-  defp participant_of?(nil, _scope), do: false
-  defp participant_of?(_user, nil), do: false
-
-  defp participant_of?(%{node_user_id: id}, %{actor: actor, event: event})
-       when is_integer(id) do
-    case Cab.EngineApi.list_participants(actor, event.engine_event_id) do
-      {:ok, participants} -> Enum.any?(participants, &(&1["user_id"] == id))
-      _ -> false
-    end
-  end
-
-  # a guest has no engine account: their personal link names the place
-  defp participant_of?(%{id: user_id}, %{event: event}),
-    do: Cab.Links.participant_ids(user_id) != [] and Cab.Links.holds_event?(user_id, event)
-
-  defp participant_of?(_user, _scope), do: false
-
-  defp deny_private_standings(conn, _club) do
-    case conn.assigns.current_user do
-      nil ->
-        conn
-        |> put_flash(:error, gettext("This club's standings are for members. Please sign in."))
-        |> redirect(to: ~p"/signin")
-        |> halt()
-
-      _user ->
-        conn
-        |> CabWeb.ErrorHTML.respond(403, gettext("This club's standings are for its members."))
-    end
-  end
-
-  defp whole_club?(%{is_private: false}, _conn), do: true
-  defp whole_club?(_club, conn), do: Clubs.covers?(conn.assigns.club_role, :member)
-
-  defp club_rows("speakers", club, format), do: Standings.club_speakers(club, format)
-  defp club_rows("adjudicators", club, _format), do: Standings.club_adjudicators(club)
-
-  # the speakers table's format: the one asked for, else the latest
-  # finished event's, else the first the club played (adjudicator
-  # feedback knows no format)
-  defp standings_format([], _asked, _scope), do: nil
-
-  defp standings_format(formats, asked, scope) do
-    Enum.find(formats, &(&1.key == asked)) ||
-      Enum.find(formats, &(scope && &1.key == scope.event.format)) || hd(formats)
-  end
-
-  defp standings_rows(_tab, nil), do: []
-  defp standings_rows("teams", scope), do: Standings.teams(scope)
-  defp standings_rows("speakers", scope), do: Standings.speakers(scope)
-  defp standings_rows("adjudicators", scope), do: Standings.adjudicators(scope)
 
   # GET /c/:club_uuid/join - the join-request FORM: the club form's
   # member fields (none asked: the request alone)

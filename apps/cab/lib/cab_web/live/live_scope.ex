@@ -32,8 +32,7 @@ defmodule CabWeb.LiveScope do
          socket
          |> assign(:current_user, user)
          |> assign(:club, club)
-         |> assign(:club_role, Clubs.role_for(club, user))
-         |> assign(:nav_event, Events.focus_for_club(club))}
+         |> assign(:club_role, Clubs.role_for(club, user))}
     end
   end
 
@@ -56,7 +55,6 @@ defmodule CabWeb.LiveScope do
          |> assign(:current_user, user)
          |> assign(:club, club)
          |> assign(:club_role, Clubs.role_for(club, user))
-         |> assign(:nav_event, Events.focus_for_club(club))
          |> assign(:spar, spar)}
 
       _missing ->

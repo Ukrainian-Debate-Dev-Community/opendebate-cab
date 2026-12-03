@@ -88,25 +88,19 @@ defmodule CabWeb.ShellPagesTest do
 
       assert html =~ club.name
 
-      for item <- ~w(Club Standings Members) do
+      # the global items, then the club and its members
+      for item <- ~w(Home Spars Tournaments Clubs Standings Club Members) do
         assert html =~ ">#{item}<"
       end
 
-      # Events is the head's; the club page is the archive
-      refute html =~ ">Spars<"
       refute html =~ ">Rooms<"
-
-      # public: the roster behind the wall; registration is not a
-      # sidebar item
-      refute html =~ ~s(href="/spars/#{event.uuid}")
-      assert html =~ ~s(href="/c/#{club.uuid}/standings/teams")
+      refute html =~ ~s(href="/c/#{club.uuid}/standings)
+      refute html =~ ~s(href="/spars/#{event.uuid}/run")
       assert html =~ ~s(href="/c/#{club.uuid}/members")
       refute html =~ ~s(class="item">Register<)
 
-      # the owner's sidenav targets the owner trees
+      # the owner's club items target the owner trees
       owner_html = conn |> log_in(head) |> get(~p"/c/#{club.uuid}") |> html_response(200)
-      assert owner_html =~ ">Spars<"
-      assert owner_html =~ ~s(href="/spars/#{event.uuid}/run")
       assert owner_html =~ ~s(href="/c/#{club.uuid}/owner/members")
       assert owner_html =~ ~s(href="/c/#{club.uuid}/owner")
 
@@ -341,7 +335,7 @@ defmodule CabWeb.ShellPagesTest do
       end
 
       # an unknown tab is 404
-      assert conn |> get("/standings/wins") |> response(404)
+      assert_error_sent 404, fn -> get(conn, "/standings/wins") end
     end
 
     test "no finished event yet shows the notice", %{conn: conn, event: event} do

@@ -22,7 +22,8 @@
               <.link
                 :for={format <- @formats}
                 class={format == @format && "on"}
-                href={"#{@base}/#{@tab}?#{URI.encode_query(format: format.key)}"}
+                href={!@patch && tab_href(@base, @tab, @query, format: format.key)}
+                patch={@patch && tab_href(@base, @tab, @query, format: format.key)}
               >
                 {format_name(format.key)}
               </.link>
@@ -30,6 +31,7 @@
           <% assigns[:archive] && @tab == "teams" -> %>
             <%!-- teams go event by event: < earlier | this one | later > --%>
             <.stepper
+              patch={@patch}
               prev={step_href(assigns, 1)}
               next={step_href(assigns, -1)}
               prev_label={gettext("Earlier spar")}

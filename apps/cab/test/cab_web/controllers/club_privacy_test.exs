@@ -94,18 +94,19 @@ defmodule CabWeb.ClubPrivacyTest do
        %{conn: conn, club: club} do
     stub_finished()
 
-    anon = get(conn, ~p"/c/#{club.uuid}/standings/speakers")
+    anon = get(conn, ~p"/standings/speakers?club=#{club.uuid}")
     assert redirected_to(anon) == "/signin"
 
     outsider = user_fixture(%{node_user_id: 44})
 
-    denied = conn |> log_in(outsider) |> get(~p"/c/#{club.uuid}/standings/speakers")
-    assert response(denied, 403)
+    assert_error_sent 403, fn ->
+      conn |> log_in(outsider) |> get(~p"/standings/speakers?club=#{club.uuid}")
+    end
 
     member = user_fixture(%{node_user_id: 45})
     membership_fixture(member, club)
 
-    html = conn |> log_in(member) |> get(~p"/c/#{club.uuid}/standings/speakers")
+    html = conn |> log_in(member) |> get(~p"/standings/speakers?club=#{club.uuid}")
     assert html_response(html, 200) =~ "Anna"
 
     admin =
@@ -115,7 +116,7 @@ defmodule CabWeb.ClubPrivacyTest do
 
     assert conn
            |> log_in(admin)
-           |> get(~p"/c/#{club.uuid}/standings/speakers")
+           |> get(~p"/standings/speakers?club=#{club.uuid}")
            |> html_response(200) =~ "Anna"
   end
 
@@ -124,16 +125,20 @@ defmodule CabWeb.ClubPrivacyTest do
     guest = user_fixture(%{node_user_id: 777})
     stub_finished([%{"id" => 41, "user_id" => 777, "role" => "speaker"}])
 
-    html = conn |> log_in(guest) |> get(~p"/c/#{club.uuid}/standings/teams")
+    html = conn |> log_in(guest) |> get(~p"/standings/teams?club=#{club.uuid}")
     assert html_response(html, 200) =~ "Anna"
 
     # the club-wide tabs span every night: members only
-    assert conn |> log_in(guest) |> get(~p"/c/#{club.uuid}/standings/speakers") |> response(403)
+    assert_error_sent 403, fn ->
+      conn |> log_in(guest) |> get(~p"/standings/speakers?club=#{club.uuid}")
+    end
 
     # a different event's player stays out (not in this one's list)
     other = user_fixture(%{node_user_id: 778})
-    denied = conn |> log_in(other) |> get(~p"/c/#{club.uuid}/standings/teams")
-    assert response(denied, 403)
+
+    assert_error_sent 403, fn ->
+      conn |> log_in(other) |> get(~p"/standings/teams?club=#{club.uuid}")
+    end
   end
 
   test "a guest opens on the night they played, even when a newer one exists",
@@ -150,7 +155,7 @@ defmodule CabWeb.ClubPrivacyTest do
     stub_finished([%{"id" => 41, "user_id" => 777, "role" => "speaker"}])
 
     html =
-      conn |> log_in(guest) |> get(~p"/c/#{club.uuid}/standings/teams") |> html_response(200)
+      conn |> log_in(guest) |> get(~p"/standings/teams?club=#{club.uuid}") |> html_response(200)
 
     assert html =~ "Quiet night"
     assert html =~ "Anna"

@@ -5,8 +5,6 @@ defmodule CabWeb.ClubPublicHTML do
   """
   use CabWeb, :html
 
-  import CabWeb.StandingsHTML, only: [standings_tabs: 1, standings_body: 1]
-
   import Ui.FormComponents,
     only: [
       answer_name: 1,

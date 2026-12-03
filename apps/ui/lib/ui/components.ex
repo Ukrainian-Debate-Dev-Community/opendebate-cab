@@ -246,6 +246,7 @@ defmodule Ui.Components do
   attr :prev_off, :boolean, default: false, doc: "shown but off, keeping its value"
   attr :next_off, :boolean, default: false
   attr :event, :string, default: nil
+  attr :patch, :boolean, default: false, doc: "links patch the LiveView they are in"
   attr :name, :string, default: "value", doc: "the phx-value-<name> an event sends"
   attr :prev_text, :string, default: "<"
   attr :next_text, :string, default: ">"
@@ -260,6 +261,7 @@ defmodule Ui.Components do
         value={@prev}
         off={@prev_off or @prev in [nil, false]}
         event={@event}
+        patch={@patch}
         name={@name}
         text={@prev_text}
         label={@prev_label}
@@ -269,6 +271,7 @@ defmodule Ui.Components do
         value={@next}
         off={@next_off or @next in [nil, false]}
         event={@event}
+        patch={@patch}
         name={@name}
         text={@next_text}
         label={@next_label}
@@ -280,6 +283,7 @@ defmodule Ui.Components do
   attr :value, :any
   attr :off, :boolean
   attr :event, :string
+  attr :patch, :boolean
   attr :name, :string
   attr :text, :string
   attr :label, :string
@@ -303,7 +307,15 @@ defmodule Ui.Components do
 
   defp step(assigns) do
     ~H"""
-    <.link :if={!@off} href={@value} aria-label={@label} title={@label}>{@text}</.link>
+    <.link
+      :if={!@off}
+      href={!@patch && @value}
+      patch={@patch && @value}
+      aria-label={@label}
+      title={@label}
+    >
+      {@text}
+    </.link>
     <span :if={@off} class="off" aria-hidden="true">{@text}</span>
     """
   end

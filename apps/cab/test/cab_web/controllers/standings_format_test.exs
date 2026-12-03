@@ -36,16 +36,16 @@ defmodule CabWeb.StandingsFormatTest do
     end)
 
     html =
-      conn |> log_in(head) |> get(~p"/c/#{club.uuid}/standings/speakers") |> html_response(200)
+      conn |> log_in(head) |> get(~p"/standings/speakers?club=#{club.uuid}") |> html_response(200)
 
     assert html =~ "Ada of Australs"
     refute html =~ "Bo of BP"
-    assert html =~ ~s(href="/c/#{club.uuid}/standings/speakers?format=bp")
+    assert html =~ ~s(href="/standings/speakers?club=#{club.uuid}&amp;format=bp")
 
     bp =
       conn
       |> log_in(head)
-      |> get(~p"/c/#{club.uuid}/standings/speakers?format=bp")
+      |> get(~p"/standings/speakers?club=#{club.uuid}&format=bp")
       |> html_response(200)
 
     assert bp =~ "Bo of BP"

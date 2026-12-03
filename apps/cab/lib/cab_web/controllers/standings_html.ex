@@ -1,7 +1,7 @@
 defmodule CabWeb.StandingsHTML do
   @moduledoc """
-  The global standings page and the two components the club standings
-  reuse: the tab row and one tab's content.
+  The standings page (`CabWeb.StandingsLive`): the tab row and one
+  tab's content, for all clubs or one club.
   """
   use CabWeb, :html
 
@@ -15,6 +15,8 @@ defmodule CabWeb.StandingsHTML do
   attr :base, :string, required: true
   attr :active, :string, required: true
   attr :clubs_tab, :boolean, default: true
+  attr :query, :list, default: [], doc: "kept on every tab's link (the club)"
+  attr :patch, :boolean, default: false
 
   def standings_tabs(assigns)
 
@@ -37,17 +39,31 @@ defmodule CabWeb.StandingsHTML do
     doc: "the formats the table can show (Cab.Format), one at a time"
 
   attr :format, :any, default: nil, doc: "the format on view"
+  attr :query, :list, default: [], doc: "kept on every link (the club)"
+  attr :patch, :boolean, default: false
 
   def standings_body(assigns)
 
+  @doc "The club filter's part of a standings link: `[club: uuid]`, or none."
+  def club_query(nil), do: []
+  def club_query(club), do: [club: club.uuid]
+
+  # a tab's link, with the page's query and `more`
+  defp tab_href(base, tab, query, more \\ []) do
+    case query ++ more do
+      [] -> "#{base}/#{tab}"
+      params -> "#{base}/#{tab}?#{URI.encode_query(params)}"
+    end
+  end
+
   # the stepper's link `offset` events from the shown one in the
   # archive (newest first: +1 is earlier, -1 later), nil past either end
-  defp step_href(%{archive: archive, scope: scope, base: base, tab: tab}, offset) do
+  defp step_href(%{archive: archive, scope: scope, base: base, tab: tab} = assigns, offset) do
     index = Enum.find_index(archive, &(&1.event_uuid == scope.event.uuid))
     to = index && index + offset
 
     case to && to >= 0 && Enum.at(archive, to) do
-      %{event_uuid: uuid} -> "#{base}/#{tab}?event=#{uuid}"
+      %{event_uuid: uuid} -> tab_href(base, tab, assigns.query, event: uuid)
       _ -> nil
     end
   end

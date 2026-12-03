@@ -187,8 +187,7 @@ defmodule CabWeb.Tour.Pages do
         flash: %{},
         current_user: user,
         club: club,
-        club_role: role,
-        nav_event: club && Demo.event(:signup)
+        club_role: role
       },
       assigns
     )

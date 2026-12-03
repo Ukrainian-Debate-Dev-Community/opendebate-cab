@@ -63,6 +63,9 @@ defmodule CabWeb.Router do
       live "/tournaments", EventsLive, :tournaments
       # the clubs directory, each club with its next spar
       live "/clubs", ClubsLive, :index
+      # the standings, RULE 0 - the engine's output; all clubs or one
+      live "/standings", StandingsLive, :index
+      live "/standings/:tab", StandingsLive, :show
     end
 
     # the ONLY auth entry; /auth/:provider is just the hop
@@ -122,10 +125,7 @@ defmodule CabWeb.Router do
     post "/admin/head-invitations/:id/resend", AdminController, :resend_head_invitation
     post "/admin/head-invitations/:id/cancel", AdminController, :cancel_head_invitation
 
-    # global standings: four tabs, RULE 0 - engine output verbatim
     # per event (default: the latest finished platform-wide)
-    get "/standings", StandingsController, :index
-    get "/standings/:tab", StandingsController, :show
   end
 
   # Role-scoped HTML trees (tabbycat-style): the URL names the view,
@@ -134,9 +134,9 @@ defmodule CabWeb.Router do
   scope "/c/:club_uuid", CabWeb do
     pipe_through :browser
 
-    # public tree: the club page (profile view) + the four standings
-    # tabs + the join-request FORM (required answers, never a bare
-    # button)
+    # public tree: the club page (profile view), its old standings
+    # addresses (now /standings?club=) + the join-request FORM
+    # (required answers, never a bare button)
     get "/", ClubPublicController, :show
     get "/standings", ClubPublicController, :standings
     get "/standings/:tab", ClubPublicController, :standings

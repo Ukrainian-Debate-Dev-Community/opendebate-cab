@@ -1,9 +1,47 @@
 <Layouts.app flash={@flash} current_user={@current_user} active="standings">
   <.chrome here={gettext("Standings")}></.chrome>
-  <.standings_tabs base="/standings" active={@tab} />
+  <.standings_tabs
+    base="/standings"
+    active={@tab}
+    query={club_query(@club)}
+    clubs_tab={is_nil(@club)}
+    patch
+  />
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
-    <.standings_body tab={@tab} scope={@scope} rows={@rows} club={@club} />
+
+    <%!-- all clubs, or one club's own standings, picked live --%>
+    <form class="filters" id="standings-filters" phx-change="club">
+      <div class="inline-field">
+        <span>{gettext("Club")}</span>
+        <span class="inline-row">
+          <select name="club" class="input" id="standings-club" aria-label={gettext("Club")}>
+            <option value="">{gettext("All clubs")}</option>
+            <option
+              :for={club <- @clubs}
+              value={club.uuid}
+              selected={@club && @club.uuid == club.uuid}
+            >
+              {club.name}
+            </option>
+          </select>
+        </span>
+      </div>
+    </form>
+
+    <.standings_body
+      tab={@tab}
+      scope={@scope}
+      rows={@rows}
+      club={@club}
+      archive={@archive}
+      whole_club={@whole_club}
+      formats={@formats}
+      format={@format}
+      base="/standings"
+      query={club_query(@club)}
+      patch
+    />
   </div>
 </Layouts.app>

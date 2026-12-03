@@ -1,11 +1,16 @@
 <.selrow
   id="standings-tabs"
   active={@active}
+  patch={@patch}
   tabs={
     [
-      {"teams", gettext("Teams"), "#{@base}/teams"},
-      {"speakers", gettext("Speakers"), "#{@base}/speakers"},
-      {"adjudicators", gettext("Adjudicators"), "#{@base}/adjudicators"}
-    ] ++ if(@clubs_tab, do: [{"clubs", gettext("Clubs"), "#{@base}/clubs"}], else: [])
+      {"teams", gettext("Teams"), tab_href(@base, "teams", @query)},
+      {"speakers", gettext("Speakers"), tab_href(@base, "speakers", @query)},
+      {"adjudicators", gettext("Adjudicators"), tab_href(@base, "adjudicators", @query)}
+    ] ++
+      if(@clubs_tab,
+        do: [{"clubs", gettext("Clubs"), tab_href(@base, "clubs", @query)}],
+        else: []
+      )
   }
 />
