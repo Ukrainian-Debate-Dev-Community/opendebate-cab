@@ -8,10 +8,9 @@
   <.chrome crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]} here={gettext("Edit")}>
     <:seg href={~p"/c/#{@club.uuid}"} quiet>{gettext("View as public")}</:seg>
     <:seg href={~p"/c/#{@club.uuid}/owner/form"}>{gettext("Registration form")}</:seg>
-    <:seg href={~p"/spars/new?#{[club: @club.uuid]}"} primary={is_nil(@live)}>
+    <:seg href={~p"/spars/new?#{[club: @club.uuid]}"} primary>
       {gettext("Open new spar")}
     </:seg>
-    <:seg form="club-profile-form" primary={not is_nil(@live)}>{gettext("Save")}</:seg>
   </.chrome>
 
   <div class="pbody">
@@ -137,6 +136,8 @@
                 )
               }
             />
+            <%!-- Save under what it saves --%>
+            <:submit>{gettext("Save")}</:submit>
           </.form_for>
         </.section>
       </div>

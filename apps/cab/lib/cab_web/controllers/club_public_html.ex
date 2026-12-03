@@ -172,11 +172,15 @@ defmodule CabWeb.ClubPublicHTML do
               answers={@registration.values}
               errors={@registration.errors}
             />
-            <div class="pad">
+            <%!-- an account registers under its own name: the word stands out --%>
+            <div class="pad" id="register-signin">
               {gettext("Have an account?")}
-              <.link href={
-                ~p"/signin?#{[return_to: "/c/#{@club.uuid}?event=#{@registration.event.uuid}#register"]}"
-              }>
+              <.link
+                class="signin-link"
+                href={
+                  ~p"/signin?#{[return_to: "/c/#{@club.uuid}?event=#{@registration.event.uuid}#register"]}"
+                }
+              >
                 {gettext("Sign in")}
               </.link>
               {gettext("to register as yourself.")}
