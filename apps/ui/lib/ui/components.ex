@@ -18,9 +18,11 @@ defmodule Ui.Components do
   One filter as link pills under its label, inside `<div class="filters">`:
   All, then each of `values` (`{value, label}`). Each link is `path`
   with the current `filters` and this one set (All drops it), so the
-  other filters stay; no script. A longer list goes in a GET form
-  beside it (`.inline-field`: label, `.inline-row` with the select and
-  its button).
+  other filters stay. In a LiveView `patch` keeps the page (live
+  navigation); elsewhere they are plain links. A longer list goes
+  beside it in a form (`.inline-field`: label, `.inline-row` with the
+  select): `phx-change` in a LiveView, `data-autosubmit` (ui.js) in a
+  plain page.
 
       <div class="filters">
         <.filter_pills name="format" label="Format" path="/clubs"
@@ -33,6 +35,7 @@ defmodule Ui.Components do
   attr :filters, :map, required: true, doc: "the current filters, name => value"
   attr :path, :string, required: true
   attr :all, :string, default: nil, doc: "the first pill's label; All by default"
+  attr :patch, :boolean, default: false, doc: "live navigation, in a LiveView"
   attr :id, :string, default: nil
 
   def filter_pills(assigns) do
@@ -40,16 +43,14 @@ defmodule Ui.Components do
     <label id={@id}>
       {@label}
       <span class="pills">
-        <a class={unset?(@filters[@name]) && "on"} href={filter_href(@path, @filters, @name, nil)}>
-          {@all || gettext("All")}
-        </a>
-        <a
-          :for={{value, label} <- @values}
-          class={@filters[@name] == value && "on"}
-          href={filter_href(@path, @filters, @name, value)}
+        <.link
+          :for={{value, label} <- [{nil, @all || gettext("All")} | @values]}
+          class={if(value, do: @filters[@name] == value, else: unset?(@filters[@name])) && "on"}
+          href={!@patch && filter_href(@path, @filters, @name, value)}
+          patch={@patch && filter_href(@path, @filters, @name, value)}
         >
           {label}
-        </a>
+        </.link>
       </span>
     </label>
     """

@@ -907,11 +907,11 @@ msgstr ""
 
 #: lib/cab_web/components/ui.ex
 #: lib/cab_web/controllers/admin_html/show.html.heex
-#: lib/cab_web/controllers/page_controller.ex
 #: lib/cab_web/controllers/page_html/clubs.html.heex
 #: lib/cab_web/controllers/standings_html.ex
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #: lib/cab_web/controllers/standings_html/standings_tabs.html.heex
+#: lib/cab_web/live/clubs_live.ex
 #: lib/cab_web/tour.ex
 #: lib/cab_web/tour/pages.ex
 #, elixir-autogen, elixir-format
@@ -2814,9 +2814,7 @@ msgstr ""
 msgid "Short link:"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/home_html/index.html.heex
-#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""

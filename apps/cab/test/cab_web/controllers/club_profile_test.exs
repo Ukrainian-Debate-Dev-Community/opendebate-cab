@@ -7,6 +7,7 @@ defmodule CabWeb.ClubProfileTest do
   use CabWeb.ConnCase, async: true
 
   import Cab.Fixtures
+  import Phoenix.LiveViewTest
 
   defp log_in(conn, user), do: init_test_session(conn, %{user_id: user.id})
 
@@ -154,6 +155,16 @@ defmodule CabWeb.ClubProfileTest do
 
     assert conn |> get(~p"/clubs?audience=university") |> html_response(200) =~
              "No club matches these filters."
+
+    # live: the city as it is picked, the pills patch, no reload
+    {:ok, view, _html} = live(conn, ~p"/clubs?format=aus")
+
+    view
+    |> element("#clubs-filters")
+    |> render_change(%{"city" => "Lviv"})
+
+    assert_patch(view, "/clubs?city=Lviv&format=aus")
+    assert render(view) =~ "Lviv Debaters"
   end
 
   test "GET /api/cab/v1/clubs lists every club that is not archived, public profile only",

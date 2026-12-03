@@ -5,7 +5,8 @@ defmodule CabWeb.EventsLive do
   (the soonest first), then the finished (the latest first). A search
   (the event's or the club's name) and filters by club, format, status
   and the person's own (`?q=&club=&format=&status=&mine=true`), as the
-  public site's directory filters them: links and GET forms. Each row is the home page's (`CabWeb.EventRows`): the
+  public site's directory filters them, live: typing and picking patch
+  the URL. Each row is the home page's (`CabWeb.EventRows`): the
   person's part and one action - Register, Cancel, Run. Anyone with an
   account registers for any open event they see, member or not.
   """
@@ -47,6 +48,16 @@ defmodule CabWeb.EventsLive do
        registering: nil
      )
      |> load()}
+  end
+
+  # the search and the club, as one types and picks: the URL follows
+  @impl true
+  def handle_event("filter", params, socket) do
+    filters = Map.merge(socket.assigns.filters, Map.take(params, ~w(q club)))
+    path = CabWeb.EventsHTML.path(socket.assigns.live_action)
+
+    {:noreply,
+     push_patch(socket, to: Ui.Components.filter_href(path, filters, "q", filters["q"]))}
   end
 
   # Register, Cancel: CabWeb.EventRows, on the rows of the list

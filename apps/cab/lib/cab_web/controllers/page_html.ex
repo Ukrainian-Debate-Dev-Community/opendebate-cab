@@ -1,5 +1,5 @@
 defmodule CabWeb.PageHTML do
-  @moduledoc "The front page (the clubs directory), Policy and Terms."
+  @moduledoc "The clubs directory (CabWeb.ClubsLive), Policy and Terms."
   use CabWeb, :html
 
   embed_templates "page_html/*"

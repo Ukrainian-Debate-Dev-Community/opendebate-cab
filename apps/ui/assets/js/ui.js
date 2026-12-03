@@ -54,6 +54,36 @@ document.addEventListener("change", e => {
   form.querySelectorAll(".f-block[data-group]").forEach(b => { b.hidden = b.dataset.group !== e.target.value })
 })
 
+// filters (form[data-autosubmit]): a select sends the form when it
+// changes, a text field when the typing pauses; after the page comes
+// back the field being typed in has the focus again, the caret at the end
+const REFOCUS = "ui-autosubmit-focus"
+let typing
+const autosubmit = (form, field) => {
+  try { if (field.id) sessionStorage.setItem(REFOCUS, field.id) } catch (_e) {}
+  form.requestSubmit()
+}
+document.addEventListener("change", e => {
+  const form = e.target.form
+  if (form?.dataset.autosubmit !== undefined && e.target.tagName === "SELECT") form.requestSubmit()
+})
+document.addEventListener("input", e => {
+  const form = e.target.form
+  if (form?.dataset.autosubmit === undefined || e.target.tagName !== "INPUT") return
+  clearTimeout(typing)
+  typing = setTimeout(() => autosubmit(form, e.target), 500)
+})
+const refocus = () => {
+  let id
+  try { id = sessionStorage.getItem(REFOCUS); sessionStorage.removeItem(REFOCUS) } catch (_e) {}
+  const field = id && document.getElementById(id)
+  if (!field) return
+  field.focus()
+  field.setSelectionRange?.(field.value.length, field.value.length)
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refocus)
+else refocus()
+
 // ----------------------------------------------------------------
 // menus, linked rows
 // ----------------------------------------------------------------

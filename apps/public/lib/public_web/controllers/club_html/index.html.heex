@@ -10,10 +10,10 @@
 </.stats>
 
 <div class="filters">
-  <form action={~p"/clubs"} method="get" class="inline-field">
+  <form action={~p"/clubs"} method="get" class="inline-field" data-autosubmit>
     <span>{gettext("City")}</span>
     <span class="inline-row">
-      <select name="city" class="input">
+      <select name="city" class="input" aria-label={gettext("City")}>
         <option value="">{gettext("All cities")}</option>
         <option :for={city <- @cities} value={city} selected={@filters["city"] == city}>
           {city_label(city)}
@@ -26,7 +26,6 @@
         name={k}
         value={v}
       />
-      <button type="submit" class="btn-quiet btn-sm">{gettext("Show")}</button>
     </span>
   </form>
   <.filter_pills

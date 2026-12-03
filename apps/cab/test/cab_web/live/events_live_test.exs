@@ -71,11 +71,26 @@ defmodule CabWeb.EventsLiveTest do
     refute html =~ "Thursday spar"
   end
 
-  test "the search finds the event's or the club's name", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/spars?q=aussie")
+  test "the search finds the event's or the club's name as one types, no reload",
+       %{conn: conn, other: other} do
+    {:ok, view, _html} = live(conn, ~p"/spars?status=open")
+
+    view |> element("#events-filters") |> render_change(%{"q" => "aussie", "club" => ""})
+    assert_patch(view, "/spars?q=aussie&status=open")
     assert has_element?(view, "#events", "Aussie night")
     refute has_element?(view, "#events", "Thursday spar")
     assert has_element?(view, ~s(#events-filter-q[value="aussie"]))
+
+    # picking a club keeps the search and the status
+    view
+    |> element("#events-filters")
+    |> render_change(%{"q" => "aussie", "club" => other.uuid})
+
+    assert_patch(view, "/spars?club=#{other.uuid}&q=aussie&status=open")
+
+    # a pill patches the same page
+    view |> element(~s(#events-filter-format a[href*="format=aus"])) |> render_click()
+    assert_patch(view, "/spars?club=#{other.uuid}&format=aus&q=aussie&status=open")
 
     {:ok, view, _html} = live(conn, ~p"/spars?q=other+club")
     assert has_element?(view, "#events", "Aussie night")

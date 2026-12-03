@@ -132,6 +132,7 @@
             values={shows()}
             filters={if @show == "all", do: %{}, else: %{"show" => @show}}
             path={~p"/"}
+            patch
           />
         </div>
       </:filter>

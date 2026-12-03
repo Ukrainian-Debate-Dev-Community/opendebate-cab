@@ -1235,11 +1235,6 @@ msgstr "вересня"
 msgid "Share this article"
 msgstr "Поділитися статтею"
 
-#: lib/public_web/controllers/club_html/index.html.heex
-#, elixir-autogen, elixir-format
-msgid "Show"
-msgstr "Показати"
-
 #: lib/public_web/components/site.ex
 #, elixir-autogen, elixir-format
 msgid "Sign out"

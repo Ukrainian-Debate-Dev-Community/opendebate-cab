@@ -61,10 +61,9 @@ defmodule CabWeb.Router do
       # every spar and every tournament the person may see, across clubs
       live "/spars", EventsLive, :spars
       live "/tournaments", EventsLive, :tournaments
+      # the clubs directory, each club with its next spar
+      live "/clubs", ClubsLive, :index
     end
-
-    # the clubs directory, each club with its next spar
-    get "/clubs", PageController, :clubs
 
     # the ONLY auth entry; /auth/:provider is just the hop
     get "/signin", SigninController, :show

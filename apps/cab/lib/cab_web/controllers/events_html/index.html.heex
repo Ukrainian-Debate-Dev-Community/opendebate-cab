@@ -4,8 +4,15 @@
   <div class="pbody">
     <.flash_banners flash={@flash} />
 
-    <div class="filters" id="events-filters">
-      <form action={path(@live_action)} method="get" class="inline-field" role="search">
+    <%!-- the search and the club as you type and pick; the pills patch --%>
+    <form
+      class="filters"
+      id="events-filters"
+      role="search"
+      phx-change="filter"
+      phx-submit="filter"
+    >
+      <div class="inline-field">
         <span>{gettext("Search")}</span>
         <span class="inline-row">
           <input
@@ -15,16 +22,16 @@
             class="input"
             aria-label={gettext("The event's or the club's name")}
             placeholder={gettext("The event's or the club's name")}
+            phx-debounce="300"
+            autocomplete="off"
             id="events-filter-q"
           />
-          <input :for={{k, v} <- others(@filters, "q")} type="hidden" name={k} value={v} />
-          <button type="submit" class="btn-quiet btn-sm">{gettext("Show")}</button>
         </span>
-      </form>
-      <form action={path(@live_action)} method="get" class="inline-field">
+      </div>
+      <div class="inline-field">
         <span>{gettext("Club")}</span>
         <span class="inline-row">
-          <select name="club" class="input" id="events-filter-club">
+          <select name="club" class="input" id="events-filter-club" aria-label={gettext("Club")}>
             <option value="">{gettext("All clubs")}</option>
             <option
               :for={club <- @clubs}
@@ -34,10 +41,8 @@
               {club.name}
             </option>
           </select>
-          <input :for={{k, v} <- others(@filters, "club")} type="hidden" name={k} value={v} />
-          <button type="submit" class="btn-quiet btn-sm">{gettext("Show")}</button>
         </span>
-      </form>
+      </div>
       <.filter_pills
         id="events-filter-status"
         name="status"
@@ -45,6 +50,7 @@
         values={statuses()}
         filters={@filters}
         path={path(@live_action)}
+        patch
       />
       <.filter_pills
         id="events-filter-format"
@@ -53,6 +59,7 @@
         values={formats()}
         filters={@filters}
         path={path(@live_action)}
+        patch
       />
       <.filter_pills
         :if={@current_user}
@@ -63,8 +70,9 @@
         values={[{"true", gettext("Mine")}]}
         filters={@filters}
         path={path(@live_action)}
+        patch
       />
-    </div>
+    </form>
 
     <CabWeb.EventRows.register_form
       :if={@registering}
