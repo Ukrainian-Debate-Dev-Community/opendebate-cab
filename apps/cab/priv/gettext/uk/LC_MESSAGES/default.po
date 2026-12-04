@@ -2818,6 +2818,7 @@ msgid "Scan or open"
 msgstr "Скануйте або відкрийте"
 
 #: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
 msgid "Search"
 msgstr "Шукати"
@@ -3273,6 +3274,11 @@ msgstr "Клуб ставить одне питання. Його відпові
 #, elixir-autogen, elixir-format
 msgid "The club head reads your answers before approving."
 msgstr "Голова клубу читає ваші відповіді, перш ніж схвалити заявку."
+
+#: lib/cab_web/controllers/page_html/clubs.html.heex
+#, elixir-autogen, elixir-format
+msgid "The club's name or city"
+msgstr "Назва клубу чи місто"
 
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format

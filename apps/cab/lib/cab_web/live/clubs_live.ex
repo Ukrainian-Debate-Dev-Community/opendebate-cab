@@ -1,8 +1,9 @@
 defmodule CabWeb.ClubsLive do
   @moduledoc """
   `/clubs` - the clubs directory, live: each club with its next event,
-  the same for everyone, with the public site's filters (a city, then
-  format, language, audience; `?city=&format=&language=&audience=`)
+  the same for everyone, with a search (name or city) and the public
+  site's filters (a city, then format, language, audience;
+  `?q=&city=&format=&language=&audience=`)
   that patch the list without a reload. Signed in, a banner points at
   an event open in one of my clubs.
   """
@@ -10,7 +11,7 @@ defmodule CabWeb.ClubsLive do
 
   alias Cab.{Clubs, Events}
 
-  @filters ~w(city format language audience)
+  @filters ~w(q city format language audience)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -42,14 +43,17 @@ defmodule CabWeb.ClubsLive do
      assign(socket, filters: filters, clubs: Clubs.filter(socket.assigns.all_clubs, filters))}
   end
 
-  # the city, as it is picked: the URL follows
+  # the search as one types, the city as it is picked: the URL follows
   @impl true
-  def handle_event("city", %{"city" => city}, socket),
-    do:
-      {:noreply,
-       push_patch(socket,
-         to: Ui.Components.filter_href(~p"/clubs", socket.assigns.filters, "city", city)
-       )}
+  def handle_event("filter", params, socket) do
+    filters =
+      socket.assigns.filters
+      |> Map.merge(Map.take(params, ~w(q city)))
+      |> Map.update("q", nil, &(&1 && Core.Text.trim(&1)))
+
+    {:noreply,
+     push_patch(socket, to: Ui.Components.filter_href(~p"/clubs", filters, "q", filters["q"]))}
+  end
 
   @impl true
   def render(assigns), do: CabWeb.PageHTML.clubs(assigns)

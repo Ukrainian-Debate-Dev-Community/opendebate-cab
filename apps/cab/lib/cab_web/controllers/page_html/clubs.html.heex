@@ -12,7 +12,23 @@
     </.banner>
 
     <%!-- the public site's filters: a city, then format, language, audience --%>
-    <form class="filters" id="clubs-filters" phx-change="city">
+    <form class="filters" id="clubs-filters" role="search" phx-change="filter" phx-submit="filter">
+      <div class="inline-field">
+        <span>{gettext("Search")}</span>
+        <span class="inline-row">
+          <input
+            type="search"
+            name="q"
+            value={@filters["q"]}
+            class="input"
+            aria-label={gettext("The club's name or city")}
+            placeholder={gettext("The club's name or city")}
+            phx-debounce="300"
+            autocomplete="off"
+            id="clubs-filter-q"
+          />
+        </span>
+      </div>
       <div class="inline-field">
         <span>{gettext("City")}</span>
         <span class="inline-row">
