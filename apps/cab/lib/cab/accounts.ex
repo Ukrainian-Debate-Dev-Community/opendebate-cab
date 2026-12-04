@@ -79,7 +79,10 @@ defmodule Cab.Accounts do
   def name_max, do: @name_max
 
   def update_profile(%User{} = user, attrs) do
-    changes = %{name: attrs["name"] || attrs[:name]}
+    changes = %{
+      name: attrs["name"] || attrs[:name],
+      name_en: attrs["name_en"] || attrs[:name_en]
+    }
 
     changes =
       case attrs["time_zone"] || attrs[:time_zone] do
@@ -92,9 +95,44 @@ defmodule Cab.Accounts do
     user
     |> User.changeset(changes)
     |> Cab.Text.clean_text(:name, max: @name_max)
+    |> Cab.Text.clean_text(:name_en, max: @name_max)
     |> Ecto.Changeset.cast(changes, [:time_zone])
+    # choosing a name here is the confirmation cab asks for once
+    |> Ecto.Changeset.put_change(:name_confirmed_at, user.name_confirmed_at || now())
     |> Repo.update()
   end
+
+  @doc """
+  The once-only name question (the dialog after the first sign-in, and
+  once for every account made before it): the real name, required, and
+  the English one, optional. `{:ok, user}` or `{:error, changeset}`.
+  """
+  def confirm_name(%User{} = user, attrs) do
+    changes = %{
+      name: attrs["name"] || attrs[:name],
+      name_en: attrs["name_en"] || attrs[:name_en]
+    }
+
+    user
+    |> User.changeset(changes)
+    |> Cab.Text.clean_text(:name, max: @name_max, required: true)
+    |> Cab.Text.clean_text(:name_en, max: @name_max)
+    |> Ecto.Changeset.put_change(:name_confirmed_at, now())
+    |> Repo.update()
+  end
+
+  @doc "The name question answered with the name as it is: not asked again."
+  def keep_name(%User{} = user) do
+    user
+    |> Ecto.Changeset.change(name_confirmed_at: now())
+    |> Repo.update()
+  end
+
+  @doc "Should cab ask this person how their name shows? Accounts only, once."
+  def ask_name?(%User{guest: false, name_confirmed_at: nil}), do: true
+  def ask_name?(_user), do: false
+
+  defp now, do: DateTime.utc_now(:second)
 
   @doc "The user's linked provider identities (the /account providers card)."
   def list_identities(%User{} = user) do
@@ -103,7 +141,9 @@ defmodule Cab.Accounts do
 
   @doc """
   Finds the user for an Ueberauth result. A known sign-in returns
-  `{:ok, user}` with the profile refreshed from the provider. A new
+  `{:ok, user}` with the e-mail refreshed from the provider - the name
+  only while the account has none: the person's own name (Account,
+  the name question) is never overwritten. A new
   sign-in creates user + identity, unless the provider vouches for an
   e-mail address an existing account already has: then it returns
   `{:existing, user, pending}` and the person chooses between adding
@@ -117,8 +157,11 @@ defmodule Cab.Accounts do
              where: [provider: ^pending.provider, provider_uid: ^pending.uid]
          ) do
       %Identity{user_id: user_id} ->
-        get_user(user_id)
-        |> User.changeset(Map.delete(pending.attrs, :username))
+        user = get_user(user_id)
+        keep = if user.name in [nil, ""], do: [:username], else: [:username, :name]
+
+        user
+        |> User.changeset(Map.drop(pending.attrs, keep))
         |> Repo.update()
 
       nil ->

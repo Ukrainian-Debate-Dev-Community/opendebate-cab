@@ -66,6 +66,16 @@ msgstr "Маркований список"
 msgid "Cancel"
 msgstr "Скасувати"
 
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "Change image"
+msgstr "Змінити зображення"
+
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "Choose image"
+msgstr "Вибрати зображення"
+
 #: lib/ui/components.ex
 #: lib/ui/form.ex
 #, elixir-autogen, elixir-format
@@ -197,6 +207,11 @@ msgstr "Ні"
 msgid "No fields yet."
 msgstr "Полів ще немає."
 
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "No image"
+msgstr "Немає зображення"
+
 #: lib/ui/components.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing here yet."
@@ -246,6 +261,11 @@ msgstr "Повторити"
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr "Прибрати"
+
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "Remove image"
+msgstr "Прибрати зображення"
 
 #: lib/ui/form.ex
 #, elixir-autogen, elixir-format
@@ -401,6 +421,11 @@ msgstr "з"
 #, elixir-autogen, elixir-format
 msgid "optional"
 msgstr "необов'язкове"
+
+#: lib/ui/form.ex
+#, elixir-autogen, elixir-format
+msgid "or drop an image here"
+msgstr "або перетягніть зображення сюди"
 
 #: lib/ui/form_components.ex
 #, elixir-autogen, elixir-format

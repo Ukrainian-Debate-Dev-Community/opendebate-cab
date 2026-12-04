@@ -74,10 +74,25 @@
   { width:1.1rem; height:1.1rem; margin:0; accent-color:var(--brand-fill); flex:none; }
 /* an image picker: the current image, the picker, the remove box */
 .form .f-head.with-logo .club-logo { width:2.75rem; height:2.75rem; border-radius:var(--r-md); }
-.file-field { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2) var(--sp-3); }
-.file-field input[type=file] { font:inherit; font-size:var(--fs-sm); max-width:100%; }
-.file-remove { display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-sm); cursor:pointer; }
-.file-remove input { width:1.1rem; height:1.1rem; margin:0; accent-color:var(--brand-fill); }
+/* an image field (:file): the image or a placeholder beside its
+   actions; the whole box takes a dropped file */
+.upload { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-3) var(--sp-4); padding:var(--sp-3);
+          border:1px dashed var(--line); border-radius:var(--r-sm); background:var(--surface-2); }
+.upload.drag { border-color:var(--brand); background:var(--brand-50); }
+.upload-preview { flex:none; display:grid; place-items:center; width:7.5rem; height:5.5rem;
+                  border-radius:var(--r-sm); background:var(--surface); border:1px solid var(--line); overflow:hidden; }
+.upload-preview img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+.upload-preview img[hidden], .upload-empty[hidden] { display:none; }
+.upload-empty { font-size:var(--fs-sm); color:var(--muted); text-align:center; padding:var(--sp-2); }
+.upload.removing .upload-preview img { opacity:.3; }
+.upload-side { display:flex; flex-direction:column; gap:var(--sp-2); min-width:0; flex:1 1 12rem; }
+.upload-actions { display:flex; flex-wrap:wrap; gap:var(--sp-2); }
+/* the inputs stay in the form and reachable by keyboard, out of sight */
+.upload-pick, .upload-remove { position:relative; cursor:pointer; }
+.upload-pick input, .upload-remove input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
+.upload-pick:has(input:focus-visible), .upload-remove:has(input:focus-visible) { outline:var(--focus-ring); outline-offset:2px; }
+.upload-remove:has(input:checked) { background:var(--brand-fill); color:var(--on-brand); border-color:var(--brand-fill); }
+.upload-note { font-size:var(--fs-sm); color:var(--muted); overflow-wrap:anywhere; }
 /* the Turnstile widget keeps its own size; the block reserves its height */
 .form .f-guard .cf-turnstile { min-height:4.0625rem; }
 .form .f-submit { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-3);

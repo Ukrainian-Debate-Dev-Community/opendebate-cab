@@ -22,3 +22,20 @@
   .card-head { padding:var(--sp-3) var(--px); }
   .card .pad { padding:var(--sp-3) var(--px); }
 }
+
+/* help/1: a "?" beside a title, opening a short explanation */
+.help { position:relative; display:inline-block; }
+.help > summary { list-style:none; display:grid; place-items:center; width:1.5rem; height:1.5rem; cursor:pointer;
+                  border:1px solid var(--line); border-radius:var(--r-pill); font-size:var(--step-m1); font-weight:800;
+                  color:var(--brand); background:var(--surface); user-select:none; }
+.help > summary::-webkit-details-marker { display:none; }
+.help > summary:hover, .help[open] > summary { background:var(--brand-50); border-color:var(--brand); }
+.help > summary:focus-visible { outline:var(--focus-ring); outline-offset:2px; }
+.help-pop { position:absolute; z-index:20; top:calc(100% + var(--sp-2)); left:0; width:min(24rem, 80vw);
+            padding:var(--sp-3) var(--sp-4); background:var(--surface); border:1px solid var(--line);
+            border-radius:var(--r-sm); box-shadow:var(--shadow-sm); font-size:var(--step-m1); font-weight:400;
+            color:var(--ink); text-transform:none; letter-spacing:normal; line-height:1.5; }
+.help-pop p + p, .help-pop p + ul, .help-pop ul + p { margin-top:var(--sp-2); }
+.help-pop ul { padding-left:1.1rem; margin:0; }
+.card:has(.help[open]) { overflow:visible; }
+

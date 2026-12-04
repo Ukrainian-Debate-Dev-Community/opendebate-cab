@@ -124,14 +124,14 @@ defmodule CabWeb.EventRunController do
                Events.claim_place(event, fn ->
                  Events.signup_for(head, event, user.username)
                end),
-             do: {:ok, gettext("Registered %{name}.", name: user.name || user.username)}
+             do: {:ok, gettext("Registered %{name}.", name: CabWeb.Ui.person_name(user))}
 
       {:user, user} ->
         with {:ok, _} <-
                Events.claim_place(event, fn -> Cab.Invitations.invite(head, event, user) end) do
           added =
             gettext("%{name} is in the spar. They accept on their home page.",
-              name: user.name || user.username
+              name: CabWeb.Ui.person_name(user)
             )
 
           {:ok, added <> " " <> invitation_mail(user, event)}

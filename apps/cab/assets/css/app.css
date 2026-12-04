@@ -544,6 +544,26 @@ input.pick { width:0.9375rem; height:0.9375rem; margin:0 var(--sp-2) 0 0; vertic
 /* ---- a spar's tabs: Spar, You, Run - one place per event, the
    sections by the viewer's part in it ---- */
 .pbody > .filters { margin-bottom:var(--stack); }
+/* registration: Sign in and register first; the guest's form behind
+   its own option - highlighted, never underlined */
+.register-choice { display:flex; flex-direction:column; align-items:flex-start; gap:var(--sp-2); }
+.guest-option { border-top:1px solid var(--line); }
+.guest-option > summary { list-style:none; display:flex; align-items:center; gap:var(--sp-2); cursor:pointer;
+                          margin:var(--sp-3) var(--sp-5); padding:var(--sp-2) var(--sp-4); width:fit-content;
+                          border-radius:var(--r-sm); background:var(--brand-50); color:var(--brand-700);
+                          font-weight:750; text-decoration:none; }
+.guest-option > summary::-webkit-details-marker { display:none; }
+.guest-option > summary::after { content:"\203A"; transition:transform .15s; }
+.guest-option[open] > summary::after { transform:rotate(90deg); }
+.guest-option > summary:hover { background:var(--brand-fill); color:var(--on-brand); }
+.guest-option > summary:focus-visible { outline:var(--focus-ring); outline-offset:2px; }
+/* the once-only name question, over the page */
+.name-dialog { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:var(--sp-4);
+               background:color-mix(in oklch, var(--ink) 45%, transparent); overflow-y:auto; }
+.name-dialog-card { width:min(32rem, 100%); background:var(--surface); border:1px solid var(--line);
+                    border-radius:var(--r); box-shadow:var(--shadow-sm); }
+.name-dialog-card .pad { display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-4); align-items:baseline;
+                         font-size:var(--step-m1); }
 .spar-tabs { display:flex; gap:var(--sp-6); border-bottom:1px solid var(--line); margin-bottom:var(--stack); }
 .spar-tabs a { padding:var(--sp-2) 0; margin-bottom:-1px; color:var(--muted); font-weight:650;
                text-decoration:none; border-bottom:2px solid transparent; }

@@ -372,6 +372,52 @@ defmodule CabWeb.RegistrationFormTest do
   # ---------------------------------------------------------------
 
   describe "guest registration" do
+    test "signing in comes first; the guest's form waits behind its own option; ? says what is kept",
+         %{conn: conn, club: club, member: member} do
+      event = event_fixture(club, engine_event_id: 11)
+      stub_stage([])
+
+      html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
+      page = LazyHTML.from_document(html)
+      query = &(page |> LazyHTML.query(&1) |> Enum.count())
+
+      # the main way in: sign in, back to this spar's registration
+      assert query.("#register-signin-button.btn-go") == 1
+
+      assert html =~
+               ~s(href="/signin?return_to=%2Fc%2F#{club.uuid}%3Fevent%3D#{event.uuid}%23register")
+
+      # the guest's form, closed until asked for, after the sign-in
+      assert query.("details#register-guest:not([open]) form") == 1
+      assert html =~ "Register as a guest"
+
+      [signin_at, guest_at] =
+        for id <- ~w(register-signin register-guest), do: :binary.match(html, ~s(id="#{id}"))
+
+      assert signin_at < guest_at
+
+      # what cab keeps and why, behind the ? beside the title
+      help = page |> LazyHTML.query("#register-data") |> LazyHTML.text()
+      assert help =~ "only what running the spar needs"
+      assert help =~ "No advertising, no tracking"
+      assert query.(~s(#register-data a[href="/policy"])) == 1
+
+      # a refused guest form comes back open, as typed
+      refused =
+        conn
+        |> anon()
+        |> post(~p"/c/#{club.uuid}/register", %{"event" => event.uuid, "name" => " "})
+        |> html_response(422)
+
+      assert refused =~ ~r/<details[^>]*id="register-guest"[^>]*open/
+
+      # signed in: Register, no sign-in button, no guest option
+      signed_in = conn |> log_in(member) |> get(~p"/c/#{club.uuid}") |> html_response(200)
+      assert signed_in =~ ~s(id="register-form")
+      refute signed_in =~ ~s(id="register-signin-button")
+      refute signed_in =~ ~s(id="register-guest")
+    end
+
     test "guests see the club's fields after the name; members theirs, without e-mail",
          %{conn: conn, club: club, member: member} do
       {club, ids} = with_form(club)

@@ -12,6 +12,9 @@ defmodule CabWeb.Tour.Demo do
   alias Cab.Links.Link
   alias Cab.Events.Event
 
+  # the demo people answered the name question long ago: no dialog in a frame
+  @confirmed ~U[2026-01-01 00:00:00Z]
+
   @club_uuid "00000000-0000-4000-8000-00000000c1b0"
   @event_uuid "00000000-0000-4000-8000-000000005e55"
 
@@ -50,7 +53,13 @@ defmodule CabWeb.Tour.Demo do
 
   @doc "The club's head."
   def head,
-    do: %User{id: -1, username: "daria-koval", name: "Daria Koval", node_user_id: -101}
+    do: %User{
+      name_confirmed_at: @confirmed,
+      id: -1,
+      username: "daria-koval",
+      name: "Daria Koval",
+      node_user_id: -101
+    }
 
   @doc "The speaker the participant tour follows."
   def speaker, do: user(201, -2)
@@ -60,21 +69,42 @@ defmodule CabWeb.Tour.Demo do
 
   @doc "Someone new to the club: the clubs part follows him joining."
   def newcomer,
-    do: %User{id: -101, username: "mark-hrytsenko", name: "Mark Hrytsenko", node_user_id: -130}
+    do: %User{
+      name_confirmed_at: @confirmed,
+      id: -101,
+      username: "mark-hrytsenko",
+      name: "Mark Hrytsenko",
+      node_user_id: -130
+    }
 
   @doc "A guest: no account, a personal link."
   def guest,
-    do: %User{id: -9, username: "guest-greta", name: "Greta Lys", node_user_id: nil, guest: true}
+    do: %User{
+      name_confirmed_at: @confirmed,
+      id: -9,
+      username: "guest-greta",
+      name: "Greta Lys",
+      node_user_id: nil,
+      guest: true
+    }
 
   defp user(participant_id, id) do
     {_pid, name, node} = List.keyfind(@people, participant_id, 0)
     username = name |> String.downcase() |> String.replace(" ", "-")
-    %User{id: id, username: username, name: name, node_user_id: node}
+
+    %User{
+      name_confirmed_at: @confirmed,
+      id: id,
+      username: username,
+      name: name,
+      node_user_id: node
+    }
   end
 
   defp people_users do
     for {{pid, name, node}, i} <- Enum.with_index(@people, 10) do
       %User{
+        name_confirmed_at: @confirmed,
         id: -i,
         username: name |> String.downcase() |> String.replace(" ", "-"),
         name: name,
@@ -168,6 +198,7 @@ defmodule CabWeb.Tour.Demo do
         if i == 0,
           do: newcomer(),
           else: %User{
+            name_confirmed_at: @confirmed,
             id: -100 - i,
             username: name |> String.downcase() |> String.replace(" ", "-"),
             name: name

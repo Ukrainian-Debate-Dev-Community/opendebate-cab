@@ -16,7 +16,7 @@
       <.table id="members-list" rows={@members} empty={gettext("No members yet.")}>
         <:col :let={membership} label={gettext("Member")}>
           {membership.user.username}
-          <.sub :if={membership.user.name}>{membership.user.name}</.sub>
+          <.sub :if={membership.user.name}>{person_name(membership.user)}</.sub>
         </:col>
         <:col :let={membership} label={gettext("Role")}>{role_word(membership.role)}</:col>
         <:col :let={membership} label={gettext("Since")}>

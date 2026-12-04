@@ -98,7 +98,7 @@ defmodule CabWeb.Emails do
 
         %{url}
         """,
-        name: user.name || user.username,
+        name: CabWeb.Ui.person_name(user),
         club: club.name,
         event: event_name(event, club),
         url: url(~p"/")
@@ -126,7 +126,7 @@ defmodule CabWeb.Emails do
         The link works once and expires on %{date}.
         """,
         name: invitation.name,
-        inviter: inviter.name || inviter.username,
+        inviter: CabWeb.Ui.person_name(inviter),
         club: invitation.club.name,
         url: head_invitation_url(token),
         date: Calendar.strftime(invitation.expires_at, "%Y-%m-%d")

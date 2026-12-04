@@ -9,7 +9,7 @@
 
     <.section title={gettext("That sign-in has its own account")} pad>
       <p>
-        {gettext("It belongs to")} <b>{@other.name || @other.username}</b>
+        {gettext("It belongs to")} <b>{person_name(@other)}</b>
         ({@other.username}). {gettext(
           "You can keep the two accounts apart, or merge them into one."
         )}

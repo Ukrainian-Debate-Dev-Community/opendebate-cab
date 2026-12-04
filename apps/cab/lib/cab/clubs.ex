@@ -90,14 +90,23 @@ defmodule Cab.Clubs do
 
   @doc """
   The directories' filters (cab's /clubs, the public site's Clubs):
-  `clubs` narrowed by `params` - `city` (trimmed, exact), `format`,
-  `language`, `audience` (one of the club's); blank ones do not narrow.
+  `clubs` narrowed by `params` - `q` (words in the name or the city,
+  any case), `city` (trimmed, exact), `format`, `language`, `audience`
+  (one of the club's); blank ones do not narrow.
   """
   def filter(clubs, params) do
     Enum.filter(clubs, fn club ->
-      city_is?(club.city, params["city"]) and has?(club.formats, params["format"]) and
+      matches?(club, params["q"]) and
+        city_is?(club.city, params["city"]) and has?(club.formats, params["format"]) and
         has?(club.languages, params["language"]) and has?(club.audiences, params["audience"])
     end)
+  end
+
+  defp matches?(_club, blank) when blank in [nil, ""], do: true
+
+  defp matches?(club, q) do
+    text = String.downcase((club.name || "") <> " " <> (club.city || ""))
+    q |> String.downcase() |> String.split() |> Enum.all?(&String.contains?(text, &1))
   end
 
   defp city_is?(_city, blank) when blank in [nil, ""], do: true

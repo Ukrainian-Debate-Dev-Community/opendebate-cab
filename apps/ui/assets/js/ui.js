@@ -54,6 +54,49 @@ document.addEventListener("change", e => {
   form.querySelectorAll(".f-block[data-group]").forEach(b => { b.hidden = b.dataset.group !== e.target.value })
 })
 
+// image fields (Ui.Form :file): a chosen or dropped file shows at once,
+// before the form is saved; Remove dims the image it will take away
+const uploadOf = el => el.closest?.("[data-upload]")
+const showUpload = (box, file) => {
+  const img = box.querySelector("[data-upload-img]")
+  const empty = box.querySelector("[data-upload-empty]")
+  const name = box.querySelector("[data-upload-name]")
+  const remove = box.querySelector("[data-upload-remove]")
+  if (!file) return
+  if (img.dataset.blob) URL.revokeObjectURL(img.dataset.blob)
+  img.dataset.blob = img.src = URL.createObjectURL(file)
+  img.hidden = false
+  if (empty) empty.hidden = true
+  if (name) name.textContent = `${file.name} - ${Math.ceil(file.size / 1024)} KB`
+  if (remove) { remove.checked = false; box.classList.remove("removing") }
+}
+document.addEventListener("change", e => {
+  const box = uploadOf(e.target)
+  if (!box) return
+  if (e.target.matches("[data-upload-input]")) showUpload(box, e.target.files[0])
+  if (e.target.matches("[data-upload-remove]")) box.classList.toggle("removing", e.target.checked)
+})
+document.addEventListener("dragover", e => {
+  const box = uploadOf(e.target)
+  if (!box) return
+  e.preventDefault()
+  box.classList.add("drag")
+})
+document.addEventListener("dragleave", e => { uploadOf(e.target)?.classList.remove("drag") })
+document.addEventListener("drop", e => {
+  const box = uploadOf(e.target)
+  if (!box) return
+  e.preventDefault()
+  box.classList.remove("drag")
+  const input = box.querySelector("[data-upload-input]")
+  const file = e.dataTransfer?.files?.[0]
+  if (!input || !file) return
+  const files = new DataTransfer()
+  files.items.add(file)
+  input.files = files.files
+  showUpload(box, file)
+})
+
 // group pills (Ui.Components.group_pills): the chosen group's rows of
 // the table show, the others hide - no reload
 document.addEventListener("change", e => {

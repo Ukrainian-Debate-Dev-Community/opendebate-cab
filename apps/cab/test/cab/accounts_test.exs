@@ -49,16 +49,48 @@ defmodule Cab.AccountsTest do
     assert identity.provider_uid == "12345"
   end
 
-  test "second login with same identity reuses the user and refreshes profile" do
+  test "second login reuses the user: the e-mail refreshes, the person's name stays" do
     {:ok, first} = Accounts.upsert_from_oauth(auth())
+
+    {:ok, _named} =
+      Accounts.confirm_name(first, %{"name" => "O. Koval", "name_en" => "Olena Koval"})
 
     {:ok, second} =
       Accounts.upsert_from_oauth(auth(%{info: %{name: "Renamed", email: "new@example.com"}}))
 
     assert second.id == first.id
-    assert second.name == "Renamed"
+    assert {second.name, second.name_en} == {"O. Koval", "Olena Koval"}
     assert second.email == "new@example.com"
     assert Repo.aggregate(Accounts.User, :count) == 1
+
+    # an account without a name takes the provider's
+    {:ok, _cleared} = second |> Ecto.Changeset.change(name: nil) |> Repo.update()
+    {:ok, third} = Accounts.upsert_from_oauth(auth(%{info: %{name: "Renamed"}}))
+    assert third.name == "Renamed"
+  end
+
+  test "the name question: asked once, of accounts only; the English name shows in English" do
+    {:ok, user} = Accounts.upsert_from_oauth(auth())
+    assert Accounts.ask_name?(user)
+    refute Accounts.ask_name?(%{user | guest: true})
+
+    assert {:error, changeset} = Accounts.confirm_name(user, %{"name" => " "})
+    assert changeset.errors[:name]
+    assert Accounts.ask_name?(Repo.get!(Accounts.User, user.id))
+
+    {:ok, named} = Accounts.confirm_name(user, %{"name" => "Olena K.", "name_en" => "Olena"})
+    refute Accounts.ask_name?(named)
+    assert Accounts.User.display_name(named, "en") == "Olena"
+    assert Accounts.User.display_name(named, "uk") == "Olena K."
+    assert Accounts.User.display_name(%{named | name_en: nil}, "en") == "Olena K."
+
+    {:ok, other} =
+      Accounts.upsert_from_oauth(
+        auth(%{uid: "777", info: %{nickname: "other", email: "o@example.com"}})
+      )
+
+    {:ok, kept} = Accounts.keep_name(other)
+    refute Accounts.ask_name?(kept)
   end
 
   test "username collision from another provider gets a suffix" do
