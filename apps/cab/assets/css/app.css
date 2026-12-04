@@ -544,10 +544,19 @@ input.pick { width:0.9375rem; height:0.9375rem; margin:0 var(--sp-2) 0 0; vertic
 /* ---- a spar's tabs: Spar, You, Run - one place per event, the
    sections by the viewer's part in it ---- */
 .pbody > .filters { margin-bottom:var(--stack); }
-/* the guest form's "Sign in": the one word to notice, still a link */
-.signin-link { color:var(--brand); font-weight:800; text-decoration:underline; text-decoration-thickness:2px;
-               text-underline-offset:3px; }
-.signin-link:hover { color:var(--brand-700); }
+/* registration: Sign in and register first; the guest's form behind
+   its own option - highlighted, never underlined */
+.register-choice { display:flex; flex-direction:column; align-items:flex-start; gap:var(--sp-2); }
+.guest-option { border-top:1px solid var(--line); }
+.guest-option > summary { list-style:none; display:flex; align-items:center; gap:var(--sp-2); cursor:pointer;
+                          margin:var(--sp-3) var(--sp-5); padding:var(--sp-2) var(--sp-4); width:fit-content;
+                          border-radius:var(--r-sm); background:var(--brand-50); color:var(--brand-700);
+                          font-weight:750; text-decoration:none; }
+.guest-option > summary::-webkit-details-marker { display:none; }
+.guest-option > summary::after { content:"\203A"; transition:transform .15s; }
+.guest-option[open] > summary::after { transform:rotate(90deg); }
+.guest-option > summary:hover { background:var(--brand-fill); color:var(--on-brand); }
+.guest-option > summary:focus-visible { outline:var(--focus-ring); outline-offset:2px; }
 .spar-tabs { display:flex; gap:var(--sp-6); border-bottom:1px solid var(--line); margin-bottom:var(--stack); }
 .spar-tabs a { padding:var(--sp-2) 0; margin-bottom:-1px; color:var(--muted); font-weight:650;
                text-decoration:none; border-bottom:2px solid transparent; }

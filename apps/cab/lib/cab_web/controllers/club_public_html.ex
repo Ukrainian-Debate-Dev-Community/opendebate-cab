@@ -100,6 +100,36 @@ defmodule CabWeb.ClubPublicHTML do
   defp first_group(rows),
     do: if(Enum.any?(rows, &(&1.group == "coming")), do: "coming", else: "past")
 
+  # what cab keeps about a person who registers, and why - the "?"
+  # beside Registration
+  defp data_note(assigns) do
+    ~H"""
+    <p>{gettext("cab keeps only what running the spar needs:")}</p>
+    <ul>
+      <li>
+        {gettext(
+          "your name and e-mail - from your Google or GitHub sign-in, or as you type them as a guest;"
+        )}
+      </li>
+      <li>
+        {gettext("your answers to the club's questions, which only the club's head sees;")}
+      </li>
+      <li>{gettext("your part in the spar: your seat, ballots, results and feedback.")}</li>
+    </ul>
+    <p>
+      {gettext(
+        "We use it to put you in the draw and the results and to keep your spars together under one name - nothing else. No advertising, no tracking, no profiling; nothing is sold or shared."
+      )}
+    </p>
+    <p>
+      {gettext(
+        "A guest's e-mail only carries their personal link. The guest form is checked by Cloudflare Turnstile so that bots stay out."
+      )}
+      <.link href={~p"/policy"}>{gettext("Policy")}</.link>
+    </p>
+    """
+  end
+
   @doc """
   The club page's registration section (#register) for the chosen
   event (with several taking sign-ups, Register's menu switches to
@@ -116,6 +146,11 @@ defmodule CabWeb.ClubPublicHTML do
     ~H"""
     <div id="register">
       <.section title={gettext("Registration")}>
+        <:help>
+          <.help id="register-data" label={gettext("What we keep about you, and why")}>
+            <.data_note />
+          </.help>
+        </:help>
         <div :if={@registration.notice && !@registration.done} class="pad">
           <.banner kind={:good}>
             {gettext("You are registered for")}
@@ -161,30 +196,40 @@ defmodule CabWeb.ClubPublicHTML do
               </p>
             </div>
           <% {:guest, nil} -> %>
-            <CabWeb.RegistrationHTML.guest_form
-              action={~p"/c/#{@club.uuid}/register"}
-              hidden={[{"event", @registration.event.uuid}]}
-              title={gettext("Register for %{event}", event: event_title(@registration.event))}
-              fields={@registration.fields}
-              logo={CabWeb.ClubProfile.logo_path(@club)}
-              menu={event_menu(@club, @registration)}
-              name={@registration.name}
-              answers={@registration.values}
-              errors={@registration.errors}
-            />
-            <%!-- an account registers under its own name: the word stands out --%>
-            <div class="pad" id="register-signin">
-              {gettext("Have an account?")}
+            <%!-- signing in is the way in; a guest's form waits behind
+                 its own option, open again when it comes back refused --%>
+            <div class="pad register-choice" id="register-signin">
               <.link
-                class="signin-link"
+                class="btn-go"
+                id="register-signin-button"
                 href={
                   ~p"/signin?#{[return_to: "/c/#{@club.uuid}?event=#{@registration.event.uuid}#register"]}"
                 }
               >
-                {gettext("Sign in")}
+                {gettext("Sign in and register")}
               </.link>
-              {gettext("to register as yourself.")}
+              <p class="mut">
+                {gettext("Your spars, results and feedback stay together under your name.")}
+              </p>
             </div>
+            <details
+              class="guest-option"
+              id="register-guest"
+              open={@registration.errors != %{} or @registration.name not in [nil, ""]}
+            >
+              <summary>{gettext("Register as a guest")}</summary>
+              <CabWeb.RegistrationHTML.guest_form
+                action={~p"/c/#{@club.uuid}/register"}
+                hidden={[{"event", @registration.event.uuid}]}
+                title={gettext("Register for %{event}", event: event_title(@registration.event))}
+                fields={@registration.fields}
+                logo={CabWeb.ClubProfile.logo_path(@club)}
+                menu={event_menu(@club, @registration)}
+                name={@registration.name}
+                answers={@registration.values}
+                errors={@registration.errors}
+              />
+            </details>
           <% {kind, _done} when kind in [:member, :account] -> %>
             <.form_for
               id="register-form"

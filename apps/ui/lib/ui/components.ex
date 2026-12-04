@@ -529,6 +529,8 @@ defmodule Ui.Components do
     attr :href, :string, required: true
   end
 
+  slot :help, doc: "beside the title: a help/1 popover"
+
   slot :inner_block, required: true
 
   def section(assigns) do
@@ -537,6 +539,7 @@ defmodule Ui.Components do
       <%= if @bare do %>
         <header class="section-head">
           <h2>{@title}</h2>
+          {render_slot(@help)}
           <.link :for={action <- @action} class="more" href={action.href}>{render_slot(action)}</.link>
         </header>
         {render_slot(@inner_block)}
@@ -544,6 +547,7 @@ defmodule Ui.Components do
         <div class="card">
           <header class="card-head">
             <h2>{@title}</h2>
+            {render_slot(@help)}
             <.link :for={action <- @action} class="more" href={action.href}>{render_slot(action)}</.link>
           </header>
           <div :if={@pad} class="pad">{render_slot(@inner_block)}</div>
@@ -553,6 +557,28 @@ defmodule Ui.Components do
         </div>
       <% end %>
     </section>
+    """
+  end
+
+  @doc """
+  A "?" that opens a short explanation beside it, on click or Enter;
+  an outside click or Escape closes it (ui.js, as the menus). Without
+  script it is a plain `<details>`.
+
+      <.section title="Registration">
+        <:help><.help id="reg-help" label="What we store">...</.help></:help>
+      </.section>
+  """
+  attr :id, :string, required: true
+  attr :label, :string, required: true, doc: "what the question mark asks, for screen readers"
+  slot :inner_block, required: true
+
+  def help(assigns) do
+    ~H"""
+    <details class="help" id={@id} data-menu>
+      <summary aria-label={@label} title={@label}>?</summary>
+      <div class="help-pop" role="note">{render_slot(@inner_block)}</div>
+    </details>
     """
   end
 
