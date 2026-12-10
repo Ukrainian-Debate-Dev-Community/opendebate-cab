@@ -84,6 +84,18 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
+  # POST /events/:event_uuid/run/guests {"guests"} - guests may
+  # register ("yes") or not; never in a rated event
+  def set_guests(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.set_guests(event, params["guests"] == "yes") do
+        {:ok, %Event{guests: true}} -> {:ok, gettext("Guests may register.")}
+        {:ok, _event} -> {:ok, gettext("Only people who sign in may register now.")}
+        error -> error
+      end
+    end)
+  end
+
   # POST /events/:event_uuid/run/schedule {"date", "time",
   # "zone"} - the planned start, moved or cleared
   def reschedule(conn, %{"event_uuid" => event_uuid} = params) do

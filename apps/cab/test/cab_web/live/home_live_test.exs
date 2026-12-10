@@ -17,7 +17,7 @@ defmodule CabWeb.HomeLiveTest do
       club_fixture(head, %{name: "Closed Club", is_private: true, engine_organisation_id: 4})
 
     spar = event_fixture(club, name: "Thursday spar", engine_event_id: 11)
-    cup = event_fixture(club, name: "Winter Cup", kind: "tournament", engine_event_id: 12)
+    cup = event_fixture(club, name: "Winter Cup", rated: "yes", engine_event_id: 12)
     hidden = event_fixture(private, name: "Members night", engine_event_id: 13)
 
     done =
@@ -45,7 +45,7 @@ defmodule CabWeb.HomeLiveTest do
     %{head: head, club: club, spar: spar, cup: cup, hidden: hidden, done: done}
   end
 
-  test "visitors see the welcome and the open events; the filter shows spars or tournaments",
+  test "visitors see the welcome and the open events; the filter shows the rated or the unrated",
        %{conn: conn, spar: spar, cup: cup} do
     {:ok, view, html} = live(conn, ~p"/")
 
@@ -59,15 +59,15 @@ defmodule CabWeb.HomeLiveTest do
     assert html =~ ~s(href="/events/#{spar.uuid}")
     assert html =~ ~s(href="/events/#{cup.uuid}")
 
-    assert has_element?(view, ~s(#home-show a[href="/?show=tournaments"]))
+    assert has_element?(view, ~s(#home-show a[href="/?show=rated"]))
 
-    {:ok, view, _html} = live(conn, ~p"/?show=tournaments")
-    assert has_element?(view, ~s(#home-show a.on[href="/?show=tournaments"]))
+    {:ok, view, _html} = live(conn, ~p"/?show=rated")
+    assert has_element?(view, ~s(#home-show a.on[href="/?show=rated"]))
     assert has_element?(view, "#home-events", "Winter Cup")
     refute has_element?(view, "#home-events", "Thursday spar")
     assert has_element?(view, ~s(#home-events a[href="/events"]))
 
-    {:ok, view, _html} = live(conn, ~p"/?show=spars")
+    {:ok, view, _html} = live(conn, ~p"/?show=unrated")
     assert has_element?(view, "#home-events", "Thursday spar")
     refute has_element?(view, "#home-events", "Winter Cup")
   end

@@ -196,7 +196,7 @@ defmodule CabWeb.ClubPublicHTML do
               </p>
             </div>
           <% {:signin, nil} -> %>
-            <%!-- a tournament is rated: no guest option --%>
+            <%!-- the event takes no guests: no guest option --%>
             <div class="pad register-choice" id="register-signin">
               <.link
                 class="btn-go"
@@ -208,7 +208,7 @@ defmodule CabWeb.ClubPublicHTML do
                 {gettext("Sign in and register")}
               </.link>
               <p class="mut">
-                {gettext("A tournament is rated: only people who sign in take part.")}
+                {Cab.Links.no_guests_message(@registration.event)}
               </p>
             </div>
           <% {:guest, nil} -> %>

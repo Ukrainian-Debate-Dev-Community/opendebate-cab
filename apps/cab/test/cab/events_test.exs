@@ -72,25 +72,30 @@ defmodule Cab.EventsTest do
     assert_received {:as, 9}
   end
 
-  test "an event is a spar unless it says otherwise; an unknown kind is refused",
+  test "an event is unrated with guests unless it says otherwise; an unknown rating is refused",
        %{club: club} do
-    assert %Event{kind: "spar"} = event_fixture(club, engine_event_id: 11)
+    assert %Event{rated: "no", guests: true} = event_fixture(club, engine_event_id: 11)
 
     refused =
       %Event{club_id: club.id, engine_event_id: 12}
-      |> Ecto.Changeset.change(kind: "match")
+      |> Ecto.Changeset.change(rated: "maybe")
       |> Event.changeset()
 
     refute refused.valid?
-    assert {"is invalid", _} = refused.errors[:kind]
+    assert {"is invalid", _} = refused.errors[:rated]
 
-    # the database refuses it too, whatever the changeset says
-    assert_raise Ecto.ConstraintError, ~r/kind_known/, fn ->
+    # asking to be rated turns guests off
+    asked = %Event{club_id: club.id, engine_event_id: 12, rated: "requested"} |> Event.changeset()
+    assert Ecto.Changeset.get_field(asked, :guests) == false
+
+    # the database refuses an unknown rating too, whatever the changeset says
+    assert_raise Ecto.ConstraintError, ~r/rated_known/, fn ->
       Repo.insert!(%Event{
         club_id: club.id,
         engine_event_id: 13,
         uuid: Ecto.UUID.generate(),
-        kind: "match"
+        rated: "maybe",
+        guests: false
       })
     end
   end

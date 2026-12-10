@@ -421,12 +421,12 @@ defmodule CabWeb.RegistrationFormTest do
       refute signed_in =~ ~s(id="register-guest")
     end
 
-    test "a tournament is rated: signing in is the only way in, no guest", %{
+    test "a rated event: signing in is the only way in, no guest", %{
       conn: conn,
       club: club,
       member: member
     } do
-      cup = event_fixture(club, engine_event_id: 11, kind: "tournament", name: "Winter Cup")
+      cup = event_fixture(club, engine_event_id: 11, rated: "yes", name: "Winter Cup")
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}?event=#{cup.uuid}") |> html_response(200)

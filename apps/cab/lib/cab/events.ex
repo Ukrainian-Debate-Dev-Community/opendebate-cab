@@ -56,11 +56,19 @@ defmodule Cab.Events do
   defdelegate open(head, club, name, scheduled_at), to: Lifecycle
   defdelegate open(head, club, name, scheduled_at, max_participants), to: Lifecycle
   defdelegate open(head, club, name, scheduled_at, max_participants, format), to: Lifecycle
+
+  defdelegate open(head, club, name, scheduled_at, max_participants, format, settings),
+    to: Lifecycle
+
+  defdelegate rated_requests(), to: Lifecycle
+  defdelegate approve_rated(admin, event), to: Lifecycle
+  defdelegate decline_rated(event), to: Lifecycle
   defdelegate check_name(name), to: Lifecycle
   defdelegate parse_schedule(date, time), to: Lifecycle
   defdelegate parse_schedule(date, time, zone), to: Lifecycle
   defdelegate parse_participant_limit(limit), to: Lifecycle
   defdelegate set_max_participants(event, limit), to: Lifecycle
+  defdelegate set_guests(event, guests?), to: Lifecycle
   defdelegate reschedule(event, scheduled_at), to: Lifecycle
   defdelegate close_signups(event), to: Lifecycle
   defdelegate reopen_registration(head, event), to: Lifecycle

@@ -5,8 +5,8 @@ defmodule CabWeb.HomeLive do
   ballot, feedback, the room they debate in; a head's draw, what a
   running spar owes, a spar to finish - each a link to the event's You
   or Run), then invitations to accept or decline, then Open events: the
-  events open for registration, all or only spars or tournaments
-  (`?show=spars|tournaments`), each with the person's part in it and one
+  events open for registration, all, the rated or the unrated
+  (`?show=rated|unrated`), each with the person's part in it and one
   action - Register (the club's questions open here), Cancel, Run.
   Anonymous: a welcome and the public open events. The events a person sits
   in or runs push changes, so the page follows without a reload.
@@ -15,9 +15,9 @@ defmodule CabWeb.HomeLive do
 
   alias Cab.{Clubs, Events, Invitations}
 
-  # how many open events the page shows; the rest are on /events, /events
+  # how many open events the page shows; the rest are on /events
   @shown 20
-  @shows %{"spars" => "spar", "tournaments" => "tournament"}
+  @shows %{"rated" => "yes", "unrated" => "no"}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -45,7 +45,7 @@ defmodule CabWeb.HomeLive do
      |> load_now()}
   end
 
-  # the filter of Open events: all, spars or tournaments
+  # the filter of Open events: all, the rated or the unrated
   @impl true
   def handle_params(params, _uri, socket) do
     show = if Map.has_key?(@shows, params["show"]), do: params["show"], else: "all"
@@ -97,7 +97,7 @@ defmodule CabWeb.HomeLive do
       socket.assigns
 
     rows =
-      case Events.list(user, %{"kind" => @shows[show], "status" => "open", "limit" => "100"}) do
+      case Events.list(user, %{"rated" => @shows[show], "status" => "open", "limit" => "100"}) do
         {:ok, events} ->
           events
           |> Enum.sort_by(&date/1)

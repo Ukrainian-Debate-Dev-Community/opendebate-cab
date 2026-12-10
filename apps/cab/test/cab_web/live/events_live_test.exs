@@ -20,7 +20,7 @@ defmodule CabWeb.EventsLiveTest do
 
     spar = event_fixture(club, name: "Thursday spar", engine_event_id: 11)
     event_fixture(other, name: "Aussie night", format: "aus", engine_event_id: 17)
-    event_fixture(club, name: "Winter Cup", kind: "tournament", engine_event_id: 12)
+    event_fixture(club, name: "Winter Cup", rated: "yes", engine_event_id: 12)
     event_fixture(private, name: "Members night", engine_event_id: 13)
 
     event_fixture(club,
@@ -61,6 +61,21 @@ defmodule CabWeb.EventsLiveTest do
     refute html =~ ~s(id="events-running")
     assert has_element?(view, ~s(#sidenav a[href="/events"]))
     refute has_element?(view, ~s(#sidenav a[href="/tournaments"]))
+  end
+
+  test "rated and guests filter the list, in the URL", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/events?rated=yes")
+    assert has_element?(view, "#events", "Winter Cup")
+    refute has_element?(view, "#events", "Thursday spar")
+    assert has_element?(view, "#events", "rated")
+
+    {:ok, view, _html} = live(conn, ~p"/events?guests=no")
+    assert has_element?(view, "#events", "Winter Cup")
+    refute has_element?(view, "#events", "Thursday spar")
+
+    {:ok, view, _html} = live(conn, ~p"/events?rated=no&guests=yes")
+    assert has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Winter Cup")
   end
 
   test "the search finds the event's or the club's name as one types, no reload",

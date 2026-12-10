@@ -3,8 +3,9 @@ defmodule CabWeb.EventsLive do
   `/events` - every event the person may see, across clubs, in one
   list: running first, then what is coming
   (the soonest first), then the finished (the latest first). A search
-  (the event's or the club's name) and filters by club, format, status
-  and the person's own (`?q=&club=&format=&status=&mine=true`), as the
+  (the event's or the club's name) and filters by club, format, status,
+  rated, guests and the person's own
+  (`?q=&club=&format=&status=&rated=&guests=&mine=true`), as the
   public site's directory filters them, live: typing and picking patch
   the URL. Each row is the home page's (`CabWeb.EventRows`): the
   person's part and one action - Register, Cancel, Run. Anyone with an
@@ -38,6 +39,8 @@ defmodule CabWeb.EventsLive do
       "club" => presence(params["club"]),
       "status" => if(params["status"] in @statuses, do: params["status"]),
       "format" => if(params["format"] in Cab.Format.keys(), do: params["format"]),
+      "rated" => if(params["rated"] in ~w(yes no), do: params["rated"]),
+      "guests" => if(params["guests"] in ~w(yes no), do: params["guests"]),
       "mine" => if(socket.assigns.current_user && params["mine"] == "true", do: "true")
     }
 

@@ -42,7 +42,8 @@ defmodule CabWeb.ApiEventsTest do
     cup =
       event_fixture(public,
         name: "Winter Cup",
-        kind: "tournament",
+        rated: "yes",
+        guests: false,
         format: "aus",
         engine_event_id: 15
       )
@@ -86,18 +87,23 @@ defmodule CabWeb.ApiEventsTest do
     assert "Members night" in names(log_in(conn, member))
   end
 
-  test "each event says its kind, club and status", %{conn: conn, public: public} do
+  test "each event says its settings, club and status", %{conn: conn, public: public} do
     events = conn |> get(~p"/api/cab/v1/events") |> json_response(200) |> Map.fetch!("events")
     by_name = Map.new(events, &{&1["name"], &1})
 
-    assert %{"kind" => "spar", "status" => "open", "club" => %{"uuid" => uuid}} =
+    assert %{
+             "rated" => "no",
+             "guests" => true,
+             "status" => "open",
+             "club" => %{"uuid" => uuid}
+           } =
              by_name["Open night"]
 
     assert uuid == public.uuid
     assert by_name["Live night"]["status"] == "running"
     assert by_name["Full night"]["status"] == "full"
     assert %{"status" => "finished", "winner" => "Ann & Bo"} = by_name["Old night"]
-    assert by_name["Winter Cup"]["kind"] == "tournament"
+    assert %{"rated" => "yes", "guests" => false} = by_name["Winter Cup"]
   end
 
   test "filters narrow the list; a value they do not know is refused", %{
@@ -105,8 +111,9 @@ defmodule CabWeb.ApiEventsTest do
     public: public,
     private: private
   } do
-    assert names(conn, %{kind: "tournament"}) == ["Winter Cup"]
-    assert names(conn, %{kind: "spar", status: "open"}) == ["Open night"]
+    assert names(conn, %{rated: "yes"}) == ["Winter Cup"]
+    assert names(conn, %{rated: "no", status: "open"}) == ["Open night"]
+    assert names(conn, %{guests: "no"}) == ["Winter Cup"]
     assert names(conn, %{format: "aus"}) == ["Winter Cup"]
     assert names(conn, %{q: "winter"}) == ["Winter Cup"]
     assert names(conn, %{q: "%"}) == []
@@ -115,7 +122,8 @@ defmodule CabWeb.ApiEventsTest do
     assert names(conn, %{club: private.uuid}) == []
     assert length(names(conn, %{club: public.uuid, limit: 2})) == 2
 
-    assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?kind=match") |> json_response(422)
+    assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?rated=maybe") |> json_response(422)
+    assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?guests=1") |> json_response(422)
     assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?status=soon") |> json_response(422)
     assert %{"error" => _} = conn |> get(~p"/api/cab/v1/events?format=wsdc") |> json_response(422)
     # a parameter it does not know is ignored, as query strings go
@@ -136,10 +144,10 @@ defmodule CabWeb.ApiEventsTest do
     assert names(conn, %{mine: true}) == []
   end
 
-  test "an event's page carries its kind", %{conn: conn, events: events} do
+  test "an event's page carries its settings", %{conn: conn, events: events} do
     stub_engine_state()
     body = conn |> get(~p"/api/cab/v1/events/#{events.cup.uuid}") |> json_response(200)
-    assert body["kind"] == "tournament"
+    assert %{"rated" => "yes", "guests" => false} = body
   end
 
   test "the old /sessions paths answer as their /events twins, marked deprecated",

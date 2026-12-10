@@ -80,7 +80,8 @@ defmodule Cab.Fixtures do
       max_participants: Keyword.get(opts, :max_participants),
       signups_count: Keyword.get(opts, :signups_count, 0),
       format: Keyword.get(opts, :format, "bp"),
-      kind: Keyword.get(opts, :kind, "spar")
+      rated: Keyword.get(opts, :rated, "no"),
+      guests: Keyword.get(opts, :guests, true)
     }
     |> Event.changeset()
     |> Repo.insert!()

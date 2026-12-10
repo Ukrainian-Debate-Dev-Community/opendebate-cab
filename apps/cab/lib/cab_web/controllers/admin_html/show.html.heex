@@ -16,6 +16,7 @@
       <:stat label={gettext("Live clubs")}>{Enum.count(@clubs, &is_nil(&1.archived_at))}</:stat>
       <:stat label={gettext("Archived")}>{Enum.count(@clubs, & &1.archived_at)}</:stat>
       <:stat label={gettext("Pending invitations")}>{length(@head_invitations)}</:stat>
+      <:stat label={gettext("Rating requests")}>{length(@rated_requests)}</:stat>
       <:stat label={gettext("Accounts")}>{length(@accounts)}</:stat>
     </.stats>
 
@@ -25,6 +26,25 @@
 
     <div class="split">
       <div class="stack">
+        <.section :if={@rated_requests != []} title={gettext("Rating requests")}>
+          <.table id="rated-requests" rows={@rated_requests}>
+            <:col :let={event} label={gettext("Event")}>
+              <.link href={~p"/events/#{event.uuid}"}>{event.name}</.link>
+              <.sub>{event.club.name}</.sub>
+            </:col>
+            <:col :let={event} label={gettext("Asked")}>{day(event.inserted_at)}</:col>
+            <:col :let={event}>
+              <.link href={~p"/admin/events/#{event.uuid}/rated/approve"} method="post">
+                {gettext("rate")}
+              </.link>
+            </:col>
+            <:col :let={event}>
+              <.link href={~p"/admin/events/#{event.uuid}/rated/decline"} method="post">
+                {gettext("decline")}
+              </.link>
+            </:col>
+          </.table>
+        </.section>
         <.section title={gettext("Clubs")}>
           <.table id="admin-clubs" rows={@clubs} empty={gettext("No clubs yet.")}>
             <:col :let={club} label={gettext("Club")}>

@@ -176,7 +176,9 @@ defmodule Cab.Events.Query do
   Events across clubs as `viewer` may see them (anonymous: nil) - a
   public club's events, and a private club's for its members (an admin
   sees all) - latest date first, each with its club and `status`.
-  Filters, all optional: `kind` (spar | tournament), `club` (a club
+  Filters, all optional: `rated` (yes: rated by an admin; no: not, a
+  request still pending included), `guests` (yes | no: whether guests
+  may register), `club` (a club
   uuid), `q` (words in the event's or the club's name), `format` (a
   `Cab.Format` key: bp | aus), `status` (open | full | closed | running | finished, as
   `stage_of/1` and `full?/1` read the row), `mine` (true: events the
@@ -248,11 +250,20 @@ defmodule Cab.Events.Query do
 
   defp narrow(query, _key, value, _viewer) when value in [nil, ""], do: {:ok, query}
 
-  defp narrow(query, "kind", kind, _viewer) do
-    if kind in Event.kinds(),
-      do: {:ok, where(query, [event: e], e.kind == ^kind)},
-      else: {:error, dgettext("errors", "Unknown kind: spar or tournament.")}
-  end
+  defp narrow(query, "rated", "yes", _viewer),
+    do: {:ok, where(query, [event: e], e.rated == "yes")}
+
+  defp narrow(query, "rated", "no", _viewer),
+    do: {:ok, where(query, [event: e], e.rated != "yes")}
+
+  defp narrow(_query, "rated", _rated, _viewer),
+    do: {:error, dgettext("errors", "rated is yes or no.")}
+
+  defp narrow(query, "guests", yes_no, _viewer) when yes_no in ["yes", "no"],
+    do: {:ok, where(query, [event: e], e.guests == ^(yes_no == "yes"))}
+
+  defp narrow(_query, "guests", _guests, _viewer),
+    do: {:error, dgettext("errors", "guests is yes or no.")}
 
   defp narrow(query, "q", text, _viewer) when is_binary(text) do
     pattern = Core.Text.contains(text)

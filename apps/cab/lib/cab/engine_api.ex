@@ -254,6 +254,14 @@ defmodule Cab.EngineApi do
     Engine.put(actor, "/api/events/#{event_id}", attrs) |> unwrap()
   end
 
+  @doc """
+  Sets whether an event counts toward ratings (the engine's
+  `is_ranked`) - a platform admin's decision, so as admin.
+  """
+  def rate_event(actor, event_id, ranked?) when is_boolean(ranked?) do
+    Engine.put(actor, "/api/events/#{event_id}", %{is_ranked: ranked?}, admin: true) |> unwrap()
+  end
+
   @doc "Archives an event (soft delete; owner/organiser)."
   def delete_event(actor, event_id) do
     Engine.delete(actor, "/api/events/#{event_id}") |> unwrap()

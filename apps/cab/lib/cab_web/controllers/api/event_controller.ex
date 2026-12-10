@@ -21,11 +21,11 @@ defmodule CabWeb.Api.EventController do
               :room_count
             ]
 
-  # GET /api/cab/v1/events?kind=&club=&format=&status=&mine=&limit= - events
-  # across clubs as the viewer may see them (Cab.Events.list/2): the
-  # Spars and Tournaments lists, from cab's rows only
+  # GET /api/cab/v1/events?rated=&guests=&club=&format=&status=&mine=&limit=
+  # - events across clubs as the viewer may see them (Cab.Events.list/2):
+  # the Events list, from cab's rows only
   def index(conn, params) do
-    filters = Map.take(params, ~w(kind club q format status mine limit))
+    filters = Map.take(params, ~w(rated guests club q format status mine limit))
 
     with {:ok, events} <- Events.list(conn.assigns.current_user, filters) do
       json(conn, %{events: Enum.map(events, &listed/1)})
@@ -35,7 +35,8 @@ defmodule CabWeb.Api.EventController do
   defp listed(event) do
     %{
       uuid: event.uuid,
-      kind: event.kind,
+      rated: event.rated,
+      guests: event.guests,
       name: event.name,
       format: event.format,
       status: event.status,
@@ -51,7 +52,9 @@ defmodule CabWeb.Api.EventController do
 
   # POST /api/cab/v1/clubs/:uuid/events
   # {"name": optional, "date": "YYYY-MM-DD" optional, "time": "HH:MM" optional,
-  #  "format": "bp" | "aus" optional (BP)}
+  #  "format": "bp" | "aus" optional (BP),
+  #  "rated": true asks a platform admin to rate it (then no guests),
+  #  "guests": false takes only signed-in people (default true)}
   def create(conn, params) do
     user = conn.assigns.current_user
     format = params["format"] || "bp"
@@ -61,10 +64,18 @@ defmodule CabWeb.Api.EventController do
            Cab.Format.available?(format, user.node_user_id) ||
              {:error, %{format: gettext("That format can't be chosen now.")}},
          {:ok, event} <-
-           Events.open(user, conn.assigns.club, params["name"], scheduled_at, nil, format) do
+           Events.open(user, conn.assigns.club, params["name"], scheduled_at, nil, format, %{
+             rated: params["rated"] == true,
+             guests: params["guests"] != false and params["rated"] != true
+           }) do
       conn
       |> put_status(201)
-      |> json(%{uuid: event.uuid, kind: event.kind, scheduled_at: event.scheduled_at})
+      |> json(%{
+        uuid: event.uuid,
+        rated: event.rated,
+        guests: event.guests,
+        scheduled_at: event.scheduled_at
+      })
     end
   end
 
@@ -83,7 +94,8 @@ defmodule CabWeb.Api.EventController do
 
       json(conn, %{
         uuid: event.uuid,
-        kind: event.kind,
+        rated: event.rated,
+        guests: event.guests,
         club_uuid: club.uuid,
         name: state.engine_event["name"],
         format: event.format,

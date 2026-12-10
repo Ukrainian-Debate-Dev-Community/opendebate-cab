@@ -10,6 +10,7 @@
       title={gettext("Open an event")}
       description={gettext("Registration opens as soon as you open the event.")}
       errors={@errors}
+      switch="rated"
     >
       <:block
         name={:club}
@@ -23,7 +24,7 @@
       <:block
         name={:name}
         type={:text}
-        label={gettext("Spar name")}
+        label={gettext("Event name")}
         maxlength={Cab.Events.max_lengths().name}
         value={@values["name"]}
         hint={gettext("Shown to members on the club page; defaults to the date.")}
@@ -40,7 +41,7 @@
         names={[:date, :time]}
         type={:datetime}
         label={gettext("Date and start time")}
-        hint={gettext("Optional — when the spar is planned to start, in your time zone.")}
+        hint={gettext("Optional — when the event is planned to start, in your time zone.")}
       />
       <:block
         name={:max_participants}
@@ -50,6 +51,28 @@
         value={@values["max_participants"]}
         hint={
           gettext("Optional — registration stops once this many people are in. Empty = no limit.")
+        }
+      />
+      <:block
+        name={:rated}
+        type={:select}
+        label={gettext("Rating")}
+        value={@values["rated"]}
+        options={[{gettext("Not rated"), "no"}, {gettext("Rated"), "yes"}]}
+        hint={
+          gettext(
+            "A rated event counts toward ratings once a platform admin approves it. Only people who sign in take part."
+          )
+        }
+      />
+      <:block
+        name={:guests}
+        type={:check}
+        group="no"
+        label={gettext("Guests may register")}
+        value={@values["guests"]}
+        hint={
+          gettext("People without an account register by name; their results are not recorded.")
         }
       />
       <:submit>{gettext("Open the event")}</:submit>
