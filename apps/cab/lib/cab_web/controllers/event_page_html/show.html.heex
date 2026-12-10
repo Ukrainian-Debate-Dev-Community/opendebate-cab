@@ -3,7 +3,7 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  active={if Cab.Clubs.covers?(@club_role, :owner), do: "spars", else: "club"}
+  active={if Cab.Clubs.covers?(@club_role, :owner), do: "events", else: "club"}
 >
   <.chrome
     crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]}
@@ -17,7 +17,7 @@
       {gettext("Register")}
     </:seg>
     <%!-- a participant works on their part of the spar: You --%>
-    <:seg :if={@you && @state.stage != :done} href={spar_you_path(@event)} primary>
+    <:seg :if={@you && @state.stage != :done} href={event_you_path(@event)} primary>
       {gettext("Your part")}
     </:seg>
   </.chrome>
@@ -44,7 +44,7 @@
     <.banner :if={@state.stage != :done && @my_signup} kind={:good}>
       {gettext("You are registered for this spar.")}
       {gettext("Your seat, the motion, the ballot and feedback are under")}
-      <.link navigate={spar_you_path(@event)}>{gettext("You")}</.link>.
+      <.link navigate={event_you_path(@event)}>{gettext("You")}</.link>.
     </.banner>
     <.banner :if={@state.stage in [:closed, :running]} kind={:info}>
       {gettext("Registration is closed for this spar.")}

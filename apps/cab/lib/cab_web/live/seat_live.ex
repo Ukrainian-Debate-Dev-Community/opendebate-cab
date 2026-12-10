@@ -1,6 +1,6 @@
 defmodule CabWeb.SeatLive do
   @moduledoc """
-  `/spars/:event_uuid/you` - a spar's You tab, live: the viewer's part
+  `/events/:event_uuid/you` - a spar's You tab, live: the viewer's part
   in this spar. Registered: whether the head checked them in. Seated:
   the room, the draw, the motion and its prep; the chair publishes the
   motion and submits the ballot, a speaker's team sends feedback

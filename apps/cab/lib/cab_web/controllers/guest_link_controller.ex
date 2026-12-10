@@ -4,7 +4,7 @@ defmodule CabWeb.GuestLinkController do
   code resolves on every request (revoked or unknown is a plain 404),
   the browser session adopts the guest identity ("anyone with the
   link acts as you") and the guest lands on the spar's You tab
-  (`/spars/:uuid/you`), where cancelling, the judge ballot and feedback
+  (`/events/:uuid/you`), where cancelling, the judge ballot and feedback
   work through that identity; the old hub address lands there too. The identity holds no membership, so the member/owner
   trees and every other club stay closed to it. Opened while signed in
   with a real account, the link offers to claim the guest's history.
@@ -24,7 +24,7 @@ defmodule CabWeb.GuestLinkController do
         conn |> CabWeb.ErrorHTML.respond(404)
 
       link ->
-        you = spar_you_path(link.event.uuid)
+        you = event_you_path(link.event.uuid)
         current = get_session(conn, :user_id)
 
         cond do
@@ -72,7 +72,7 @@ defmodule CabWeb.GuestLinkController do
         {:error, message} ->
           conn
           |> put_flash(:error, message)
-          |> redirect(to: spar_path(link.event.uuid))
+          |> redirect(to: event_path(link.event.uuid))
       end
     else
       nil ->

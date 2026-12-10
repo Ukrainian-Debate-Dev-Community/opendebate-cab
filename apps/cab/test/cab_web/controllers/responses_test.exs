@@ -76,7 +76,7 @@ defmodule CabWeb.ResponsesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run/responses")
+      |> get(~p"/events/#{event.uuid}/run/responses")
       |> html_response(200)
 
     assert html =~ ~s(id="responses")
@@ -96,7 +96,7 @@ defmodule CabWeb.ResponsesTest do
     assert html =~ ~s(datetime="2026-10-10T09:30:00Z")
 
     # the CSV link sits in the top bar, not gold
-    csv = ~s(href="/spars/#{event.uuid}/run/responses/csv")
+    csv = ~s(href="/events/#{event.uuid}/run/responses/csv")
     assert html =~ csv
     refute html =~ ~s(class="go")
   end
@@ -106,7 +106,7 @@ defmodule CabWeb.ResponsesTest do
     conn =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run/responses/csv")
+      |> get(~p"/events/#{event.uuid}/run/responses/csv")
 
     body = response(conn, 200)
     assert ["text/csv; charset=utf-8"] = get_resp_header(conn, "content-type")
@@ -196,7 +196,7 @@ defmodule CabWeb.ResponsesTest do
       |> Ecto.Changeset.change(is_admin: true)
       |> Repo.update!()
 
-    page = ~p"/spars/#{event.uuid}/run/responses"
+    page = ~p"/events/#{event.uuid}/run/responses"
     csv = page <> "/csv"
     api = ~p"/api/cab/v1/events/#{event.uuid}/responses"
 
@@ -217,12 +217,12 @@ defmodule CabWeb.ResponsesTest do
 
     assert conn
            |> log_in(other_head)
-           |> get(~p"/spars/#{event.uuid}/run/responses")
+           |> get(~p"/events/#{event.uuid}/run/responses")
            |> response(403)
 
     assert conn
            |> log_in(other_head)
-           |> get(~p"/spars/#{foreign.uuid}/run/responses/csv")
+           |> get(~p"/events/#{foreign.uuid}/run/responses/csv")
            |> response(200)
   end
 end

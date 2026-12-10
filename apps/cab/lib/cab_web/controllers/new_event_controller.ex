@@ -1,6 +1,6 @@
 defmodule CabWeb.NewEventController do
   @moduledoc """
-  `/spars/new` - a head opens a spar: the club first (any they head; an
+  `/events/new` - a head opens a spar: the club first (any they head; an
   admin any club), then its name, format, start and limit; the button
   under the fields. Registration opens at once and the head lands on
   the spar's Run.
@@ -13,7 +13,7 @@ defmodule CabWeb.NewEventController do
 
   plug :require_account
 
-  # GET /spars/new?club= - the form, the club preselected when given
+  # GET /events/new?club= - the form, the club preselected when given
   def new(conn, params) do
     case clubs(conn.assigns.current_user) do
       [] -> not_a_head(conn)
@@ -21,7 +21,7 @@ defmodule CabWeb.NewEventController do
     end
   end
 
-  # POST /spars - opens it in the chosen club
+  # POST /events - opens it in the chosen club
   def create(conn, params) do
     head = conn.assigns.current_user
     clubs = clubs(head)
@@ -33,8 +33,8 @@ defmodule CabWeb.NewEventController do
          {:ok, format} <- opening_format(params["format"], head),
          {:ok, event} <- Events.open(head, club, name, scheduled_at, limit, format) do
       conn
-      |> put_flash(:info, gettext("Spar opened. Registration is open."))
-      |> redirect(to: spar_run_path(event.uuid))
+      |> put_flash(:info, gettext("Event opened. Registration is open."))
+      |> redirect(to: event_run_path(event.uuid))
     else
       {:club, nil} when clubs == [] ->
         not_a_head(conn)
@@ -48,7 +48,7 @@ defmodule CabWeb.NewEventController do
       {:error, message} ->
         conn
         |> put_flash(:error, error_message(message))
-        |> redirect(to: ~p"/spars/new?#{[club: params["club"]]}")
+        |> redirect(to: ~p"/events/new?#{[club: params["club"]]}")
     end
   end
 
@@ -63,8 +63,8 @@ defmodule CabWeb.NewEventController do
 
   defp not_a_head(conn) do
     conn
-    |> put_flash(:error, gettext("Only a club head opens spars."))
-    |> redirect(to: ~p"/spars")
+    |> put_flash(:error, gettext("Only a club head opens events."))
+    |> redirect(to: ~p"/events")
   end
 
   defp refuse(conn, clubs, params, errors) do
@@ -90,7 +90,7 @@ defmodule CabWeb.NewEventController do
       values: Map.put_new(values, "format", club_format(club, formats)),
       club: if(club, do: club.uuid),
       errors: errors,
-      page_title: gettext("New spar")
+      page_title: gettext("New event")
     )
   end
 

@@ -293,7 +293,7 @@ defmodule CabWeb.GuestLinksTest do
       stub_stage([guest_signup(41, nil)])
 
       conn = get(conn, ~p"/l/#{link.code}")
-      you = "/spars/#{event.uuid}/you"
+      you = "/events/#{event.uuid}/you"
       assert redirected_to(conn) == you
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "anyone with it acts as you"
 
@@ -314,9 +314,9 @@ defmodule CabWeb.GuestLinksTest do
       assert conn |> get("/l/#{link.code}/hub") |> redirected_to() == you
 
       # the spar page points the guest to their You
-      page = conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
+      page = conn |> get(~p"/events/#{event.uuid}") |> html_response(200)
       assert page =~ "You are registered for this spar."
-      assert page =~ ~s(href="/spars/#{event.uuid}/you")
+      assert page =~ ~s(href="/events/#{event.uuid}/you")
       refute page =~ "Cancel my registration"
 
       # another browser opening the old hub address adopts the link too
@@ -341,7 +341,7 @@ defmodule CabWeb.GuestLinksTest do
 
       assert html =~ "Add to my account"
       assert html =~ ~s(action="/l/#{link.code}/claim")
-      assert html =~ "/spars/#{event.uuid}"
+      assert html =~ "/events/#{event.uuid}"
     end
 
     test "claiming hands the guest's place to the account by its token; guest and link are gone",
@@ -491,7 +491,7 @@ defmodule CabWeb.GuestLinksTest do
 
       conn = conn |> init_test_session(%{user_id: other.id}) |> get(~p"/l/#{link.code}")
 
-      assert redirected_to(conn) == "/spars/#{event.uuid}/you"
+      assert redirected_to(conn) == "/events/#{event.uuid}/you"
       assert Plug.Conn.get_session(conn, :user_id) == link.user_id
     end
 
@@ -500,7 +500,7 @@ defmodule CabWeb.GuestLinksTest do
       stub_stage([guest_signup(41, nil)])
 
       conn = get(conn, ~p"/l/#{link.code}")
-      assert redirected_to(conn) == "/spars/#{event.uuid}/you"
+      assert redirected_to(conn) == "/events/#{event.uuid}/you"
       # the browser session now carries the guest identity ...
       assert Plug.Conn.get_session(conn, :user_id) == guest.id
 
@@ -508,7 +508,7 @@ defmodule CabWeb.GuestLinksTest do
       {:ok, private} = Cab.Clubs.update_club(club, %{"is_private" => "true"})
       assert conn |> get(~p"/c/#{private.uuid}/members") |> response(403)
       assert conn |> get(~p"/c/#{club.uuid}/owner") |> response(403)
-      assert_error_sent 403, fn -> get(conn, ~p"/spars/#{event.uuid}/run") end
+      assert_error_sent 403, fn -> get(conn, ~p"/events/#{event.uuid}/run") end
 
       denied = get(conn, ~p"/api/cab/v1/events/#{event.uuid}/links")
       assert json_response(denied, 403)["error"] == "forbidden"
@@ -538,7 +538,7 @@ defmodule CabWeb.GuestLinksTest do
       conn =
         conn |> anon() |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/signups/41/remove")
 
-      assert redirected_to(conn) == "/spars/#{event.uuid}"
+      assert redirected_to(conn) == "/events/#{event.uuid}"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Registration cancelled."
       assert_received {:renamed, "removed"}
       assert_received :removed
@@ -689,16 +689,16 @@ defmodule CabWeb.GuestLinksTest do
 
       # the personal link lands on the spar's You, where the ballot is
       conn = get(conn, ~p"/l/#{link.code}")
-      assert redirected_to(conn) == "/spars/#{event.uuid}/you"
+      assert redirected_to(conn) == "/events/#{event.uuid}/you"
 
-      you = conn |> get(~p"/spars/#{event.uuid}/you") |> html_response(200)
+      you = conn |> get(~p"/events/#{event.uuid}/you") |> html_response(200)
       assert you =~ "You adjudicate this room."
       assert you =~ "THW trust guests"
       assert you =~ ~s(id="now-ballot-71")
 
       # the ballot page is the head's: the guest goes to the spar's You
       away = conn |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
-      assert redirected_to(away) == "/spars/#{event.uuid}/you"
+      assert redirected_to(away) == "/events/#{event.uuid}/you"
       assert Phoenix.Flash.get(away.assigns.flash, :info) =~ "under You"
 
       done =
@@ -706,7 +706,7 @@ defmodule CabWeb.GuestLinksTest do
         |> anon()
         |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot", ballot_params())
 
-      assert redirected_to(done) == "/spars/#{event.uuid}"
+      assert redirected_to(done) == "/events/#{event.uuid}"
       assert Phoenix.Flash.get(done.assigns.flash, :info) =~ "Ballot submitted."
       assert_received {:scores, params}
       assert [%{"rank" => 1, "room_team_id" => 101} | _rest] = params["teamRankings"]
@@ -722,7 +722,7 @@ defmodule CabWeb.GuestLinksTest do
       # the ballot page is the head's: to the spar's You
       assert conn
              |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
-             |> redirected_to() == "/spars/#{event.uuid}/you"
+             |> redirected_to() == "/events/#{event.uuid}/you"
 
       assert conn
              |> anon()
@@ -788,7 +788,7 @@ defmodule CabWeb.GuestLinksTest do
       html =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{event.uuid}/run")
+        |> get(~p"/events/#{event.uuid}/run")
         |> html_response(200)
 
       assert html =~ ~s(id="shared-registration-url")
@@ -802,7 +802,7 @@ defmodule CabWeb.GuestLinksTest do
       assert html =~ "guest"
       assert html =~ "waiting"
       assert html =~ link.code
-      assert html =~ "/spars/#{event.uuid}/run/signups/41/remove"
+      assert html =~ "/events/#{event.uuid}/run/signups/41/remove"
       refute html =~ "revoke"
       refute html =~ ~s(id="guest-links")
 
@@ -835,9 +835,9 @@ defmodule CabWeb.GuestLinksTest do
       removed =
         conn
         |> log_in(head)
-        |> post(~p"/spars/#{event.uuid}/run/signups/41/remove")
+        |> post(~p"/events/#{event.uuid}/run/signups/41/remove")
 
-      assert redirected_to(removed) == "/spars/#{event.uuid}/run"
+      assert redirected_to(removed) == "/events/#{event.uuid}/run"
       assert_received {:renamed, "removed"}
       assert Repo.get(User, guest.id) == nil
       assert Links.get_active_by_code(link.code) == nil
@@ -862,11 +862,11 @@ defmodule CabWeb.GuestLinksTest do
       added =
         conn
         |> log_in(head)
-        |> post(~p"/spars/#{event.uuid}/run/signups", %{
+        |> post(~p"/events/#{event.uuid}/run/signups", %{
           q: "Handed Hanna"
         })
 
-      assert redirected_to(added) == "/spars/#{event.uuid}/run"
+      assert redirected_to(added) == "/events/#{event.uuid}/run"
       assert_received {:signup, %{"role" => "speaker"} = signup}
       assert signup["user_id"] == nil
 
@@ -877,7 +877,7 @@ defmodule CabWeb.GuestLinksTest do
       neither =
         conn
         |> log_in(head)
-        |> post(~p"/spars/#{event.uuid}/run/signups", %{q: " "})
+        |> post(~p"/events/#{event.uuid}/run/signups", %{q: " "})
 
       assert Phoenix.Flash.get(neither.assigns.flash, :error) =~ "Type a member"
     end

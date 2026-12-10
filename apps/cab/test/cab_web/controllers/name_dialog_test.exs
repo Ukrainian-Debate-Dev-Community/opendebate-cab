@@ -38,7 +38,7 @@ defmodule CabWeb.NameDialogTest do
 
     # a plain page and a live one
     assert conn |> log_in(user) |> get(~p"/clubs") |> html_response(200) =~ ~s(id="name-dialog")
-    {:ok, _view, html} = conn |> log_in(user) |> live(~p"/spars")
+    {:ok, _view, html} = conn |> log_in(user) |> live(~p"/events")
     assert html =~ ~s(id="name-dialog")
     assert html =~ ~s(value="olena-from-google")
 
@@ -46,10 +46,10 @@ defmodule CabWeb.NameDialogTest do
     refused =
       conn
       |> log_in(user)
-      |> put_req_header("referer", "http://www.example.com/spars")
+      |> put_req_header("referer", "http://www.example.com/events")
       |> post(~p"/account/name", %{name: " ", name_en: ""})
 
-    assert redirected_to(refused) == "/spars"
+    assert redirected_to(refused) == "/events"
     assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "Your name"
     assert Repo.get!(User, user.id).name_confirmed_at == nil
 
@@ -57,10 +57,10 @@ defmodule CabWeb.NameDialogTest do
     answered =
       conn
       |> log_in(user)
-      |> put_req_header("referer", "http://www.example.com/spars?status=open")
+      |> put_req_header("referer", "http://www.example.com/events?status=open")
       |> post(~p"/account/name", %{name: "Olena Koval", name_en: "Olena Koval EN"})
 
-    assert redirected_to(answered) == "/spars?status=open"
+    assert redirected_to(answered) == "/events?status=open"
     saved = Repo.get!(User, user.id)
     assert {saved.name, saved.name_en} == {"Olena Koval", "Olena Koval EN"}
     assert %DateTime{} = saved.name_confirmed_at

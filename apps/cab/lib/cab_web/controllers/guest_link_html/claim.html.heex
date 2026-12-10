@@ -1,6 +1,6 @@
 <Layouts.app flash={@flash} current_user={@current_user}>
   <.chrome crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]} here={gettext("Your guest history")}>
-    <:seg href={spar_path(@event.uuid)} quiet>{gettext("Not now")}</:seg>
+    <:seg href={event_path(@event.uuid)} quiet>{gettext("Not now")}</:seg>
     <:seg form="claim-form" primary>{gettext("Add to my account")}</:seg>
   </.chrome>
 

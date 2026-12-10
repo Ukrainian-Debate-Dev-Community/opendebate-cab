@@ -352,7 +352,7 @@ defmodule CabWeb.FeedbackTest do
     test "the old feedback address leads each viewer to where feedback is given now",
          %{conn: conn, club: club, event: event, anna: anna, greta: greta, head: head} do
       path = ~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/feedback"
-      you = "/spars/#{event.uuid}/you"
+      you = "/events/#{event.uuid}/you"
 
       # a team gives feedback on the spar's You, an account or a guest alike
       assert conn |> log_in(anna) |> get(path) |> redirected_to() == you
@@ -360,12 +360,12 @@ defmodule CabWeb.FeedbackTest do
       assert conn |> get(path) |> redirected_to() == you
       # the head reads every team's feedback on the event's page
       assert conn |> log_in(head) |> get(path) |> redirected_to() ==
-               "/spars/#{event.uuid}/run"
+               "/events/#{event.uuid}/run"
     end
 
     test "the spar page points a team member to their You, not to a form",
          %{conn: conn, club: _club, event: event, anna: anna, greta: greta} do
-      page = ~p"/spars/#{event.uuid}"
+      page = ~p"/events/#{event.uuid}"
 
       for viewer <- [anna, greta] do
         html = conn |> log_in(viewer) |> get(page) |> html_response(200)
@@ -379,7 +379,7 @@ defmodule CabWeb.FeedbackTest do
     test "the finished event page shows the adjudicator their feedback without teams",
          %{conn: conn, club: _club, event: event, anna: anna, judge: judge, engine: engine} do
       :ok = Feedback.submit(anna, event, 71, form("8", "7", "Clear call."))
-      page = ~p"/spars/#{event.uuid}"
+      page = ~p"/events/#{event.uuid}"
 
       before = conn |> log_in(judge) |> get(page) |> html_response(200)
       refute before =~ "Feedback on your adjudication"
@@ -406,7 +406,7 @@ defmodule CabWeb.FeedbackTest do
       html =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{event.uuid}/run?stage=debates")
+        |> get(~p"/events/#{event.uuid}/run?stage=debates")
         |> html_response(200)
 
       assert html =~ "1 of 4 teams"

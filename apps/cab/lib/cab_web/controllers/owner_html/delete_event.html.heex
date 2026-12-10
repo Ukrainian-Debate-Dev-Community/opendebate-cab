@@ -3,17 +3,17 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  active="spars"
+  active="events"
 >
   <.chrome
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
       {gettext("Club"), ~p"/c/#{@club.uuid}/owner"},
-      {@name || gettext("Spar"), spar_run_path(@current.uuid)}
+      {@name || gettext("Spar"), event_run_path(@current.uuid)}
     ]}
     here={gettext("Delete spar")}
   >
-    <:seg href={spar_run_path(@current.uuid)}>
+    <:seg href={event_run_path(@current.uuid)}>
       {gettext("Keep the spar")}
     </:seg>
   </.chrome>
@@ -25,7 +25,7 @@
       <.section title={gettext("Delete spar")}>
         <.form_for
           id="delete-event-form"
-          action={~p"/spars/#{@current.uuid}/run/cancel"}
+          action={~p"/events/#{@current.uuid}/run/cancel"}
           title={gettext("Delete %{event}?", event: @name || gettext("this spar"))}
           description={
             gettext(

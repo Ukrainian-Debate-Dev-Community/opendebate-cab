@@ -15,7 +15,7 @@ defmodule CabWeb.HomeLive do
 
   alias Cab.{Clubs, Events, Invitations}
 
-  # how many open events the page shows; the rest are on /spars, /tournaments
+  # how many open events the page shows; the rest are on /events, /events
   @shown 20
   @shows %{"spars" => "spar", "tournaments" => "tournament"}
 

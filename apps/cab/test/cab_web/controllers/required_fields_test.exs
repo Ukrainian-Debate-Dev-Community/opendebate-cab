@@ -126,7 +126,7 @@ defmodule CabWeb.RequiredFieldsTest do
 
       html =
         conn
-        |> post(~p"/spars", %{
+        |> post(~p"/events", %{
           "club" => club.uuid,
           "name" => "Night\u0000",
           "max_participants" => "0"
@@ -140,7 +140,7 @@ defmodule CabWeb.RequiredFieldsTest do
 
       html =
         conn
-        |> post(~p"/spars", %{
+        |> post(~p"/events", %{
           "club" => club.uuid,
           "name" => String.duplicate("x", 121),
           "max_participants" => "12"
@@ -154,7 +154,7 @@ defmodule CabWeb.RequiredFieldsTest do
 
     test "a name with nothing visible is no name: the event is named after the date",
          %{conn: conn, club: club} do
-      html = conn |> get(~p"/spars/new?club=#{club.uuid}") |> html_response(200)
+      html = conn |> get(~p"/events/new?club=#{club.uuid}") |> html_response(200)
       assert html =~ ~s(name="name" maxlength="#{Cab.Events.max_lengths().name}")
 
       Cab.EngineStub.stub(fn conn ->
@@ -172,7 +172,7 @@ defmodule CabWeb.RequiredFieldsTest do
         Req.Test.json(conn, %{"status" => "success", "data" => data})
       end)
 
-      conn |> post(~p"/spars", %{"club" => club.uuid, "name" => " ​ "})
+      conn |> post(~p"/events", %{"club" => club.uuid, "name" => " ​ "})
 
       assert [%Event{name: name}] = Repo.all(Event)
       assert name == "Club spar #{Date.utc_today()}"

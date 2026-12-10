@@ -8,7 +8,7 @@
   <.chrome
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
-      {@state.engine_event["name"], spar_path(@event)}
+      {@state.engine_event["name"], event_path(@event)}
     ]}
     here={gettext("You")}
   >
@@ -52,12 +52,12 @@
         <% @state.stage == :done -> %>
           <.banner kind={:info}>
             {gettext("This spar is finished.")}
-            <.link navigate={spar_path(@event)}>{gettext("The results are on the spar's page.")}</.link>
+            <.link navigate={event_path(@event)}>{gettext("The results are on the spar's page.")}</.link>
           </.banner>
         <% is_nil(@my_signup) -> %>
           <.banner kind={:info} id="you-not-registered">
             {gettext("You are not registered for this spar.")}
-            <.link navigate={spar_path(@event)}>{gettext("Open the spar")}</.link>
+            <.link navigate={event_path(@event)}>{gettext("Open the spar")}</.link>
           </.banner>
         <% @state.stage == :running -> %>
           <.banner kind={:info} id="you-no-seat">

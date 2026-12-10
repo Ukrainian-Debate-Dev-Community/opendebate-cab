@@ -37,7 +37,7 @@
     <:col :let={row} label={gettext("Action")}>
       <%= cond do %>
         <% @owner and row.status != :finished -> %>
-          <.link href={spar_run_path(row.event_uuid)} class="btn-quiet btn-sm">
+          <.link href={event_run_path(row.event_uuid)} class="btn-quiet btn-sm">
             {gettext("Open")}
           </.link>
         <% not @owner and row.status in [:open, :full] and Map.has_key?(@mine, row.event_uuid) -> %>
@@ -58,7 +58,7 @@
             {gettext("Register")}
           </.link>
         <% true -> %>
-          <.link href={spar_path(row.event_uuid)} class="btn-quiet btn-sm">
+          <.link href={event_path(row.event_uuid)} class="btn-quiet btn-sm">
             {gettext("Open")}
           </.link>
       <% end %>

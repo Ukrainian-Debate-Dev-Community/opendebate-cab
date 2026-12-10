@@ -57,7 +57,7 @@
     <.section :if={@invitations != []} id="home-invitations" title={gettext("Invitations")}>
       <.table id="my-invitations" rows={@invitations}>
         <:col :let={invitation} label={gettext("Spar")}>
-          <.link navigate={spar_path(invitation.event)}>
+          <.link navigate={event_path(invitation.event)}>
             {invitation.event.name || gettext("Spar")}
           </.link>
           <.sub>{invitation.event.club.name}</.sub>

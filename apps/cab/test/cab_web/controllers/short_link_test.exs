@@ -50,7 +50,7 @@ defmodule CabWeb.ShortLinkTest do
     Cab.Repo.update!(Ecto.Changeset.change(event, started_at: ~U[2026-10-22 18:00:00Z]))
 
     assert redirected_to(get(conn, "/#{code(event)}")) ==
-             "/spars/#{event.uuid}"
+             "/events/#{event.uuid}"
 
     # rooms are numbered in creation order: engine room 72 is R1
     assert redirected_to(get(conn, "/#{code(event)}/1")) ==
@@ -60,7 +60,7 @@ defmodule CabWeb.ShortLinkTest do
              "/c/#{club.uuid}/s/#{event.uuid}/rooms/90"
 
     missing = get(conn, "/#{code(event)}/7")
-    assert redirected_to(missing) == "/spars/#{event.uuid}"
+    assert redirected_to(missing) == "/events/#{event.uuid}"
     assert Phoenix.Flash.get(missing.assigns.flash, :info) =~ "Room 7 is not open yet"
   end
 
@@ -71,7 +71,7 @@ defmodule CabWeb.ShortLinkTest do
   end
 
   test "the spar page shows its short link", %{conn: conn, club: _club, event: event} do
-    html = conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
+    html = conn |> get(~p"/events/#{event.uuid}") |> html_response(200)
     assert html =~ ~s(id="event-short-link")
     assert html =~ "/#{code(event)}"
   end

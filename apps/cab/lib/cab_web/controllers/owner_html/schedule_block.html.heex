@@ -1,7 +1,7 @@
 <.section :if={@state.stage in [:signup, :closed]} title={gettext("Date and start time")}>
   <.form_for
     id="schedule-form"
-    action={~p"/spars/#{@current.uuid}/run/schedule"}
+    action={~p"/events/#{@current.uuid}/run/schedule"}
   >
     <:block
       names={[:date, :time]}

@@ -13,7 +13,7 @@ defmodule CabWeb.FeedbackController do
   # GET .../rooms/:id/feedback
   def new(conn, %{"event_uuid" => event_uuid}) do
     CabWeb.Hub.head_page(conn, fn conn ->
-      redirect(conn, to: spar_run_path(event_uuid))
+      redirect(conn, to: event_run_path(event_uuid))
     end)
   end
 end

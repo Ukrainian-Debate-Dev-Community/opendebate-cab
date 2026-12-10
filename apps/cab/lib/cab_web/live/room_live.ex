@@ -82,7 +82,7 @@ defmodule CabWeb.RoomLive do
 
     socket
     |> put_flash(:info, gettext("The rooms were deleted. Back to the spar."))
-    |> redirect(to: spar_path(event.uuid))
+    |> redirect(to: event_path(event.uuid))
   end
 
   # a confirmed ballot is the head's to edit (the chair's while open),

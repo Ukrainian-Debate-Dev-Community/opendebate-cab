@@ -157,7 +157,7 @@ defmodule CabWeb.UiTest do
 
     assert owner_html =~ ~s(href="/c/abc/owner")
     assert owner_html =~ ~s(href="/c/abc/owner/members")
-    assert owner_html =~ ~s(href="/spars")
+    assert owner_html =~ ~s(href="/events")
 
     # a private club's roster is members-only, so outsiders lose the item
     assigns = %{assigns | club: %{assigns.club | is_private: true}}

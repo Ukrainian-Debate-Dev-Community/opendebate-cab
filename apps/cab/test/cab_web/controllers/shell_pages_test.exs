@@ -95,7 +95,7 @@ defmodule CabWeb.ShellPagesTest do
 
       refute html =~ ">Rooms<"
       refute html =~ ~s(href="/c/#{club.uuid}/standings)
-      refute html =~ ~s(href="/spars/#{event.uuid}/run")
+      refute html =~ ~s(href="/events/#{event.uuid}/run")
       assert html =~ ~s(href="/c/#{club.uuid}/members")
       refute html =~ ~s(class="item">Register<)
 

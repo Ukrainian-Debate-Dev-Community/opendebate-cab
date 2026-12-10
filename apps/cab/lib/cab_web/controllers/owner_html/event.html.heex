@@ -3,7 +3,7 @@
   current_user={@current_user}
   club={@club}
   club_role={@club_role}
-  active="spars"
+  active="events"
 >
   <%!-- the command bar carries the actions of the stage on view --%>
   <.chrome
@@ -18,27 +18,27 @@
     </:seg>
     <:seg
       :if={@view == :registration}
-      href={~p"/spars/#{@current.uuid}/run/responses"}
+      href={~p"/events/#{@current.uuid}/run/responses"}
     >
       {gettext("Responses")}
     </:seg>
     <:seg
       :if={@view == :registration and @state.stage == :signup}
-      href={~p"/spars/#{@current.uuid}/run/close-signups"}
+      href={~p"/events/#{@current.uuid}/run/close-signups"}
       method="post"
     >
       {gettext("Close registration")}
     </:seg>
     <:seg
       :if={@view == :registration and @state.stage == :closed}
-      href={~p"/spars/#{@current.uuid}/run/reopen-signups"}
+      href={~p"/events/#{@current.uuid}/run/reopen-signups"}
       method="post"
     >
       {gettext("Reopen registration")}
     </:seg>
     <:seg
       :if={@view == :registration and Cab.Events.deletable?(@state)}
-      href={~p"/spars/#{@current.uuid}/run/delete"}
+      href={~p"/events/#{@current.uuid}/run/delete"}
       quiet
     >
       {gettext("Delete spar")}
@@ -52,7 +52,7 @@
     </:seg>
     <:seg
       :if={@view == :rooms and deletable_rooms?(@state)}
-      href={~p"/spars/#{@current.uuid}/run/reopen-registration"}
+      href={~p"/events/#{@current.uuid}/run/reopen-registration"}
       method="post"
       quiet
     >
@@ -66,7 +66,7 @@
     </:seg>
     <:seg
       :if={@view == :debates and @state.stage == :running}
-      href={~p"/spars/#{@current.uuid}/run/finish"}
+      href={~p"/events/#{@current.uuid}/run/finish"}
       method="post"
       confirm={
         @feedback_missing != [] &&
@@ -82,13 +82,13 @@
     </:seg>
     <:seg
       :if={@view == :finished and @state.stage == :done}
-      href={spar_path(@current.uuid)}
+      href={event_path(@current.uuid)}
     >
       {gettext("Results")}
     </:seg>
     <:seg
       :if={@view == :finished and @state.stage == :done}
-      href={~p"/spars/#{@current.uuid}/run/reopen"}
+      href={~p"/events/#{@current.uuid}/run/reopen"}
       method="post"
       quiet
     >
@@ -131,7 +131,7 @@
       <:step
         :for={{step, name} <- step_names()}
         state={step_state(@state, step)}
-        patch={spar_run_path(@current.uuid, step)}
+        patch={event_run_path(@current.uuid, step)}
         open={@view == step}
       >
         {name}
@@ -181,7 +181,7 @@
         <.section title={gettext("Spar")} pad>
           <%= if @state.stage == :done do %>
             {gettext("This spar is finished — results live on the")}
-            <.link href={spar_path(@current.uuid)}>{gettext("spar page")}</.link>.
+            <.link href={event_path(@current.uuid)}>{gettext("spar page")}</.link>.
             <p>
               {gettext(
                 "Reopen it to edit a ballot or finish again: the results stay, the winners are recorded anew."

@@ -1,6 +1,6 @@
 defmodule CabWeb.EventRunLive do
   @moduledoc """
-  `/spars/:event_uuid/run` - a spar's Run tab, the club head's, live:
+  `/events/:event_uuid/run` - a spar's Run tab, the club head's, live:
   signups appear as people register, and the allocator works on the
   SERVER-HELD draft (`Cab.Events.place/3`, `unplace/2`). A drop is one
   event; the server saves it and every open copy of the page re-renders
@@ -77,7 +77,7 @@ defmodule CabWeb.EventRunLive do
         {:noreply, socket}
 
       event ->
-        {:noreply, push_navigate(socket, to: spar_run_path(event.uuid))}
+        {:noreply, push_navigate(socket, to: event_run_path(event.uuid))}
     end
   end
 
