@@ -522,24 +522,19 @@ msgstr ""
 msgid "All clubs"
 msgstr ""
 
+#: lib/cab_web/controllers/home_html.ex
+#, elixir-autogen, elixir-format
+msgid "All events"
+msgstr ""
+
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
 msgid "All finished spars of %{club}"
 msgstr ""
 
-#: lib/cab_web/controllers/home_html.ex
-#, elixir-autogen, elixir-format
-msgid "All spars"
-msgstr ""
-
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "All the club's spars"
-msgstr ""
-
-#: lib/cab_web/controllers/home_html.ex
-#, elixir-autogen, elixir-format
-msgid "All tournaments"
 msgstr ""
 
 #: lib/cab_web/controllers/admin_html/show.html.heex
@@ -1277,6 +1272,18 @@ msgstr ""
 msgid "Event"
 msgstr ""
 
+#: lib/cab_web/controllers/new_event_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Event opened. Registration is open."
+msgstr ""
+
+#: lib/cab_web/components/ui.ex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/live/events_live.ex
+#, elixir-autogen, elixir-format
+msgid "Events"
+msgstr ""
+
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
 msgid "Every ballot and feedback is in - finish the spar"
@@ -1921,6 +1928,13 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_controller.ex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "New event"
+msgstr ""
+
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "New head"
@@ -1931,9 +1945,6 @@ msgstr ""
 msgid "New here?"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html/index.html.heex
-#: lib/cab_web/controllers/new_event_controller.ex
-#: lib/cab_web/controllers/new_event_html/new.html.heex
 #: lib/cab_web/tour/pages.ex
 #, elixir-autogen, elixir-format
 msgid "New spar"
@@ -1975,6 +1986,11 @@ msgstr ""
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
 msgid "No clubs yet."
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "No events yet."
 msgstr ""
 
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
@@ -2023,7 +2039,6 @@ msgstr ""
 msgid "No spars open for registration."
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars yet."
@@ -2032,11 +2047,6 @@ msgstr ""
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
 msgid "No tournaments open for registration."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No tournaments yet."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/responses.html.heex
@@ -2167,7 +2177,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/new_event_controller.ex
 #, elixir-autogen, elixir-format
-msgid "Only a club head opens spars."
+msgid "Only a club head opens events."
 msgstr ""
 
 #: lib/cab_web/controllers/admin_html/show.html.heex
@@ -2195,7 +2205,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
 #, elixir-autogen, elixir-format
-msgid "Open a spar"
+msgid "Open an event"
 msgstr ""
 
 #: lib/cab_web/controllers/home_html/index.html.heex
@@ -2209,6 +2219,10 @@ msgid "Open new spar"
 msgstr ""
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Open the event"
+msgstr ""
+
 #: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open the spar"
@@ -2571,7 +2585,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
 #, elixir-autogen, elixir-format
-msgid "Registration opens as soon as you open the spar."
+msgid "Registration opens as soon as you open the event."
 msgstr ""
 
 #: lib/cab_web/controllers/event_run_controller.ex
@@ -3030,11 +3044,6 @@ msgstr ""
 msgid "Spar name"
 msgstr ""
 
-#: lib/cab_web/controllers/new_event_controller.ex
-#, elixir-autogen, elixir-format
-msgid "Spar opened. Registration is open."
-msgstr ""
-
 #: lib/cab_web/controllers/event_run_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Spar reopened. Finish it again when you are done."
@@ -3061,12 +3070,9 @@ msgstr ""
 msgid "Spar times show in this zone. cab keeps every time in UTC."
 msgstr ""
 
-#: lib/cab_web/components/ui.ex
 #: lib/cab_web/controllers/home_html.ex
 #: lib/cab_web/controllers/me_html/show.html.heex
-#: lib/cab_web/controllers/new_event_html/new.html.heex
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
-#: lib/cab_web/live/events_live.ex
 #, elixir-autogen, elixir-format
 msgid "Spars"
 msgstr ""
@@ -3579,9 +3585,7 @@ msgstr ""
 msgid "Tour"
 msgstr ""
 
-#: lib/cab_web/components/ui.ex
 #: lib/cab_web/controllers/home_html.ex
-#: lib/cab_web/live/events_live.ex
 #, elixir-autogen, elixir-format
 msgid "Tournaments"
 msgstr ""

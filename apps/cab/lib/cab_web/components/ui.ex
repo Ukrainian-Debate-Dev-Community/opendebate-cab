@@ -20,7 +20,7 @@ defmodule CabWeb.Ui do
     router: CabWeb.Router,
     statics: CabWeb.static_paths()
 
-  import CabWeb.SparPaths
+  import CabWeb.EventPaths
 
   @doc """
   A spar's tabs, under its chrome: Spar (everyone), You (the viewer
@@ -36,7 +36,7 @@ defmodule CabWeb.Ui do
     ~H"""
     <nav :if={@you or @run} class="spar-tabs" aria-label={gettext("Spar sections")}>
       <.link
-        navigate={spar_path(@spar)}
+        navigate={event_path(@spar)}
         aria-current={@active == :spar && "page"}
         id="spar-tab-spar"
       >
@@ -44,7 +44,7 @@ defmodule CabWeb.Ui do
       </.link>
       <.link
         :if={@you}
-        navigate={spar_you_path(@spar)}
+        navigate={event_you_path(@spar)}
         aria-current={@active == :you && "page"}
         id="spar-tab-you"
       >
@@ -52,7 +52,7 @@ defmodule CabWeb.Ui do
       </.link>
       <.link
         :if={@run}
-        navigate={spar_run_path(@spar)}
+        navigate={event_run_path(@spar)}
         aria-current={@active == :run && "page"}
         id="spar-tab-run"
       >
@@ -94,13 +94,7 @@ defmodule CabWeb.Ui do
       </div>
       <div class="navbody" id="sidenav-menu">
         <.nav_item active={@active} key="home" href={~p"/"} label={gettext("Home")} />
-        <.nav_item active={@active} key="spars" href={~p"/spars"} label={gettext("Spars")} />
-        <.nav_item
-          active={@active}
-          key="tournaments"
-          href={~p"/tournaments"}
-          label={gettext("Tournaments")}
-        />
+        <.nav_item active={@active} key="events" href={~p"/events"} label={gettext("Events")} />
         <.nav_item active={@active} key="clubs" href={~p"/clubs"} label={gettext("Clubs")} />
         <.nav_item
           active={@active}

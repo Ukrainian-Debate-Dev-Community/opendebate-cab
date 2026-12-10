@@ -2,16 +2,16 @@ defmodule CabWeb.Hub do
   @moduledoc """
   A spar's room, ballot and feedback pages are the club head's. Anyone
   else - a speaker or a chair who scanned the room's code, an old link -
-  works on that spar's You (`/spars/:uuid/you`); `away/3` says where to
+  works on that spar's You (`/events/:uuid/you`); `away/3` says where to
   send them.
   """
   use Gettext, backend: CabWeb.Gettext
 
-  import CabWeb.SparPaths
+  import CabWeb.EventPaths
 
   @doc "nil: the viewer stays (the head); else the spar's You to send them to."
   def away(club_role, event_uuid) do
-    if Cab.Clubs.covers?(club_role, :owner), do: nil, else: spar_you_path(event_uuid)
+    if Cab.Clubs.covers?(club_role, :owner), do: nil, else: event_you_path(event_uuid)
   end
 
   @doc "The word that goes with the redirect."

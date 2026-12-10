@@ -12,7 +12,7 @@ defmodule CabWeb.Layouts do
   the page fills with its chrome and body, the footer under it.
 
       <Layouts.app flash={@flash} current_user={@current_user}
-                   club={@club} club_role={@club_role} active="spars">
+                   club={@club} club_role={@club_role} active="events">
         <.chrome .../>
         <div class="pbody">...</div>
       </Layouts.app>

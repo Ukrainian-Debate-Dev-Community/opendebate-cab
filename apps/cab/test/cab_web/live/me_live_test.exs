@@ -193,7 +193,7 @@ defmodule CabWeb.MeLiveTest do
     stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
     {:ok, _view, html} =
-      conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}/you")
+      conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/events/#{event.uuid}/you")
 
     assert html =~ "Now: R"
     assert html =~ "You speak for Opp: DLO."
@@ -216,7 +216,7 @@ defmodule CabWeb.MeLiveTest do
     stub_engine(self())
 
     {:ok, view, html} =
-      conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/spars/#{event.uuid}/you")
+      conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/events/#{event.uuid}/you")
 
     assert html =~ "You adjudicate this room."
     assert html =~ "Publish motion"
@@ -246,7 +246,7 @@ defmodule CabWeb.MeLiveTest do
     stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
     {:ok, view, html} =
-      conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/spars/#{event.uuid}/you")
+      conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/events/#{event.uuid}/you")
 
     assert html =~ ~s(id="now-ballot-71")
     # the motion is out: its form folds into "Edit motion", the ballot leads
@@ -387,7 +387,7 @@ defmodule CabWeb.MeLiveTest do
     stub_feedback_engine(self())
 
     {:ok, view, html} =
-      conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}/you")
+      conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/events/#{event.uuid}/you")
 
     assert html =~ ~s(id="now-feedback-71")
     assert html =~ "Feedback on Judy"
@@ -431,7 +431,7 @@ defmodule CabWeb.MeLiveTest do
     assert {:error, {:redirect, %{to: you_path}}} =
              conn |> init_test_session(%{user_id: guest.id}) |> live(~p"/l/#{link.code}/hub")
 
-    assert you_path == "/spars/#{event.uuid}/you"
+    assert you_path == "/events/#{event.uuid}/you"
 
     {:ok, you, html} =
       conn |> init_test_session(%{user_id: guest.id}) |> live(you_path)
@@ -471,7 +471,7 @@ defmodule CabWeb.MeLiveTest do
 
       assert html =~ ~s(id="home-now")
       assert html =~ "The motion is out - R1"
-      assert html =~ ~s(href="/spars/#{event.uuid}/you")
+      assert html =~ ~s(href="/events/#{event.uuid}/you")
       # the work is on the spar's You, not here
       refute html =~ ~s(id="now-draw-)
       assert tab_dot(html) =~ ~s(data-due="false")
@@ -502,9 +502,9 @@ defmodule CabWeb.MeLiveTest do
       {:ok, _view, html} = conn |> init_test_session(%{user_id: head.id}) |> live(~p"/")
 
       assert html =~ "Check people in and make the draw"
-      assert html =~ ~s(href="/spars/#{closed.uuid}/run?stage=registration")
+      assert html =~ ~s(href="/events/#{closed.uuid}/run?stage=registration")
       assert html =~ "The spar is running: 1 ballot owed"
-      assert html =~ ~s(href="/spars/#{running.uuid}/run?stage=debates")
+      assert html =~ ~s(href="/events/#{running.uuid}/run?stage=debates")
       # the draw is the head's to make: the dot shows
       assert tab_dot(html) =~ ~s(data-due="true")
     end
@@ -519,7 +519,7 @@ defmodule CabWeb.MeLiveTest do
       stub_engine(self(), %{"motion_text" => "THW ban homework"})
 
       {:ok, _view, html} =
-        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}/you")
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/events/#{event.uuid}/you")
 
       assert html =~ "You speak for Opp: DLO."
       assert html =~ "THW ban homework"
@@ -541,7 +541,7 @@ defmodule CabWeb.MeLiveTest do
       stub_engine(self())
 
       {:ok, view, html} =
-        conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/spars/#{event.uuid}/you")
+        conn |> init_test_session(%{user_id: judy.id}) |> live(~p"/events/#{event.uuid}/you")
 
       assert html =~ "You adjudicate this room."
       assert tab_dot(html) =~ ~s(data-due="true")
@@ -564,12 +564,12 @@ defmodule CabWeb.MeLiveTest do
       stub_engine(self())
 
       {:ok, _view, html} =
-        conn |> init_test_session(%{user_id: outsider.id}) |> live(~p"/spars/#{event.uuid}/you")
+        conn |> init_test_session(%{user_id: outsider.id}) |> live(~p"/events/#{event.uuid}/you")
 
       assert html =~ ~s(id="you-not-registered")
       refute html =~ "Now: R"
 
-      assert {:error, {:redirect, %{to: "/signin"}}} = live(conn, ~p"/spars/#{event.uuid}/you")
+      assert {:error, {:redirect, %{to: "/signin"}}} = live(conn, ~p"/events/#{event.uuid}/you")
     end
 
     test "the spar page offers You to a participant and Run to the head only", %{conn: conn} do
@@ -580,20 +580,20 @@ defmodule CabWeb.MeLiveTest do
       stub_engine(self())
 
       {:ok, _view, anna_html} =
-        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}")
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/events/#{event.uuid}")
 
       assert anna_html =~ ~s(id="spar-tab-you")
       refute anna_html =~ ~s(id="spar-tab-run")
 
       {:ok, _view, head_html} =
-        conn |> init_test_session(%{user_id: head.id}) |> live(~p"/spars/#{event.uuid}")
+        conn |> init_test_session(%{user_id: head.id}) |> live(~p"/events/#{event.uuid}")
 
       assert head_html =~ ~s(id="spar-tab-run")
       refute head_html =~ ~s(id="spar-tab-you")
 
       # Run is the head's: a participant gets 403
       assert_raise CabWeb.ForbiddenError, fn ->
-        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/spars/#{event.uuid}/run")
+        conn |> init_test_session(%{user_id: anna.id}) |> live(~p"/events/#{event.uuid}/run")
       end
     end
   end

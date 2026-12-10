@@ -535,25 +535,20 @@ msgstr "Усі міста"
 msgid "All clubs"
 msgstr "Усі клуби"
 
+#: lib/cab_web/controllers/home_html.ex
+#, elixir-autogen, elixir-format
+msgid "All events"
+msgstr "Усі події"
+
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
 msgid "All finished spars of %{club}"
 msgstr "Усі завершені засідання клубу %{club}"
 
-#: lib/cab_web/controllers/home_html.ex
-#, elixir-autogen, elixir-format
-msgid "All spars"
-msgstr "Усі засідання"
-
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "All the club's spars"
 msgstr "Усі засідання клубу"
-
-#: lib/cab_web/controllers/home_html.ex
-#, elixir-autogen, elixir-format
-msgid "All tournaments"
-msgstr "Усі турніри"
 
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
@@ -1292,6 +1287,18 @@ msgstr "Введіть адресу e-mail."
 msgid "Event"
 msgstr "Подія"
 
+#: lib/cab_web/controllers/new_event_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Event opened. Registration is open."
+msgstr "Подію відкрито. Реєстрацію відкрито."
+
+#: lib/cab_web/components/ui.ex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/live/events_live.ex
+#, elixir-autogen, elixir-format
+msgid "Events"
+msgstr "Події"
+
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
 msgid "Every ballot and feedback is in - finish the spar"
@@ -1936,6 +1943,13 @@ msgstr "Моя сторінка"
 msgid "Name"
 msgstr "Ім'я"
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_controller.ex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "New event"
+msgstr "Нова подія"
+
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "New head"
@@ -1946,9 +1960,6 @@ msgstr "Новий голова"
 msgid "New here?"
 msgstr "Ви тут уперше?"
 
-#: lib/cab_web/controllers/events_html/index.html.heex
-#: lib/cab_web/controllers/new_event_controller.ex
-#: lib/cab_web/controllers/new_event_html/new.html.heex
 #: lib/cab_web/tour/pages.ex
 #, elixir-autogen, elixir-format
 msgid "New spar"
@@ -1991,6 +2002,11 @@ msgstr "Тут ще немає клубів."
 #, elixir-autogen, elixir-format
 msgid "No clubs yet."
 msgstr "Клубів ще немає."
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgid "No events yet."
+msgstr "Подій ще немає."
 
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
@@ -2038,7 +2054,6 @@ msgstr "Ще жодного засідання."
 msgid "No spars open for registration."
 msgstr "Зараз немає засідань з відкритою реєстрацією."
 
-#: lib/cab_web/controllers/events_html.ex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars yet."
@@ -2048,11 +2063,6 @@ msgstr "Засідань ще немає."
 #, elixir-autogen, elixir-format
 msgid "No tournaments open for registration."
 msgstr "Зараз немає турнірів з відкритою реєстрацією."
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "No tournaments yet."
-msgstr "Турнірів ще немає."
 
 #: lib/cab_web/controllers/owner_html/responses.html.heex
 #, elixir-autogen, elixir-format
@@ -2182,8 +2192,8 @@ msgstr "На одну кімнату більше"
 
 #: lib/cab_web/controllers/new_event_controller.ex
 #, elixir-autogen, elixir-format
-msgid "Only a club head opens spars."
-msgstr "Відкривати засідання може лише голова клубу."
+msgid "Only a club head opens events."
+msgstr "Відкривати події може лише голова клубу."
 
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
@@ -2210,8 +2220,8 @@ msgstr "Відкрити"
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
 #, elixir-autogen, elixir-format
-msgid "Open a spar"
-msgstr "Відкрити засідання"
+msgid "Open an event"
+msgstr "Відкрити подію"
 
 #: lib/cab_web/controllers/home_html/index.html.heex
 #, elixir-autogen, elixir-format
@@ -2224,6 +2234,10 @@ msgid "Open new spar"
 msgstr "Відкрити нове засідання"
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Open the event"
+msgstr "Відкрити подію"
+
 #: lib/cab_web/controllers/seat_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open the spar"
@@ -2586,8 +2600,8 @@ msgstr "Реєстрація відкрита"
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
 #, elixir-autogen, elixir-format
-msgid "Registration opens as soon as you open the spar."
-msgstr "Реєстрація відкривається, щойно ви відкриєте засідання."
+msgid "Registration opens as soon as you open the event."
+msgstr "Реєстрація відкривається, щойно ви відкриєте подію."
 
 #: lib/cab_web/controllers/event_run_controller.ex
 #, elixir-autogen, elixir-format
@@ -3048,11 +3062,6 @@ msgstr "Засідання завершено."
 msgid "Spar name"
 msgstr "Назва засідання"
 
-#: lib/cab_web/controllers/new_event_controller.ex
-#, elixir-autogen, elixir-format
-msgid "Spar opened. Registration is open."
-msgstr "Засідання відкрито. Реєстрація відкрита."
-
 #: lib/cab_web/controllers/event_run_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Spar reopened. Finish it again when you are done."
@@ -3079,12 +3088,9 @@ msgstr "Засідання почалося, кімнат: %{count}."
 msgid "Spar times show in this zone. cab keeps every time in UTC."
 msgstr "Час засідань показано в цьому поясі. cab зберігає весь час в UTC."
 
-#: lib/cab_web/components/ui.ex
 #: lib/cab_web/controllers/home_html.ex
 #: lib/cab_web/controllers/me_html/show.html.heex
-#: lib/cab_web/controllers/new_event_html/new.html.heex
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
-#: lib/cab_web/live/events_live.ex
 #, elixir-autogen, elixir-format
 msgid "Spars"
 msgstr "Засідання"
@@ -3598,9 +3604,7 @@ msgstr "Сума балів"
 msgid "Tour"
 msgstr "Тур"
 
-#: lib/cab_web/components/ui.ex
 #: lib/cab_web/controllers/home_html.ex
-#: lib/cab_web/live/events_live.ex
 #, elixir-autogen, elixir-format
 msgid "Tournaments"
 msgstr "Турніри"

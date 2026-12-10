@@ -107,7 +107,7 @@ defmodule CabWeb.PeopleBatchTest do
 
   defp page(conn, user, _club, event) do
     {:ok, view, _html} =
-      conn |> log_in(user) |> live(~p"/spars/#{event.uuid}/run?stage=registration")
+      conn |> log_in(user) |> live(~p"/events/#{event.uuid}/run?stage=registration")
 
     view
   end
@@ -245,7 +245,7 @@ defmodule CabWeb.PeopleBatchTest do
       agent = stub_engine(signups)
 
       assert_error_sent 403, fn ->
-        conn |> log_in(member) |> get(~p"/spars/#{event.uuid}/run")
+        conn |> log_in(member) |> get(~p"/events/#{event.uuid}/run")
       end
 
       admin =

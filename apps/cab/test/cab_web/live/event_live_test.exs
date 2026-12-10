@@ -45,7 +45,7 @@ defmodule CabWeb.EventLiveTest do
 
     agent = stub_engine([%{"id" => 41, "role" => "speaker", "display_name" => "Anna"}])
 
-    {:ok, view, html} = live(conn, ~p"/spars/#{event.uuid}")
+    {:ok, view, html} = live(conn, ~p"/events/#{event.uuid}")
     assert html =~ "Anna"
     refute html =~ "Bohdan"
 
@@ -70,7 +70,7 @@ defmodule CabWeb.EventLiveTest do
     stub_engine([])
 
     {:ok, view, _html} =
-      conn |> put_req_cookie("cab_locale", "uk") |> live(~p"/spars/#{event.uuid}")
+      conn |> put_req_cookie("cab_locale", "uk") |> live(~p"/events/#{event.uuid}")
 
     # rendered in the LiveView's own process: the locale the plug put in
     # the event, set again on mount
@@ -125,7 +125,7 @@ defmodule CabWeb.EventLiveTest do
     assert head_html =~ "Edit ballot"
 
     # the chair is not on this page at all: they work on the spar's You
-    you = "/spars/#{event.uuid}/you"
+    you = "/events/#{event.uuid}/you"
 
     assert {:error, {:redirect, %{to: ^you}}} =
              live(init_test_session(conn, %{user_id: chair.id}), path)
@@ -166,7 +166,7 @@ defmodule CabWeb.EventLiveTest do
     {:ok, view, html} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/spars/#{event.uuid}/run?stage=rooms"
+        ~p"/events/#{event.uuid}/run?stage=rooms"
       )
 
     assert html =~ ~s(phx-hook="Allocator")
@@ -207,7 +207,7 @@ defmodule CabWeb.EventLiveTest do
     {:ok, view, html} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/spars/#{event.uuid}/run?stage=rooms"
+        ~p"/events/#{event.uuid}/run?stage=rooms"
       )
 
     # nine people: one room, automatic, and - cannot go below one
@@ -228,7 +228,7 @@ defmodule CabWeb.EventLiveTest do
     {:ok, _view, reloaded} =
       live(
         init_test_session(conn, %{user_id: head.id}),
-        ~p"/spars/#{event.uuid}/run?stage=rooms"
+        ~p"/events/#{event.uuid}/run?stage=rooms"
       )
 
     assert reloaded =~ "2 room(s), count set by hand"

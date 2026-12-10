@@ -58,9 +58,8 @@ defmodule CabWeb.Router do
     # (a welcome and the public events for visitors)
     live_session :home, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :viewer}] do
       live "/", HomeLive, :index
-      # every spar and every tournament the person may see, across clubs
-      live "/spars", EventsLive, :spars
-      live "/tournaments", EventsLive, :tournaments
+      # every event the person may see, across clubs
+      live "/events", EventsLive, :index
       # the clubs directory, each club with its next spar
       live "/clubs", ClubsLive, :index
       # the standings, RULE 0 - the engine's output; all clubs or one
@@ -79,18 +78,24 @@ defmodule CabWeb.Router do
       live "/me", MeLive, :show
     end
 
-    # a head opens a spar, picking the club (before /spars/:event_uuid)
-    get "/spars/new", NewEventController, :new
-    post "/spars", NewEventController, :create
+    # a head opens an event, picking the club (before /events/:event_uuid)
+    get "/events/new", NewEventController, :new
+    post "/events", NewEventController, :create
 
-    # a spar's own pages, whatever club runs it: the spar (everyone),
+    # an event's own pages, whatever club runs it: the event (everyone),
     # You (a participant's seat, motion, ballot, feedback) and Run (the
     # club head's stages) - one place per event, sections by role
     live_session :spar, on_mount: [CabWeb.Locale, {CabWeb.LiveScope, :spar}] do
-      live "/spars/:event_uuid", EventLive, :show
-      live "/spars/:event_uuid/you", SeatLive, :show
-      live "/spars/:event_uuid/run", EventRunLive, :show
+      live "/events/:event_uuid", EventLive, :show
+      live "/events/:event_uuid/you", SeatLive, :show
+      live "/events/:event_uuid/run", EventRunLive, :show
     end
+
+    # the old addresses - the lists and everything under /spars - lead to
+    # /events; links and QR codes already out keep working (to be retired)
+    get "/spars", SparRedirectController, :events
+    get "/tournaments", SparRedirectController, :events
+    match :*, "/spars/*path", SparRedirectController, :spars
 
     # a member's saved answers for one club (My clubs -> Edit)
     get "/me/clubs/:club_uuid/answers", MeController, :edit_answers
@@ -148,7 +153,7 @@ defmodule CabWeb.Router do
     # the club page's registration section (#register) posts here
     post "/register", ClubPublicController, :register
 
-    # the spar page moved to /spars/:uuid; old links and QR codes land there
+    # the spar page moved to /events/:uuid; old links and QR codes land there
     get "/s/:event_uuid", SparRedirectController, :spar
 
     # a room's page, the head's (anyone else goes to their You)
@@ -191,13 +196,13 @@ defmodule CabWeb.Router do
     post "/owner/join-requests/:id/decline", OwnerController, :decline
     post "/owner/members/:user_id/remove", OwnerController, :remove_member
 
-    # the head's spar console moved to /spars/:uuid/run
+    # the head's spar console moved to /events/:uuid/run
     get "/owner/s/:event_uuid", SparRedirectController, :run
   end
 
   # the head's actions on an event, under its Run whatever club runs it
   # (CabWeb.ClubScope finds the club from the event)
-  scope "/spars/:event_uuid/run", CabWeb do
+  scope "/events/:event_uuid/run", CabWeb do
     pipe_through :browser
 
     post "/start", EventRunController, :start
@@ -220,7 +225,7 @@ defmodule CabWeb.Router do
 
   # /l/:code is a guest's permanent personal link - the code IS the identity:
   # opening it signs the browser session in as the guest and lands
-  # on the spar's You (/spars/:uuid/you), where their cancel/ballot/feedback
+  # on the event's You (/events/:uuid/you), where their cancel/ballot/feedback
   # actions work by that identity.
   scope "/", CabWeb do
     pipe_through :browser

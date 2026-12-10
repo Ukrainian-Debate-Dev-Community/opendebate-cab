@@ -208,7 +208,7 @@ defmodule CabWeb.EventRows do
       <div :if={@filter != []} class="pad">{render_slot(@filter)}</div>
       <.table id={@id <> "-list"} rows={@rows} empty={@empty}>
         <:col :let={row} label={gettext("Event")}>
-          <.link navigate={spar_path(row.event)}>{row.event.name || row.club.name}</.link>
+          <.link navigate={event_path(row.event)}>{row.event.name || row.club.name}</.link>
           <.sub>
             {row.club.name} · {format_name(Cab.Format.of(row.event).key)}
             <span :if={row.event.scheduled_at}>
@@ -221,7 +221,7 @@ defmodule CabWeb.EventRows do
           <.sub :if={part_words(row)}>{part_words(row)}</.sub>
         </:col>
         <:col :let={row}>
-          <.link :if={row.head} navigate={spar_run_path(row.event)} class="btn-quiet btn-sm">
+          <.link :if={row.head} navigate={event_run_path(row.event)} class="btn-quiet btn-sm">
             {gettext("Run")}
           </.link>
           <button

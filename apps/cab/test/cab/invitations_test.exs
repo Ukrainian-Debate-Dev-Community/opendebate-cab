@@ -262,7 +262,7 @@ defmodule Cab.InvitationsTest do
     {:ok, view, _html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/spars/#{event.uuid}/run")
+      |> live(~p"/events/#{event.uuid}/run")
 
     html = view |> form("#add-person-form", %{q: "an"}) |> render_change()
     assert html =~ "<span>member</span>"
@@ -350,7 +350,7 @@ defmodule Cab.InvitationsTest do
     {:ok, view, _html} =
       conn
       |> init_test_session(%{user_id: head.id})
-      |> live(~p"/spars/#{event.uuid}/run")
+      |> live(~p"/events/#{event.uuid}/run")
 
     view |> form("#add-person-form", %{q: "nova@example.com"}) |> render_change()
 

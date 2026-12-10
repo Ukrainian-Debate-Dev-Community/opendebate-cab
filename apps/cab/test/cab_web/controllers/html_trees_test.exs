@@ -73,7 +73,7 @@ defmodule CabWeb.HtmlTreesTest do
     assert html =~ "Night 1"
     assert html =~ "finished"
     refute html =~ "won by"
-    assert html =~ ~s(href="/spars/#{event.uuid}")
+    assert html =~ ~s(href="/events/#{event.uuid}")
 
     # anonymous: the gold join CTA routes to /signin; club sidenav
     assert html =~ "Request to join"
@@ -333,7 +333,7 @@ defmodule CabWeb.HtmlTreesTest do
   # Events archive + open new event
   # ---------------------------------------------------------------
 
-  test "events archive: on the club pages; the owner opens new events from /spars/new", %{
+  test "events archive: on the club pages; the owner opens new events from /events/new", %{
     conn: conn,
     club: club,
     head: head
@@ -373,7 +373,7 @@ defmodule CabWeb.HtmlTreesTest do
 
     # the club page: one table, what is coming or the latest past spars,
     # switched by pills (coming first; past rows hidden until picked),
-    # the club's whole list on /spars; no form
+    # the club's whole list on /events; no form
     member_html =
       conn |> log_in(member) |> get(~p"/c/#{club.uuid}") |> html_response(200)
 
@@ -384,13 +384,13 @@ defmodule CabWeb.HtmlTreesTest do
     assert rows.(~s|#club-events tr[data-group="past"][hidden]|) =~ "Done night"
     assert rows.(~s|#club-events-show input[value="coming"][checked]|) != ""
     assert rows.(~s|#club-events-show input[value="past"][data-show-in="club-events"]|) != ""
-    assert member_html =~ ~s(href="/spars/#{done.uuid}")
-    assert member_html =~ ~s(href="/spars?club=#{club.uuid}")
+    assert member_html =~ ~s(href="/events/#{done.uuid}")
+    assert member_html =~ ~s(href="/events?club=#{club.uuid}")
     assert member_html =~ ~s(href="/c/#{club.uuid}?event=#{coming.uuid}#register")
     refute member_html =~ ~s(id="open-event-form")
     refute member_html =~ "Open new spar"
 
-    # owner path: the archive on /owner, its Open new spar leads to /spars/new
+    # owner path: the archive on /owner, its Open new spar leads to /events/new
     owner_html =
       conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
 
@@ -398,7 +398,7 @@ defmodule CabWeb.HtmlTreesTest do
     refute owner_html =~ ~s(id="open-event-form")
     assert owner_html =~ "Open new spar"
     # both formats run: the head picks one, the club's own preset
-    new_html = conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200)
+    new_html = conn |> log_in(head) |> get(~p"/events/new") |> html_response(200)
     assert new_html =~ ~s(name="format")
     assert new_html =~ "Australs"
     # the events table opens a finished event's results; the
@@ -409,17 +409,17 @@ defmodule CabWeb.HtmlTreesTest do
       |> LazyHTML.query("#club-events")
       |> LazyHTML.to_html()
 
-    assert table =~ ~s(href="/spars/#{done.uuid}")
-    refute table =~ ~s(href="/spars/#{done.uuid}/run")
+    assert table =~ ~s(href="/events/#{done.uuid}")
+    refute table =~ ~s(href="/events/#{done.uuid}/run")
 
-    # a spar opens on /spars/new, the club picked there
+    # a spar opens on /events/new, the club picked there
     assert conn |> log_in(head) |> get("/c/#{club.uuid}/owner/sessions") |> response(404)
-    assert owner_html =~ ~s(href="/spars/new?club=#{club.uuid}")
+    assert owner_html =~ ~s(href="/events/new?club=#{club.uuid}")
 
     opened =
       conn
       |> log_in(head)
-      |> post(~p"/spars", %{
+      |> post(~p"/events", %{
         "club" => club.uuid,
         name: "Tuesday",
         date: "2026-10-09",
@@ -429,7 +429,7 @@ defmodule CabWeb.HtmlTreesTest do
     assert [event] =
              Enum.reject(Cab.Events.list_for_club(club), &(&1.finished_at || &1.id == coming.id))
 
-    assert redirected_to(opened) == "/spars/#{event.uuid}/run"
+    assert redirected_to(opened) == "/events/#{event.uuid}/run"
     assert event.engine_event_id == 12
     assert event.scheduled_at == ~U[2026-10-09 18:30:00Z]
     assert event.format == "bp"
@@ -437,7 +437,7 @@ defmodule CabWeb.HtmlTreesTest do
     # Australs, chosen in the form
     conn
     |> log_in(head)
-    |> post(~p"/spars", %{"club" => club.uuid, name: "Thursday", format: "aus"})
+    |> post(~p"/events", %{"club" => club.uuid, name: "Thursday", format: "aus"})
 
     assert Enum.any?(Cab.Events.list_for_club(club), &(&1.format == "aus"))
 
@@ -447,7 +447,7 @@ defmodule CabWeb.HtmlTreesTest do
     refused =
       conn
       |> log_in(head)
-      |> post(~p"/spars", %{"club" => club.uuid, name: "Friday", format: "wsdc"})
+      |> post(~p"/events", %{"club" => club.uuid, name: "Friday", format: "wsdc"})
 
     assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "can't be chosen"
     assert length(Cab.Events.list_for_club(club)) == count
@@ -456,15 +456,15 @@ defmodule CabWeb.HtmlTreesTest do
     assert conn |> get("/c/#{club.uuid}/member/sessions") |> response(404)
   end
 
-  test "/spars/new: a head picks among the clubs they head; anyone else is turned away",
+  test "/events/new: a head picks among the clubs they head; anyone else is turned away",
        %{conn: conn, head: head, club: club} do
     second = club_fixture(head, %{name: "Second Club"})
-    html = conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200)
+    html = conn |> log_in(head) |> get(~p"/events/new") |> html_response(200)
     assert html =~ ~s(value="#{club.uuid}")
     assert html =~ ~s(value="#{second.uuid}")
 
     # preselected from the club page's link
-    html = conn |> log_in(head) |> get(~p"/spars/new?club=#{second.uuid}") |> html_response(200)
+    html = conn |> log_in(head) |> get(~p"/events/new?club=#{second.uuid}") |> html_response(200)
 
     chosen =
       html
@@ -476,21 +476,21 @@ defmodule CabWeb.HtmlTreesTest do
     assert Enum.count(chosen) == 1
 
     # no club picked: refused on the field, nothing opened
-    refused = conn |> log_in(head) |> post(~p"/spars", %{name: "Nowhere"})
+    refused = conn |> log_in(head) |> post(~p"/events", %{name: "Nowhere"})
     assert html_response(refused, 422) =~ "Choose the club."
 
     # a club they do not head is no choice
     stranger_club = club_fixture(user_fixture(), %{name: "Not Mine"})
-    refute conn |> log_in(head) |> get(~p"/spars/new") |> html_response(200) =~ "Not Mine"
-    refused = conn |> log_in(head) |> post(~p"/spars", %{club: stranger_club.uuid, name: "X"})
+    refute conn |> log_in(head) |> get(~p"/events/new") |> html_response(200) =~ "Not Mine"
+    refused = conn |> log_in(head) |> post(~p"/events", %{club: stranger_club.uuid, name: "X"})
     assert html_response(refused, 422) =~ "Choose the club."
     assert Cab.Events.list_for_club(stranger_club) == []
 
     # a member who heads nothing, and a visitor
     member = user_fixture()
     membership_fixture(member, club, status: "approved")
-    assert conn |> log_in(member) |> get(~p"/spars/new") |> redirected_to() == "/spars"
-    assert conn |> get(~p"/spars/new") |> redirected_to() == "/signin"
+    assert conn |> log_in(member) |> get(~p"/events/new") |> redirected_to() == "/events"
+    assert conn |> get(~p"/events/new") |> redirected_to() == "/signin"
   end
 
   # ---------------------------------------------------------------
@@ -559,7 +559,7 @@ defmodule CabWeb.HtmlTreesTest do
 
     # the spar page's gold Register segment -> the club page section
     page =
-      conn |> log_in(member) |> get(~p"/spars/#{event.uuid}") |> html_response(200)
+      conn |> log_in(member) |> get(~p"/events/#{event.uuid}") |> html_response(200)
 
     assert page =~ "Register"
     assert page =~ "/c/#{club.uuid}?event=#{event.uuid}#register"
@@ -619,7 +619,7 @@ defmodule CabWeb.HtmlTreesTest do
     responses =
       conn
       |> log_in(Cab.Clubs.head_of(club))
-      |> get(~p"/spars/#{event.uuid}/run/responses")
+      |> get(~p"/events/#{event.uuid}/run/responses")
       |> html_response(200)
 
     assert responses =~ "KNU"
@@ -657,7 +657,7 @@ defmodule CabWeb.HtmlTreesTest do
     running = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
     assert running =~ "The spar is running."
     # a running event's row opens it
-    assert running =~ ~s(href="/spars/#{event.uuid}" class="btn-quiet btn-sm")
+    assert running =~ ~s(href="/events/#{event.uuid}" class="btn-quiet btn-sm")
     refute running =~ ~s(id="guest-register-form")
   end
 
@@ -759,7 +759,7 @@ defmodule CabWeb.HtmlTreesTest do
       |> log_in(member)
       |> post(~p"/c/#{club.uuid}/s/#{event.uuid}/signups/41/remove")
 
-    assert redirected_to(cancelled) == "/spars/#{event.uuid}"
+    assert redirected_to(cancelled) == "/events/#{event.uuid}"
     assert Phoenix.Flash.get(cancelled.assigns.flash, :info) =~ "Registration cancelled."
     assert_received :removed
   end
@@ -820,7 +820,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     # stage words in the crumb; the page opens on Registration, its
@@ -837,7 +837,7 @@ defmodule CabWeb.HtmlTreesTest do
     # (member or guest); rooms: the allocator - all ONE page now
     assert html =~ ~s(id="shared-registration-url")
     assert html =~ ~s(id="event-people")
-    assert html =~ "/spars/#{event.uuid}/run/signups/1/remove"
+    assert html =~ "/events/#{event.uuid}/run/signups/1/remove"
     assert html =~ ~s(id="add-person-form")
     # before anything is typed, every member not in the event yet
     # waits in the dropdown, one click away
@@ -850,7 +850,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run?stage=rooms")
+      |> get(~p"/events/#{event.uuid}/run?stage=rooms")
       |> html_response(200)
 
     assert html =~ "Start spar"
@@ -860,7 +860,7 @@ defmodule CabWeb.HtmlTreesTest do
 
     # the owner surface is owner-tree only
     assert_error_sent 403, fn ->
-      conn |> log_in(member) |> get(~p"/spars/#{event.uuid}/run")
+      conn |> log_in(member) |> get(~p"/events/#{event.uuid}/run")
     end
   end
 
@@ -872,7 +872,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     # closed registration opens on Rooms: the allocator, Start spar
@@ -886,7 +886,7 @@ defmodule CabWeb.HtmlTreesTest do
     registration =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run?stage=registration")
+      |> get(~p"/events/#{event.uuid}/run?stage=registration")
       |> html_response(200)
 
     assert registration =~ "Reopen registration"
@@ -896,22 +896,22 @@ defmodule CabWeb.HtmlTreesTest do
     reopened =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/reopen-signups")
+      |> post(~p"/events/#{event.uuid}/run/reopen-signups")
 
-    assert redirected_to(reopened) == "/spars/#{event.uuid}/run"
+    assert redirected_to(reopened) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(reopened.assigns.flash, :info) =~ "Registration reopened."
 
     closed =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/close-signups")
+      |> post(~p"/events/#{event.uuid}/run/close-signups")
 
-    assert redirected_to(closed) == "/spars/#{event.uuid}/run"
+    assert redirected_to(closed) == "/events/#{event.uuid}/run"
 
     bounced =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/close-signups")
+      |> post(~p"/events/#{event.uuid}/run/close-signups")
 
     assert Phoenix.Flash.get(bounced.assigns.flash, :error) =~ "only be closed while it is open"
   end
@@ -922,12 +922,12 @@ defmodule CabWeb.HtmlTreesTest do
     event = event_fixture(club, engine_event_id: 11, scheduled_at: ~U[2026-10-09 15:30:00Z])
     # people have signed up; the start may still move
     stub_signup_stage(signup_stage_signups())
-    path = ~p"/spars/#{event.uuid}/run/schedule"
+    path = ~p"/events/#{event.uuid}/run/schedule"
 
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     assert html =~ ~s(id="schedule-form" action="#{path}")
@@ -941,7 +941,7 @@ defmodule CabWeb.HtmlTreesTest do
       |> log_in(head)
       |> post(path, %{date: "2026-12-01", time: "19:00", zone: "Europe/Kyiv"})
 
-    assert redirected_to(saved) == "/spars/#{event.uuid}/run"
+    assert redirected_to(saved) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(saved.assigns.flash, :info) =~ "Start time saved."
     assert Cab.Repo.reload(event).scheduled_at == ~U[2026-12-01 17:00:00Z]
 
@@ -972,7 +972,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     refute html =~ "schedule-form"
@@ -1006,20 +1006,20 @@ defmodule CabWeb.HtmlTreesTest do
     added =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/signups", %{
+      |> post(~p"/events/#{event.uuid}/run/signups", %{
         q: "benched"
       })
 
-    assert redirected_to(added) == "/spars/#{event.uuid}/run"
+    assert redirected_to(added) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(added.assigns.flash, :info) =~ "benched"
     assert_received {:added, %{"user_id" => 444, "role" => "speaker"}}
 
     removed =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/signups/3/remove")
+      |> post(~p"/events/#{event.uuid}/run/signups/3/remove")
 
-    assert redirected_to(removed) == "/spars/#{event.uuid}/run"
+    assert redirected_to(removed) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(removed.assigns.flash, :info) =~ "Registration removed."
     assert_received :removed
   end
@@ -1050,7 +1050,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run?stage=rooms")
+      |> get(~p"/events/#{event.uuid}/run?stage=rooms")
       |> html_response(200)
 
     # the allocator: a tray of draggable chips over keyed slots the
@@ -1082,7 +1082,7 @@ defmodule CabWeb.HtmlTreesTest do
     bounced =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/start", %{
+      |> post(~p"/events/#{event.uuid}/run/start", %{
         "rooms" => %{
           "1" => %{
             "judge" => "99",
@@ -1094,7 +1094,7 @@ defmodule CabWeb.HtmlTreesTest do
         }
       })
 
-    assert redirected_to(bounced) == "/spars/#{event.uuid}/run"
+    assert redirected_to(bounced) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(bounced.assigns.flash, :error) =~ "placed in two seats"
     assert Cab.Events.get_for_club(club, event.uuid).signups_closed_at == nil
 
@@ -1104,7 +1104,7 @@ defmodule CabWeb.HtmlTreesTest do
     posted =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/start", %{
+      |> post(~p"/events/#{event.uuid}/run/start", %{
         "rooms" => %{
           "1" => %{
             "judge" => "99",
@@ -1116,7 +1116,7 @@ defmodule CabWeb.HtmlTreesTest do
         }
       })
 
-    assert redirected_to(posted) == "/spars/#{event.uuid}/run"
+    assert redirected_to(posted) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(posted.assigns.flash, :info) =~ "Spar started with 1 room(s)."
     assert_received {:room, room_params}
 
@@ -1134,7 +1134,7 @@ defmodule CabWeb.HtmlTreesTest do
     membership_fixture(member, club)
 
     denied =
-      conn |> log_in(member) |> post(~p"/spars/#{event.uuid}/run/start")
+      conn |> log_in(member) |> post(~p"/events/#{event.uuid}/run/start")
 
     assert response(denied, 403)
   end
@@ -1147,9 +1147,9 @@ defmodule CabWeb.HtmlTreesTest do
     bounced =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/start")
+      |> post(~p"/events/#{event.uuid}/run/start")
 
-    assert redirected_to(bounced) == "/spars/#{event.uuid}/run"
+    assert redirected_to(bounced) == "/events/#{event.uuid}/run"
 
     assert Phoenix.Flash.get(bounced.assigns.flash, :error) =~
              "Nobody is placed automatically"
@@ -1267,14 +1267,14 @@ defmodule CabWeb.HtmlTreesTest do
     event = event_fixture(club, engine_event_id: 11)
     stub_running_event(running_room(44), self())
 
-    page = conn |> log_in(judge) |> get(~p"/spars/#{event.uuid}")
+    page = conn |> log_in(judge) |> get(~p"/events/#{event.uuid}")
     home = html_response(page, 200)
     refute home =~ "Fill ballot"
     refute home =~ "/rooms/71/ballot"
 
     # the ballot page is the head's; the chair fills it on the spar's You
     away = conn |> log_in(judge) |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
-    assert redirected_to(away) == "/spars/#{event.uuid}/you"
+    assert redirected_to(away) == "/events/#{event.uuid}/you"
 
     # og total 151 == oo total 151 -> amber re-render naming the total
     tied =
@@ -1296,7 +1296,7 @@ defmodule CabWeb.HtmlTreesTest do
         ballot_params(["78", "76"])
       )
 
-    assert redirected_to(done) == "/spars/#{event.uuid}"
+    assert redirected_to(done) == "/events/#{event.uuid}"
     assert_received {:scores, params}
     assert [%{"room_team_id" => 101, "rank" => 1} | _rest] = params["teamRankings"]
     assert_received :confirmed
@@ -1345,11 +1345,11 @@ defmodule CabWeb.HtmlTreesTest do
 
     # anyone but the head - a scanned room code, say - goes to the spar's
     # You (which asks an anonymous viewer to sign in)
-    assert conn |> get(room) |> redirected_to() == "/spars/#{event.uuid}/you"
+    assert conn |> get(room) |> redirected_to() == "/events/#{event.uuid}/you"
 
     # the chair (a member) works on the spar's You
     away = conn |> log_in(judge) |> get(room)
-    assert redirected_to(away) == "/spars/#{event.uuid}/you"
+    assert redirected_to(away) == "/events/#{event.uuid}/you"
     assert Phoenix.Flash.get(away.assigns.flash, :info) =~ "under You"
 
     # the head: the draw and the motion form
@@ -1477,17 +1477,17 @@ defmodule CabWeb.HtmlTreesTest do
     event = event_fixture(club, engine_event_id: 11)
     stub_running_event(running_room(44))
 
-    home = conn |> log_in(speaker) |> get(~p"/spars/#{event.uuid}")
+    home = conn |> log_in(speaker) |> get(~p"/events/#{event.uuid}")
     refute html_response(home, 200) =~ "Fill ballot"
 
     away =
       conn |> log_in(speaker) |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
 
-    assert redirected_to(away) == "/spars/#{event.uuid}/you"
+    assert redirected_to(away) == "/events/#{event.uuid}/you"
 
     # anonymous too: the spar's You asks them to sign in
     anon = get(conn, ~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
-    assert redirected_to(anon) == "/spars/#{event.uuid}/you"
+    assert redirected_to(anon) == "/events/#{event.uuid}/you"
   end
 
   test "a head opening an unfinished spar's page stays there, with the Run tab",
@@ -1495,9 +1495,9 @@ defmodule CabWeb.HtmlTreesTest do
     event = event_fixture(club, engine_event_id: 11)
     stub_running_event(running_room(44))
 
-    html = conn |> log_in(head) |> get(~p"/spars/#{event.uuid}") |> html_response(200)
+    html = conn |> log_in(head) |> get(~p"/events/#{event.uuid}") |> html_response(200)
     assert html =~ ~s(id="spar-tab-run")
-    assert html =~ ~s(href="/spars/#{event.uuid}/run")
+    assert html =~ ~s(href="/events/#{event.uuid}/run")
   end
 
   test "no motion, no ballot: links stay hidden and the ballot page sends you to the room",
@@ -1508,7 +1508,7 @@ defmodule CabWeb.HtmlTreesTest do
     rooms =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     refute rooms =~ "/rooms/71/ballot"
@@ -1528,7 +1528,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     assert html =~ "Fill ballot"
@@ -1554,7 +1554,7 @@ defmodule CabWeb.HtmlTreesTest do
     show =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     assert show =~ ~s(id="event-rooms")
@@ -1576,7 +1576,7 @@ defmodule CabWeb.HtmlTreesTest do
 
     # the owner tree stays owner-only: a member works on the spar's You...
     away = conn |> log_in(member) |> get(~p"/c/#{club.uuid}/s/#{event.uuid}/rooms/71/ballot")
-    assert redirected_to(away) == "/spars/#{event.uuid}/you"
+    assert redirected_to(away) == "/events/#{event.uuid}/you"
 
     # ...but the ladder lets a platform admin (no membership) through
     admin =
@@ -1624,19 +1624,19 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run?stage=rooms")
+      |> get(~p"/events/#{event.uuid}/run?stage=rooms")
       |> html_response(200)
 
     assert html =~ "Delete rooms"
-    assert html =~ "/spars/#{event.uuid}/run/reopen-registration"
+    assert html =~ "/events/#{event.uuid}/run/reopen-registration"
     refute html =~ "edit ballot"
 
     deleted =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/rooms/delete")
+      |> post(~p"/events/#{event.uuid}/run/rooms/delete")
 
-    assert redirected_to(deleted) == "/spars/#{event.uuid}/run"
+    assert redirected_to(deleted) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(deleted.assigns.flash, :info) =~ "1 room(s) deleted"
     assert_received :room_deleted
 
@@ -1681,7 +1681,7 @@ defmodule CabWeb.HtmlTreesTest do
     html =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
     refute html =~ "Delete rooms"
@@ -1753,17 +1753,17 @@ defmodule CabWeb.HtmlTreesTest do
     finished =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/finish")
+      |> post(~p"/events/#{event.uuid}/run/finish")
 
-    assert redirected_to(finished) == "/spars/#{event.uuid}"
+    assert redirected_to(finished) == "/events/#{event.uuid}"
     assert_received :event_completed
 
     refused =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/cancel")
+      |> post(~p"/events/#{event.uuid}/run/cancel")
 
-    assert redirected_to(refused) == "/spars/#{event.uuid}/run"
+    assert redirected_to(refused) == "/events/#{event.uuid}/run"
     assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "cannot be deleted"
 
     # the empty spare: the page offers Delete (quiet), the confirm
@@ -1771,23 +1771,23 @@ defmodule CabWeb.HtmlTreesTest do
     page =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{spare.uuid}/run")
+      |> get(~p"/events/#{spare.uuid}/run")
       |> html_response(200)
 
-    delete_path = "/spars/#{spare.uuid}/run/delete"
+    delete_path = "/events/#{spare.uuid}/run/delete"
     assert [tag] = Regex.run(~r/<a[^>]*href="#{delete_path}"[^>]*>/, page)
     assert tag =~ ~s(class="quiet")
 
     confirm = conn |> log_in(head) |> get(delete_path) |> html_response(200)
     assert confirm =~ "Delete Spare?"
-    assert confirm =~ ~s(action="/spars/#{spare.uuid}/run/cancel")
+    assert confirm =~ ~s(action="/events/#{spare.uuid}/run/cancel")
     assert confirm =~ ~s(class="btn-quiet")
     refute confirm =~ ~s(class="btn-go")
 
     cancelled =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{spare.uuid}/run/cancel")
+      |> post(~p"/events/#{spare.uuid}/run/cancel")
 
     assert redirected_to(cancelled) == "/c/#{club.uuid}/owner"
     assert Phoenix.Flash.get(cancelled.assigns.flash, :info) == "Spar deleted."
@@ -1821,15 +1821,15 @@ defmodule CabWeb.HtmlTreesTest do
     page =
       conn
       |> log_in(head)
-      |> get(~p"/spars/#{event.uuid}/run")
+      |> get(~p"/events/#{event.uuid}/run")
       |> html_response(200)
 
-    refute page =~ "/spars/#{event.uuid}/run/delete"
+    refute page =~ "/events/#{event.uuid}/run/delete"
 
-    back = "/spars/#{event.uuid}/run"
+    back = "/events/#{event.uuid}/run"
 
     confirm =
-      conn |> log_in(head) |> get(~p"/spars/#{event.uuid}/run/delete")
+      conn |> log_in(head) |> get(~p"/events/#{event.uuid}/run/delete")
 
     assert redirected_to(confirm) == back
     assert Phoenix.Flash.get(confirm.assigns.flash, :error) =~ "People signed up"
@@ -1837,7 +1837,7 @@ defmodule CabWeb.HtmlTreesTest do
     refused =
       conn
       |> log_in(head)
-      |> post(~p"/spars/#{event.uuid}/run/cancel")
+      |> post(~p"/events/#{event.uuid}/run/cancel")
 
     assert redirected_to(refused) == back
     assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "People signed up"

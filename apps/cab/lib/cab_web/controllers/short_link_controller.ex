@@ -26,13 +26,13 @@ defmodule CabWeb.ShortLinkController do
   defp open_event(conn, event) do
     if Events.stage_of(event) == :signup,
       do: redirect(conn, to: CabWeb.ClubPublicController.register_path(event)),
-      else: redirect(conn, to: spar_path(event.uuid))
+      else: redirect(conn, to: event_path(event.uuid))
   end
 
   # GET /:short/:room
   def room(conn, %{"short" => short, "room" => room}) do
     with_event(conn, short, fn event ->
-      page = spar_path(event.uuid)
+      page = event_path(event.uuid)
 
       with {no, ""} when no > 0 <- Integer.parse(room),
            id when is_integer(id) <- Events.room_id_by_number(event, no) do

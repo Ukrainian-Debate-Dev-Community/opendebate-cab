@@ -22,11 +22,9 @@ defmodule CabWeb.HomeHTML do
   defp open_empty("tournaments"), do: gettext("No tournaments open for registration.")
   defp open_empty(_all), do: gettext("Nothing is open for registration.")
 
-  defp more_path("tournaments"), do: ~p"/tournaments"
-  defp more_path(_spars_or_all), do: ~p"/spars"
+  defp more_path(_show), do: ~p"/events"
 
-  defp more_label("tournaments"), do: gettext("All tournaments")
-  defp more_label(_spars_or_all), do: gettext("All spars")
+  defp more_label(_show), do: gettext("All events")
 
   # Now's lines: what to do, and where (the event's You, or the head's Run)
   defp inbox_text(%{kind: :publish_motion, room: room}),
@@ -62,12 +60,12 @@ defmodule CabWeb.HomeHTML do
   end
 
   defp inbox_href(%{kind: kind, event: event}) when kind in [:make_draw],
-    do: spar_run_path(event, :registration)
+    do: event_run_path(event, :registration)
 
   defp inbox_href(%{kind: kind, event: event}) when kind in [:owed, :finish],
-    do: spar_run_path(event, :debates)
+    do: event_run_path(event, :debates)
 
-  defp inbox_href(%{event: event}), do: spar_you_path(event)
+  defp inbox_href(%{event: event}), do: event_you_path(event)
 
   defp inbox_id(%{kind: kind, event: event, room: room}),
     do: "now-#{kind}-#{event.uuid}" <> if(room, do: "-#{room["id"]}", else: "")

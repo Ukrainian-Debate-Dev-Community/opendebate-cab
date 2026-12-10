@@ -27,7 +27,7 @@ defmodule CabWeb.InvitationController do
               club: event.club.name
             )
           )
-          |> redirect(to: spar_path(event.uuid))
+          |> redirect(to: event_path(event.uuid))
 
         {:error, message} ->
           conn |> put_flash(:error, message) |> redirect(to: ~p"/")

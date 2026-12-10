@@ -65,7 +65,7 @@
         </.section>
 
         <%!-- one table: what is coming, or the latest past spars, switched
-             by pills; the club's whole list on /spars --%>
+             by pills; the club's whole list on /events --%>
         <% rows = club_rows(@recent) %>
         <CabWeb.MemberHTML.archive_section
           club={@club}
@@ -73,7 +73,7 @@
           mine={@mine}
           groups={club_groups(rows)}
           show={first_group(rows)}
-          more={~p"/spars?#{[club: @club.uuid]}"}
+          more={~p"/events?#{[club: @club.uuid]}"}
         />
       </div>
       <div :if={@registration} class="stack lead">

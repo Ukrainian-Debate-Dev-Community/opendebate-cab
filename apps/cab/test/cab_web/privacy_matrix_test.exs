@@ -3,7 +3,7 @@ defmodule CabWeb.PrivacyMatrixTest do
   The privacy matrix: every page and API read against every kind of
   viewer, for a public and a private club. Each cell is the expected
   outcome - 200, :signin (sent to /signin), :you (sent to the spar's
-  You, /spars/:uuid/you), 301 (an old address that moved), 401, 403
+  You, /events/:uuid/you), 301 (an old address that moved), 401, 403
   or 404. A private
   club differs from a public one only where a row says so.
 
@@ -29,9 +29,9 @@ defmodule CabWeb.PrivacyMatrixTest do
     {"Club roster", "/c/:club/members", List.duplicate(200, 7),
      [:signin, 403, 403, 403, 200, 200, 200]},
     {"Join request form", "/c/:club/join", [:signin, 200, :signin, :signin, 200, 200, 200], nil},
-    {"Spar page", "/spars/:live", List.duplicate(200, 7), nil},
-    {"Spar: You", "/spars/:live/you", [:signin, 200, 200, 200, 200, 200, 200], nil},
-    {"Spar: Run", "/spars/:live/run", [:signin, 403, 403, 403, 403, 200, 200], nil},
+    {"Spar page", "/events/:live", List.duplicate(200, 7), nil},
+    {"Spar: You", "/events/:live/you", [:signin, 200, 200, 200, 200, 200, 200], nil},
+    {"Spar: Run", "/events/:live/run", [:signin, 403, 403, 403, 403, 200, 200], nil},
     {"Old spar address", "/c/:club/s/:live", List.duplicate(301, 7), nil},
     {"Old head's spar address", "/c/:club/owner/s/:live", List.duplicate(301, 7), nil},
     # the head's; everyone else works on the spar's You
@@ -44,9 +44,9 @@ defmodule CabWeb.PrivacyMatrixTest do
     {"Owner: club edit", "/c/:club/owner", [:signin, 403, 403, 403, 403, 200, 200], nil},
     {"Owner: members and requests", "/c/:club/owner/members",
      [:signin, 403, 403, 403, 403, 200, 200], nil},
-    {"Owner: form responses", "/spars/:live/run/responses",
+    {"Owner: form responses", "/events/:live/run/responses",
      [:signin, 403, 403, 403, 403, 200, 200], nil},
-    {"Owner: form responses CSV", "/spars/:live/run/responses/csv",
+    {"Owner: form responses CSV", "/events/:live/run/responses/csv",
      [:signin, 403, 403, 403, 403, 200, 200], nil},
     {"Admin", "/admin", [404, 404, 404, 404, 404, 404, 200], nil},
     {"API: club profile", "/api/cab/v1/clubs/:club", List.duplicate(200, 7), nil},

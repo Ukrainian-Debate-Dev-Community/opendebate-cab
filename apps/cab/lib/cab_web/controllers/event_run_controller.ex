@@ -1,7 +1,7 @@
 defmodule CabWeb.EventRunController do
   @moduledoc """
   The club head's actions on one event, under the event's Run
-  (`/spars/:event_uuid/run/...`, whatever club runs it): start, close
+  (`/events/:event_uuid/run/...`, whatever club runs it): start, close
   and reopen registration, the start time and the limit, adding and
   removing people, rooms, finish and reopen, delete, the guests'
   responses. Each answers by going back to Run (`CabWeb.EventRunLive`)
@@ -15,7 +15,7 @@ defmodule CabWeb.EventRunController do
   plug CabWeb.ClubScope, source: :event, require: :owner
   plug :put_view, html: CabWeb.OwnerHTML
 
-  # POST /spars/:event_uuid/run/start - the gold action:
+  # POST /events/:event_uuid/run/start - the gold action:
   # closes registration and creates the rooms from the dragged
   # allocator state (only the room count was automatic)
   def start(conn, %{"event_uuid" => event_uuid} = params) do
@@ -37,7 +37,7 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # POST /spars/:event_uuid/run/reopen-registration - from a
+  # POST /events/:event_uuid/run/reopen-registration - from a
   # running event with all rooms still pending: rooms die, the
   # public window opens again
   def reopen_registration(conn, %{"event_uuid" => event_uuid}) do
@@ -49,7 +49,7 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # POST /spars/:event_uuid/run/close-signups
+  # POST /events/:event_uuid/run/close-signups
   def close_signups(conn, %{"event_uuid" => event_uuid}) do
     with_event(conn, event_uuid, fn event ->
       case Events.close_signups(event) do
@@ -62,7 +62,7 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # POST /spars/:event_uuid/run/reopen-signups
+  # POST /events/:event_uuid/run/reopen-signups
   def reopen_signups(conn, %{"event_uuid" => event_uuid}) do
     with_event(conn, event_uuid, fn event ->
       case Events.reopen_signups(event) do
@@ -72,7 +72,7 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # POST /spars/:event_uuid/run/limit {"max_participants"} -
+  # POST /events/:event_uuid/run/limit {"max_participants"} -
   # while sign-ups are open; empty = no limit
   def set_limit(conn, %{"event_uuid" => event_uuid} = params) do
     with_event(conn, event_uuid, fn event ->
@@ -84,7 +84,7 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # POST /spars/:event_uuid/run/schedule {"date", "time",
+  # POST /events/:event_uuid/run/schedule {"date", "time",
   # "zone"} - the planned start, moved or cleared
   def reschedule(conn, %{"event_uuid" => event_uuid} = params) do
     with_event(conn, event_uuid, fn event ->
@@ -101,7 +101,7 @@ defmodule CabWeb.EventRunController do
     Events.parse_schedule(params["date"], params["time"], zone)
   end
 
-  # POST /spars/:event_uuid/run/signups {"q"} - the add field
+  # POST /events/:event_uuid/run/signups {"q"} - the add field
   # without JavaScript: an exact member username signs them up, an
   # exact registered user is invited, anything else becomes a guest
   def add_person(conn, %{"event_uuid" => event_uuid} = params) do
@@ -165,7 +165,7 @@ defmodule CabWeb.EventRunController do
     end
   end
 
-  # POST /spars/:event_uuid/run/signups/:participant_id/remove
+  # POST /events/:event_uuid/run/signups/:participant_id/remove
   def remove_signup(conn, %{"event_uuid" => event_uuid, "participant_id" => participant_id}) do
     with_event(conn, event_uuid, fn event ->
       case Integer.parse(participant_id) do
@@ -181,7 +181,7 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # POST /spars/:event_uuid/run/rooms - the allocator form
+  # POST /events/:event_uuid/run/rooms - the allocator form
   # at :closed; the head's explicit composition, never auto-paired
   def make_rooms(conn, %{"event_uuid" => event_uuid} = params) do
     with_event(conn, event_uuid, fn event ->
@@ -246,7 +246,7 @@ defmodule CabWeb.EventRunController do
 
   defp presence(value), do: value
 
-  # POST /spars/:event_uuid/run/rooms/delete - rebuild:
+  # POST /events/:event_uuid/run/rooms/delete - rebuild:
   # pending rooms go away so the head can recompose
   def delete_rooms(conn, %{"event_uuid" => event_uuid}) do
     with_event(conn, event_uuid, fn event ->
@@ -260,13 +260,13 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
-  # GET /spars/:event_uuid/run/delete - the confirm step
+  # GET /events/:event_uuid/run/delete - the confirm step
   # before deleting an event nobody signed up for (no sign-ups, rooms
   # or ballots); any other event goes back to its page with the reason
   def confirm_delete(conn, %{"event_uuid" => event_uuid}) do
     case Events.get_for_club(conn.assigns.club, event_uuid) do
       %Event{} = event ->
-        back = spar_run_path(event.uuid)
+        back = event_run_path(event.uuid)
 
         case Events.state(%{event | club: conn.assigns.club}) do
           {:ok, state} ->
@@ -291,7 +291,7 @@ defmodule CabWeb.EventRunController do
     end
   end
 
-  # POST /spars/:event_uuid/run/cancel - deletes the event
+  # POST /events/:event_uuid/run/cancel - deletes the event
   # (twin of DELETE /api/cab/v1/sessions/:uuid); refused with the
   # reason once anyone signed up, rooms exist or it finished
   def cancel_event(conn, %{"event_uuid" => event_uuid}) do
@@ -306,12 +306,12 @@ defmodule CabWeb.EventRunController do
           {:error, :conflict, message} ->
             conn
             |> put_flash(:error, message)
-            |> redirect(to: spar_run_path(event.uuid))
+            |> redirect(to: event_run_path(event.uuid))
 
           {:error, message} ->
             conn
             |> put_flash(:error, error_message(message))
-            |> redirect(to: spar_run_path(event.uuid))
+            |> redirect(to: event_run_path(event.uuid))
         end
 
       nil ->
@@ -319,7 +319,7 @@ defmodule CabWeb.EventRunController do
     end
   end
 
-  # GET /spars/:event_uuid/run/responses - the guests'
+  # GET /events/:event_uuid/run/responses - the guests'
   # answers to the club's registration form, one row per guest; twin of
   # GET /api/cab/v1/sessions/:uuid/responses. cab's own rows only.
   def responses(conn, %{"event_uuid" => event_uuid}) do
@@ -343,7 +343,7 @@ defmodule CabWeb.EventRunController do
     end
   end
 
-  # GET /spars/:event_uuid/run/responses/csv - the same rows
+  # GET /events/:event_uuid/run/responses/csv - the same rows
   # as a spreadsheet file
   def responses_csv(conn, %{"event_uuid" => event_uuid}) do
     case Events.get_for_club(conn.assigns.club, event_uuid) do
@@ -361,14 +361,14 @@ defmodule CabWeb.EventRunController do
     end
   end
 
-  # POST /spars/:event_uuid/run/finish - results live on
+  # POST /events/:event_uuid/run/finish - results live on
   # the public event page
-  # POST /spars/:event_uuid/run/reopen - a finished event runs again
+  # POST /events/:event_uuid/run/reopen - a finished event runs again
   # (its results stay); back to the head's page on its Debates
   def reopen_event(conn, %{"event_uuid" => event_uuid}) do
     case Events.get_for_club(conn.assigns.club, event_uuid) do
       %Event{} = event ->
-        back = spar_run_path(event.uuid)
+        back = event_run_path(event.uuid)
 
         case Events.reopen_event(conn.assigns.current_user, event) do
           :ok ->
@@ -395,17 +395,17 @@ defmodule CabWeb.EventRunController do
           :ok ->
             conn
             |> put_flash(:info, gettext("Spar finished."))
-            |> redirect(to: spar_path(event.uuid))
+            |> redirect(to: event_path(event.uuid))
 
           {:error, :conflict, message} ->
             conn
             |> put_flash(:error, message)
-            |> redirect(to: spar_run_path(event.uuid))
+            |> redirect(to: event_run_path(event.uuid))
 
           {:error, message} ->
             conn
             |> put_flash(:error, error_message(message))
-            |> redirect(to: spar_run_path(event.uuid))
+            |> redirect(to: event_run_path(event.uuid))
         end
 
       nil ->
@@ -416,7 +416,7 @@ defmodule CabWeb.EventRunController do
   defp with_event(conn, event_uuid, fun) do
     case Events.get_for_club(conn.assigns.club, event_uuid) do
       %Event{} = event ->
-        back = spar_run_path(event.uuid)
+        back = event_run_path(event.uuid)
 
         case fun.(event) do
           {:ok, info} -> conn |> put_flash(:info, info) |> redirect(to: back)

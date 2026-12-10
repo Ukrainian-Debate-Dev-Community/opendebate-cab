@@ -95,7 +95,7 @@
               {gettext("registration closed")}
             <% {event, :running, _rooms} -> %>
               {gettext("running")} —
-              <.link href={spar_path(event.uuid)}>
+              <.link href={event_path(event.uuid)}>
                 {gettext("watch rooms")}
               </.link>
           <% end %>

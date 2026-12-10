@@ -1,6 +1,6 @@
 defmodule CabWeb.EventLive do
   @moduledoc """
-  `/spars/:event_uuid` - a spar's page, live: public, stage-aware,
+  `/events/:event_uuid` - a spar's page, live: public, stage-aware,
   re-read whenever the spar announces a change (signups, rooms,
   motions, ballots, finish). Its tabs lead a participant to You (their
   seat, motion, ballot, feedback) and the club's head to Run.

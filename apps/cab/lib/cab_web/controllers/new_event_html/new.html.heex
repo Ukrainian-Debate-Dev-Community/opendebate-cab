@@ -1,14 +1,14 @@
-<Layouts.app flash={@flash} current_user={@current_user} active="spars">
-  <.chrome crumbs={[{gettext("Spars"), ~p"/spars"}]} here={gettext("New spar")}></.chrome>
+<Layouts.app flash={@flash} current_user={@current_user} active="events">
+  <.chrome crumbs={[{gettext("Events"), ~p"/events"}]} here={gettext("New event")}></.chrome>
 
   <div class="pbody">
     <.flash_banners flash={@flash} />
 
     <.form_for
       id="new-event-form"
-      action={~p"/spars"}
-      title={gettext("Open a spar")}
-      description={gettext("Registration opens as soon as you open the spar.")}
+      action={~p"/events"}
+      title={gettext("Open an event")}
+      description={gettext("Registration opens as soon as you open the event.")}
       errors={@errors}
     >
       <:block
@@ -52,7 +52,7 @@
           gettext("Optional — registration stops once this many people are in. Empty = no limit.")
         }
       />
-      <:submit>{gettext("Open the spar")}</:submit>
+      <:submit>{gettext("Open the event")}</:submit>
     </.form_for>
   </div>
 </Layouts.app>

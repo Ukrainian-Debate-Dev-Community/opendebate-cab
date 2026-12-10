@@ -56,8 +56,8 @@ defmodule CabWeb.HomeLiveTest do
     # finished events and members-only clubs stay off it
     refute html =~ "Old night"
     refute html =~ "Members night"
-    assert html =~ ~s(href="/spars/#{spar.uuid}")
-    assert html =~ ~s(href="/spars/#{cup.uuid}")
+    assert html =~ ~s(href="/events/#{spar.uuid}")
+    assert html =~ ~s(href="/events/#{cup.uuid}")
 
     assert has_element?(view, ~s(#home-show a[href="/?show=tournaments"]))
 
@@ -65,7 +65,7 @@ defmodule CabWeb.HomeLiveTest do
     assert has_element?(view, ~s(#home-show a.on[href="/?show=tournaments"]))
     assert has_element?(view, "#home-events", "Winter Cup")
     refute has_element?(view, "#home-events", "Thursday spar")
-    assert has_element?(view, ~s(#home-events a[href="/tournaments"]))
+    assert has_element?(view, ~s(#home-events a[href="/events"]))
 
     {:ok, view, _html} = live(conn, ~p"/?show=spars")
     assert has_element?(view, "#home-events", "Thursday spar")
@@ -101,7 +101,7 @@ defmodule CabWeb.HomeLiveTest do
 
     {:ok, view, html} = conn |> init_test_session(%{user_id: head.id}) |> live(~p"/")
     assert html =~ "you run it"
-    assert has_element?(view, ~s(#home-events a[href="/spars/#{spar.uuid}/run"]))
+    assert has_element?(view, ~s(#home-events a[href="/events/#{spar.uuid}/run"]))
     # the head's members-only club shows on their home
     assert html =~ "Members night"
     refute html =~ ~s(id="welcome")

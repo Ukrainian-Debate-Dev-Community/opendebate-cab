@@ -33,7 +33,7 @@ defmodule CabWeb.EventPageController do
     back = fn event ->
       if params["from"] == "club",
         do: ~p"/c/#{club.uuid}?#{[event: event.uuid]}" <> "#register",
-        else: spar_path(event.uuid)
+        else: event_path(event.uuid)
     end
 
     with %User{} = user <- conn.assigns.current_user,
@@ -124,7 +124,7 @@ defmodule CabWeb.EventPageController do
         :ok ->
           conn
           |> put_flash(:info, gettext("Ballot submitted."))
-          |> redirect(to: spar_path(event.uuid))
+          |> redirect(to: event_path(event.uuid))
 
         {:error, :forbidden} ->
           conn |> CabWeb.ErrorHTML.respond(403)
@@ -234,7 +234,7 @@ defmodule CabWeb.EventPageController do
   defp bounce(conn, event_uuid, message) do
     conn
     |> put_flash(:error, message)
-    |> redirect(to: spar_path(event_uuid))
+    |> redirect(to: event_path(event_uuid))
   end
 
   defp presence(value) when is_binary(value) do

@@ -137,7 +137,7 @@ defmodule CabWeb.UiTest do
 
     assert member_html =~ "Kyiv Debate Club"
 
-    for item <- ~w(Home Spars Tournaments Clubs Standings Club Members) do
+    for item <- ~w(Home Events Clubs Standings Club Members) do
       assert member_html =~ ">#{item}<"
     end
 
@@ -157,7 +157,7 @@ defmodule CabWeb.UiTest do
 
     assert owner_html =~ ~s(href="/c/abc/owner")
     assert owner_html =~ ~s(href="/c/abc/owner/members")
-    assert owner_html =~ ~s(href="/spars")
+    assert owner_html =~ ~s(href="/events")
 
     # a private club's roster is members-only, so outsiders lose the item
     assigns = %{assigns | club: %{assigns.club | is_private: true}}

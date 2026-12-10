@@ -78,7 +78,7 @@
         <.section title={gettext("History")}>
           <.table id="me-history" rows={@history} empty={gettext("No spars debated yet.")}>
             <:col :let={row} label={gettext("Spar")}>
-              <.link href={spar_path(row.event_uuid)}>
+              <.link href={event_path(row.event_uuid)}>
                 <.local_time at={row.date} as={:date} />
               </.link>
               <.sub>{row.club}</.sub>

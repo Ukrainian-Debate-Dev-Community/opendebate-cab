@@ -8,7 +8,7 @@
   <.chrome crumbs={[{@club.name, ~p"/c/#{@club.uuid}"}]} here={gettext("Edit")}>
     <:seg href={~p"/c/#{@club.uuid}"} quiet>{gettext("View as public")}</:seg>
     <:seg href={~p"/c/#{@club.uuid}/owner/form"}>{gettext("Registration form")}</:seg>
-    <:seg href={~p"/spars/new?#{[club: @club.uuid]}"} primary>
+    <:seg href={~p"/events/new?#{[club: @club.uuid]}"} primary>
       {gettext("Open new spar")}
     </:seg>
   </.chrome>
@@ -25,13 +25,13 @@
     <.banner
       :if={@live}
       kind={:info}
-      href={spar_run_path(@live.uuid)}
+      href={event_run_path(@live.uuid)}
       link={gettext("Open")}
     >
       {gettext("The current spar lives under Spars.")}
     </.banner>
 
-    <%!-- the profile and the club's spars beside it; a new spar opens on /spars/new --%>
+    <%!-- the profile and the club's spars beside it; a new spar opens on /events/new --%>
     <div class="split">
       <div class="stack">
         <.section title={gettext("Club profile")}>

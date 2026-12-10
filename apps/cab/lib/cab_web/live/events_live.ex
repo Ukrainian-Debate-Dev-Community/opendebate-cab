@@ -1,7 +1,7 @@
 defmodule CabWeb.EventsLive do
   @moduledoc """
-  `/spars` and `/tournaments` - every event of that kind the person may
-  see, across clubs, in one list: running first, then what is coming
+  `/events` - every event the person may see, across clubs, in one
+  list: running first, then what is coming
   (the soonest first), then the finished (the latest first). A search
   (the event's or the club's name) and filters by club, format, status
   and the person's own (`?q=&club=&format=&status=&mine=true`), as the
@@ -14,7 +14,6 @@ defmodule CabWeb.EventsLive do
 
   alias Cab.{Clubs, Events}
 
-  @kinds %{spars: "spar", tournaments: "tournament"}
   @statuses ~w(open full closed running finished)
 
   @impl true
@@ -26,7 +25,7 @@ defmodule CabWeb.EventsLive do
      assign(socket,
        memberships: memberships,
        clubs: Clubs.visible_to(user),
-       # a head (or an admin) opens spars from here
+       # a head (or an admin) opens events from here
        opens: user != nil and (user.is_admin == true or Enum.any?(memberships, &head?/1)),
        registering: nil
      )}
@@ -46,7 +45,7 @@ defmodule CabWeb.EventsLive do
      socket
      |> assign(
        filters: filters,
-       page_title: title(socket.assigns.live_action),
+       page_title: gettext("Events"),
        registering: nil
      )
      |> load()}
@@ -56,10 +55,9 @@ defmodule CabWeb.EventsLive do
   @impl true
   def handle_event("filter", params, socket) do
     filters = Map.merge(socket.assigns.filters, Map.take(params, ~w(q club)))
-    path = CabWeb.EventsHTML.path(socket.assigns.live_action)
 
     {:noreply,
-     push_patch(socket, to: Ui.Components.filter_href(path, filters, "q", filters["q"]))}
+     push_patch(socket, to: Ui.Components.filter_href(~p"/events", filters, "q", filters["q"]))}
   end
 
   # Register, Cancel: CabWeb.EventRows, on the rows of the list
@@ -71,11 +69,10 @@ defmodule CabWeb.EventsLive do
   def render(assigns), do: CabWeb.EventsHTML.index(assigns)
 
   defp load(socket) do
-    %{current_user: user, memberships: memberships, filters: filters, live_action: action} =
-      socket.assigns
+    %{current_user: user, memberships: memberships, filters: filters} = socket.assigns
 
     schedule = if user, do: Events.user_schedule(user), else: []
-    query = Map.merge(filters, %{"kind" => @kinds[action], "limit" => "200"})
+    query = Map.put(filters, "limit", "200")
 
     events =
       case Events.list(user, query) do
@@ -104,7 +101,4 @@ defmodule CabWeb.EventsLive do
 
   defp presence(value) when is_binary(value) and value != "", do: value
   defp presence(_value), do: nil
-
-  defp title(:spars), do: gettext("Spars")
-  defp title(:tournaments), do: gettext("Tournaments")
 end

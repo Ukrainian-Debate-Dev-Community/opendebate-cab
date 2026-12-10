@@ -1,7 +1,7 @@
-<Layouts.app flash={@flash} current_user={@current_user} active={to_string(@live_action)}>
+<Layouts.app flash={@flash} current_user={@current_user} active="events">
   <.chrome here={@page_title}>
-    <:seg :if={@opens and @live_action == :spars} href={~p"/spars/new"} primary id="new-spar">
-      {gettext("New spar")}
+    <:seg :if={@opens} href={~p"/events/new"} primary id="new-event">
+      {gettext("New event")}
     </:seg>
   </.chrome>
 
@@ -53,7 +53,7 @@
         label={gettext("Status")}
         values={statuses()}
         filters={@filters}
-        path={path(@live_action)}
+        path={~p"/events"}
         patch
       />
       <.filter_pills
@@ -62,7 +62,7 @@
         label={gettext("Format")}
         values={formats()}
         filters={@filters}
-        path={path(@live_action)}
+        path={~p"/events"}
         patch
       />
       <.filter_pills
@@ -73,7 +73,7 @@
         all={gettext("Everyone's")}
         values={[{"true", gettext("Mine")}]}
         filters={@filters}
-        path={path(@live_action)}
+        path={~p"/events"}
         patch
       />
     </form>
@@ -88,7 +88,7 @@
       id="events"
       title={@page_title}
       rows={@rows}
-      empty={empty(@live_action, set(@filters))}
+      empty={empty_text(set(@filters))}
     />
   </div>
 </Layouts.app>

@@ -89,13 +89,13 @@ defmodule CabWeb.ShellPagesTest do
       assert html =~ club.name
 
       # the global items, then the club and its members
-      for item <- ~w(Home Spars Tournaments Clubs Standings Club Members) do
+      for item <- ~w(Home Events Clubs Standings Club Members) do
         assert html =~ ">#{item}<"
       end
 
       refute html =~ ">Rooms<"
       refute html =~ ~s(href="/c/#{club.uuid}/standings)
-      refute html =~ ~s(href="/spars/#{event.uuid}/run")
+      refute html =~ ~s(href="/events/#{event.uuid}/run")
       assert html =~ ~s(href="/c/#{club.uuid}/members")
       refute html =~ ~s(class="item">Register<)
 

@@ -93,7 +93,7 @@ defmodule CabWeb.RegistrationFormTest do
       event_page =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{event.uuid}/run")
+        |> get(~p"/events/#{event.uuid}/run")
         |> html_response(200)
 
       assert event_page =~ ~s(href="/c/#{club.uuid}/owner/form")
@@ -757,7 +757,7 @@ defmodule CabWeb.RegistrationFormTest do
       html =
         conn
         |> log_in(head)
-        |> get(~p"/spars/#{event.uuid}/run")
+        |> get(~p"/events/#{event.uuid}/run")
         |> html_response(200)
 
       assert html =~ "greta@example.com"
@@ -800,7 +800,7 @@ defmodule CabWeb.RegistrationFormTest do
     test "members, the public and the guest never see them",
          %{conn: conn, club: club, event: event, member: member, link: link} do
       pages = [
-        ~p"/spars/#{event.uuid}",
+        ~p"/events/#{event.uuid}",
         ~p"/c/#{club.uuid}"
       ]
 
@@ -813,7 +813,7 @@ defmodule CabWeb.RegistrationFormTest do
 
       # the guest's own event page through their personal link
       guest_conn = get(conn, ~p"/l/#{link.code}")
-      own = guest_conn |> get(~p"/spars/#{event.uuid}") |> html_response(200)
+      own = guest_conn |> get(~p"/events/#{event.uuid}") |> html_response(200)
       refute own =~ "greta@example.com"
 
       for path <- [
