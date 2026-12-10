@@ -116,7 +116,7 @@ defmodule Cab.Events.People do
            true <-
              is_nil(event.finished_at) ||
                {:error, :conflict,
-                dgettext("errors", "This spar is finished, so its people stay on record.")},
+                dgettext("errors", "This event is finished, so its people stay on record.")},
            {:ok, actor} <- Clubs.club_actor(club),
            {:ok, _} <- mark_present(actor, event, participant_ids, here?) do
         :ok
@@ -345,7 +345,7 @@ defmodule Cab.Events.People do
   defp require_waitlisted(%{stage: :done}, _participant),
     do:
       {:error, :conflict,
-       dgettext("errors", "This spar is finished, so its people stay on record.")}
+       dgettext("errors", "This event is finished, so its people stay on record.")}
 
   defp require_waitlisted(%{rooms: rooms}, participant) do
     if MapSet.member?(Draw.seated_ids(rooms), participant["id"]),

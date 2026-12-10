@@ -183,7 +183,7 @@ defmodule CabWeb.MeLiveTest do
         started_at: ~U[2026-10-09 18:00:00Z]
       )
 
-  test "a speaker sees their room, side and role, the motion once it is out (the spar's You)", %{
+  test "a speaker sees their room, side and role, the motion once it is out (the event's You)", %{
     conn: conn
   } do
     head = user_fixture(%{node_user_id: 9})
@@ -208,7 +208,7 @@ defmodule CabWeb.MeLiveTest do
     assert tab_dot(html) =~ ~r/data-news="seat-[\w-]+-71 motion-71-\d+"/
   end
 
-  test "the chair publishes the motion on the spar's You; prep starts", %{conn: conn} do
+  test "the chair publishes the motion on the event's You; prep starts", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
     event = running_event(club)
@@ -236,7 +236,7 @@ defmodule CabWeb.MeLiveTest do
     refute tab_dot(html) =~ "motion-71"
   end
 
-  test "the chair fills the ballot on the spar's You; a tie comes back with the scores kept", %{
+  test "the chair fills the ballot on the event's You; a tie comes back with the scores kept", %{
     conn: conn
   } do
     head = user_fixture(%{node_user_id: 9})
@@ -378,7 +378,7 @@ defmodule CabWeb.MeLiveTest do
     assert Cab.Events.get_by_uuid(event.uuid)
   end
 
-  test "a speaker sends feedback on the spar's You once the ballot is in; a refused one keeps the text",
+  test "a speaker sends feedback on the event's You once the ballot is in; a refused one keeps the text",
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
@@ -417,7 +417,7 @@ defmodule CabWeb.MeLiveTest do
     assert tab_dot(html) =~ ~s(data-due="false")
   end
 
-  test "a guest chair's link opens the spar's You; they publish the motion there", %{
+  test "a guest chair's link opens the event's You; they publish the motion there", %{
     conn: conn
   } do
     head = user_fixture(%{node_user_id: 9})
@@ -460,7 +460,7 @@ defmodule CabWeb.MeLiveTest do
   end
 
   describe "the home page's Now" do
-    test "a speaker's line says where they debate and leads to the spar's You", %{conn: conn} do
+    test "a speaker's line says where they debate and leads to the event's You", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
       event = running_event(club)
@@ -492,7 +492,7 @@ defmodule CabWeb.MeLiveTest do
       assert tab_dot(html) =~ ~s(data-due="true")
     end
 
-    test "the head's lines: the draw to make, what a running spar still owes", %{conn: conn} do
+    test "the head's lines: the draw to make, what a running event still owes", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
       running = running_event(club)
@@ -503,15 +503,15 @@ defmodule CabWeb.MeLiveTest do
 
       assert html =~ "Check people in and make the draw"
       assert html =~ ~s(href="/events/#{closed.uuid}/run?stage=registration")
-      assert html =~ "The spar is running: 1 ballot owed"
+      assert html =~ "The event is running: 1 ballot owed"
       assert html =~ ~s(href="/events/#{running.uuid}/run?stage=debates")
       # the draw is the head's to make: the dot shows
       assert tab_dot(html) =~ ~s(data-due="true")
     end
   end
 
-  describe "a spar's You" do
-    test "a speaker sees their seat and the motion; the tabs show Spar and You", %{conn: conn} do
+  describe "an event's You" do
+    test "a speaker sees their seat and the motion; the tabs show Event and You", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
       event = running_event(club)
@@ -533,7 +533,7 @@ defmodule CabWeb.MeLiveTest do
       assert tab_dot(html) =~ ~s(data-due="false")
     end
 
-    test "the chair publishes the motion on the spar's You", %{conn: conn} do
+    test "the chair publishes the motion on the event's You", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
       event = running_event(club)
@@ -556,7 +556,7 @@ defmodule CabWeb.MeLiveTest do
       assert html =~ "Motion published."
     end
 
-    test "someone not in the spar is told so; anonymous signs in first", %{conn: conn} do
+    test "someone not in the event is told so; anonymous signs in first", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
       event = running_event(club)
@@ -572,7 +572,7 @@ defmodule CabWeb.MeLiveTest do
       assert {:error, {:redirect, %{to: "/signin"}}} = live(conn, ~p"/events/#{event.uuid}/you")
     end
 
-    test "the spar page offers You to a participant and Run to the head only", %{conn: conn} do
+    test "the event page offers You to a participant and Run to the head only", %{conn: conn} do
       head = user_fixture(%{node_user_id: 9})
       club = club_fixture(head, %{engine_organisation_id: 3})
       event = running_event(club)

@@ -1,7 +1,7 @@
 defmodule CabWeb.HomeHTML do
   @moduledoc """
-  The home page: Now, invitations, Open events (all, spars or
-  tournaments) with the person's part in each; a welcome for visitors.
+  The home page: Now, invitations, Open events (all, the rated or the
+  unrated) with the person's part in each; a welcome for visitors.
   """
   use CabWeb, :html
 
@@ -14,12 +14,12 @@ defmodule CabWeb.HomeHTML do
   # Open events' filter, and where its whole list is
   defp shows,
     do: [
-      {"spars", gettext("Spars")},
-      {"tournaments", gettext("Tournaments")}
+      {"rated", gettext("Rated")},
+      {"unrated", gettext("Not rated")}
     ]
 
-  defp open_empty("spars"), do: gettext("No spars open for registration.")
-  defp open_empty("tournaments"), do: gettext("No tournaments open for registration.")
+  defp open_empty("rated"), do: gettext("No rated events open for registration.")
+  defp open_empty("unrated"), do: gettext("No unrated events open for registration.")
   defp open_empty(_all), do: gettext("Nothing is open for registration.")
 
   defp more_path(_show), do: ~p"/events"
@@ -45,7 +45,7 @@ defmodule CabWeb.HomeHTML do
   defp inbox_text(%{kind: :make_draw}), do: gettext("Check people in and make the draw")
 
   defp inbox_text(%{kind: :finish}),
-    do: gettext("Every ballot and feedback is in - finish the spar")
+    do: gettext("Every ballot and feedback is in - finish the event")
 
   defp inbox_text(%{kind: :owed, counts: %{ballots: ballots, feedback: feedback}}) do
     [
@@ -54,8 +54,8 @@ defmodule CabWeb.HomeHTML do
     ]
     |> Enum.filter(& &1)
     |> case do
-      [] -> gettext("The spar is running")
-      owed -> gettext("The spar is running: %{owed}", owed: Enum.join(owed, ", "))
+      [] -> gettext("The event is running")
+      owed -> gettext("The event is running: %{owed}", owed: Enum.join(owed, ", "))
     end
   end
 

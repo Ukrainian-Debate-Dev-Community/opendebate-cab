@@ -26,7 +26,7 @@
     <.flash_banners flash={@flash} />
     <Ui.spar_tabs spar={@event} active={:spar} you={@you} run={@run} />
 
-    <.page_head kicker={gettext("Spar")} title={@state.engine_event["name"]}>
+    <.page_head kicker={gettext("Event")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time
           at={@event.scheduled_at || @event.inserted_at}
@@ -42,12 +42,12 @@
     </.stats>
 
     <.banner :if={@state.stage != :done && @my_signup} kind={:good}>
-      {gettext("You are registered for this spar.")}
+      {gettext("You are registered for this event.")}
       {gettext("Your seat, the motion, the ballot and feedback are under")}
       <.link navigate={event_you_path(@event)}>{gettext("You")}</.link>.
     </.banner>
     <.banner :if={@state.stage in [:closed, :running]} kind={:info}>
-      {gettext("Registration is closed for this spar.")}
+      {gettext("Registration is closed for this event.")}
     </.banner>
 
     <div class="split">
@@ -120,7 +120,7 @@
             </.section>
 
             <.section :if={@state.rooms == []} title={gettext("Rooms")} pad>
-              {gettext("This spar finished without rooms.")}
+              {gettext("This event finished without rooms.")}
             </.section>
 
             <.section :if={@state.rooms != []} title={gettext("Share the results")}>
@@ -179,7 +179,7 @@
         <% end %>
       </div>
       <div class="stack">
-        <.section title={gettext("Spar")} pad>
+        <.section title={gettext("Event")} pad>
           <p id="event-short-link">
             {gettext("Short link:")} <code>{bare_url(@short_url)}</code>
             <.copy text={@short_url} />

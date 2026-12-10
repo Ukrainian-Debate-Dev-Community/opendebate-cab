@@ -28,7 +28,7 @@
     <div id="tab-dot" phx-hook="TabDot" data-due={to_string(dot.due)} data-news={dot.news} hidden>
     </div>
 
-    <.page_head kicker={gettext("Spar")} title={@state.engine_event["name"]}>
+    <.page_head kicker={gettext("Event")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time
           at={@event.scheduled_at || @event.inserted_at}
@@ -51,13 +51,13 @@
       <%= cond do %>
         <% @state.stage == :done -> %>
           <.banner kind={:info}>
-            {gettext("This spar is finished.")}
-            <.link navigate={event_path(@event)}>{gettext("The results are on the spar's page.")}</.link>
+            {gettext("This event is finished.")}
+            <.link navigate={event_path(@event)}>{gettext("The results are on the event's page.")}</.link>
           </.banner>
         <% is_nil(@my_signup) -> %>
           <.banner kind={:info} id="you-not-registered">
-            {gettext("You are not registered for this spar.")}
-            <.link navigate={event_path(@event)}>{gettext("Open the spar")}</.link>
+            {gettext("You are not registered for this event.")}
+            <.link navigate={event_path(@event)}>{gettext("Open the event")}</.link>
           </.banner>
         <% @state.stage == :running -> %>
           <.banner kind={:info} id="you-no-seat">
@@ -67,7 +67,7 @@
           </.banner>
         <% true -> %>
           <.banner kind={:good} id="you-registered">
-            {gettext("You are registered for this spar.")}
+            {gettext("You are registered for this event.")}
             <span :if={@checked_in}>{gettext("The head has checked you in.")}</span>
             {gettext("Your seat, the motion and the ballot appear here once the draw is out.")}
           </.banner>

@@ -52,6 +52,15 @@ document.addEventListener("change", e => {
   const form = e.target.form
   if (!form || !form.dataset.switch || e.target.name !== form.dataset.switch) return
   form.querySelectorAll(".f-block[data-group]").forEach(b => { b.hidden = b.dataset.group !== e.target.value })
+  // a block switched off stays in sight, muted, locked on its off value
+  form.querySelectorAll(".f-block[data-off]").forEach(b => {
+    const off = b.dataset.off === e.target.value
+    b.classList.toggle("off", off)
+    const set = b.querySelector("fieldset.f-set")
+    if (set) set.disabled = off
+    const shown = off && b.dataset.offValue && b.querySelector(`input[value="${b.dataset.offValue}"]`)
+    if (shown) shown.checked = true
+  })
 })
 
 // remembered forms (form_for remember=key): what a person types stays in

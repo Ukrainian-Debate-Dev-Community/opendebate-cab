@@ -27,7 +27,7 @@ defmodule CabWeb.EventRunController do
                  event,
                  compose_spec(rooms, Cab.Format.of(event))
                ) do
-            {:ok, count} -> {:ok, gettext("Spar started with %{count} room(s).", count: count)}
+            {:ok, count} -> {:ok, gettext("Event started with %{count} room(s).", count: count)}
             error -> error
           end
 
@@ -84,6 +84,18 @@ defmodule CabWeb.EventRunController do
     end)
   end
 
+  # POST /events/:event_uuid/run/guests {"guests"} - guests may
+  # register ("yes") or not; never in a rated event
+  def set_guests(conn, %{"event_uuid" => event_uuid} = params) do
+    with_event(conn, event_uuid, fn event ->
+      case Events.set_guests(event, params["guests"] == "yes") do
+        {:ok, %Event{guests: true}} -> {:ok, gettext("Guests may register.")}
+        {:ok, _event} -> {:ok, gettext("Only people who sign in may register now.")}
+        error -> error
+      end
+    end)
+  end
+
   # POST /events/:event_uuid/run/schedule {"date", "time",
   # "zone"} - the planned start, moved or cleared
   def reschedule(conn, %{"event_uuid" => event_uuid} = params) do
@@ -130,7 +142,7 @@ defmodule CabWeb.EventRunController do
         with {:ok, _} <-
                Events.claim_place(event, fn -> Cab.Invitations.invite(head, event, user) end) do
           added =
-            gettext("%{name} is in the spar. They accept on their home page.",
+            gettext("%{name} is in the event. They accept on their home page.",
               name: CabWeb.Ui.person_name(user)
             )
 
@@ -176,7 +188,7 @@ defmodule CabWeb.EventRunController do
           end
 
         _ ->
-          {:error, gettext("That person isn't in this spar.")}
+          {:error, gettext("That person isn't in this event.")}
       end
     end)
   end
@@ -275,7 +287,7 @@ defmodule CabWeb.EventRunController do
                 render(conn, :delete_event,
                   current: event,
                   name: event.name || state.engine_event["name"],
-                  page_title: gettext("%{club} - Delete spar", club: conn.assigns.club.name)
+                  page_title: gettext("%{club} - Delete event", club: conn.assigns.club.name)
                 )
 
               message ->
@@ -300,7 +312,7 @@ defmodule CabWeb.EventRunController do
         case Events.cancel(conn.assigns.current_user, event) do
           {:ok, _event} ->
             conn
-            |> put_flash(:info, gettext("Spar deleted."))
+            |> put_flash(:info, gettext("Event deleted."))
             |> redirect(to: ~p"/c/#{conn.assigns.club.uuid}/owner")
 
           {:error, :conflict, message} ->
@@ -373,7 +385,7 @@ defmodule CabWeb.EventRunController do
         case Events.reopen_event(conn.assigns.current_user, event) do
           :ok ->
             conn
-            |> put_flash(:info, gettext("Spar reopened. Finish it again when you are done."))
+            |> put_flash(:info, gettext("Event reopened. Finish it again when you are done."))
             |> redirect(to: back)
 
           {:error, :conflict, message} ->
@@ -394,7 +406,7 @@ defmodule CabWeb.EventRunController do
         case Events.finish(conn.assigns.current_user, event) do
           :ok ->
             conn
-            |> put_flash(:info, gettext("Spar finished."))
+            |> put_flash(:info, gettext("Event finished."))
             |> redirect(to: event_path(event.uuid))
 
           {:error, :conflict, message} ->

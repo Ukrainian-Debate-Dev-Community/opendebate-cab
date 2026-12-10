@@ -130,6 +130,9 @@ defmodule CabWeb.Router do
     post "/admin/head", AdminController, :change_head
     post "/admin/merge", AdminController, :merge
     post "/admin/clubs/:uuid/archive", AdminController, :archive
+    # a head asked for an event to be rated: the admin decides
+    post "/admin/events/:uuid/rated/approve", AdminController, :approve_rated
+    post "/admin/events/:uuid/rated/decline", AdminController, :decline_rated
     post "/admin/head-invitations/:id/resend", AdminController, :resend_head_invitation
     post "/admin/head-invitations/:id/cancel", AdminController, :cancel_head_invitation
 
@@ -211,6 +214,7 @@ defmodule CabWeb.Router do
     post "/schedule", EventRunController, :reschedule
     post "/reopen-registration", EventRunController, :reopen_registration
     post "/limit", EventRunController, :set_limit
+    post "/guests", EventRunController, :set_guests
     post "/signups", EventRunController, :add_person
     post "/signups/:participant_id/remove", EventRunController, :remove_signup
     post "/rooms", EventRunController, :make_rooms

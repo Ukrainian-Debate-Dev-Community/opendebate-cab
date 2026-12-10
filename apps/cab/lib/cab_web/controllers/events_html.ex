@@ -8,11 +8,10 @@ defmodule CabWeb.EventsHTML do
 
   embed_templates "events_html/*"
 
+  # three states; a row says the registration's own (open, full, closed)
   defp statuses,
     do: [
-      {"open", gettext("Registration open")},
-      {"full", gettext("Registration full")},
-      {"closed", gettext("Registration closed")},
+      {"upcoming", pgettext("event state", "Open")},
       {"running", gettext("Running")},
       {"finished", gettext("Finished")}
     ]

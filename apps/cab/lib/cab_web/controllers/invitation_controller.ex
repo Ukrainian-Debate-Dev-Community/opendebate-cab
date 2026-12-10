@@ -23,7 +23,7 @@ defmodule CabWeb.InvitationController do
           |> put_flash(
             :info,
             gettext("You are in %{event} at %{club}.",
-              event: event.name || gettext("the spar"),
+              event: event.name || gettext("the event"),
               club: event.club.name
             )
           )

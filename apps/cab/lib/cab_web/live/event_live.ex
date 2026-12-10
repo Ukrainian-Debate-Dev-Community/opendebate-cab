@@ -79,7 +79,7 @@ defmodule CabWeb.EventLive do
         # the event vanished (cancelled) or the engine is down -
         # back to the club page, which degrades gracefully
         socket
-        |> put_flash(:error, gettext("This spar is unavailable right now."))
+        |> put_flash(:error, gettext("This event is unavailable right now."))
         |> redirect(to: ~p"/c/#{club.uuid}")
     end
   end

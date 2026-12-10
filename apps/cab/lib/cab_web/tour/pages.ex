@@ -119,11 +119,13 @@ defmodule CabWeb.Tour.Pages do
     {CabWeb.NewEventHTML, :new,
      base(Demo.head(), nil, :public, %{
        clubs: [club],
+       # the head of one club opens events in it
+       only_club: club,
        formats: Cab.Format.all(),
-       values: %{"format" => "bp"},
+       values: %{"format" => "bp", "rated" => "no", "guests" => "yes"},
        club: club.uuid,
        errors: %{},
-       page_title: gettext("New spar")
+       page_title: gettext("New event")
      })}
   end
 

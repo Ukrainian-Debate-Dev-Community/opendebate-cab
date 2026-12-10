@@ -37,8 +37,8 @@
 
     <.stats>
       <:stat label={gettext("Members")}>{length(@members)}</:stat>
-      <:stat label={gettext("Club spars")}>{length(@recent)}</:stat>
-      <:stat :if={next_event(@recent)} label={gettext("Next spar")}>
+      <:stat label={gettext("Club events")}>{length(@recent)}</:stat>
+      <:stat :if={next_event(@recent)} label={gettext("Next event")}>
         <.local_time at={next_event(@recent).date} as={:short} />
       </:stat>
     </.stats>

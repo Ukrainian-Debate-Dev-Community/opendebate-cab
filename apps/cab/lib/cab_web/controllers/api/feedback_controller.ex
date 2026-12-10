@@ -27,7 +27,7 @@ defmodule CabWeb.Api.FeedbackController do
            Feedback.submit(conn.assigns.current_user, conn.assigns.event, room_id, attrs) do
       conn |> put_status(201) |> json(%{room_id: room_id, status: "sent"})
     else
-      :error -> {:error, gettext("That room is not part of this spar.")}
+      :error -> {:error, gettext("That room is not part of this event.")}
       error -> error
     end
   end

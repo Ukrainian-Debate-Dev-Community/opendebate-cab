@@ -207,7 +207,7 @@ defmodule Cab.Events.Draw do
   defp require_draftable(%{stage: stage}) when stage in [:signup, :closed], do: :ok
 
   defp require_draftable(_session),
-    do: {:error, :conflict, dgettext("errors", "The rooms are fixed once the spar runs.")}
+    do: {:error, :conflict, dgettext("errors", "The rooms are fixed once the event runs.")}
 
   defp parse_slot(slot, rooms, %Format{} = format) when is_binary(slot) do
     seats = Enum.map(1..format.seats, &Integer.to_string/1)
@@ -380,7 +380,7 @@ defmodule Cab.Events.Draw do
 
       cond do
         Enum.any?(judges ++ pids, &(not MapSet.member?(signed_ids, &1))) ->
-          {:error, %{rooms: dgettext("errors", "Someone placed in a room isn't in this spar.")}}
+          {:error, %{rooms: dgettext("errors", "Someone placed in a room isn't in this event.")}}
 
         judges ++ pids != Enum.uniq(judges ++ pids) ->
           {:error, %{rooms: dgettext("errors", "Someone is placed in two seats.")}}
@@ -518,7 +518,7 @@ defmodule Cab.Events.Draw do
            {:ok, rooms} <- EngineApi.list_rooms(actor, round_id) do
         cond do
           rooms == [] ->
-            {:error, dgettext("errors", "This spar has no rooms to delete.")}
+            {:error, dgettext("errors", "This event has no rooms to delete.")}
 
           Enum.any?(rooms, &(&1["status"] != "pending")) ->
             {:error, dgettext("errors", "Rooms can only be deleted before any ballot is in.")}

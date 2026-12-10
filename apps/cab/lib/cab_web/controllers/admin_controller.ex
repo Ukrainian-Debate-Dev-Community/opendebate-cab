@@ -4,7 +4,8 @@ defmodule CabWeb.AdminController do
   else gets a plain 404, the page does not exist for them). Club
   creation is ADMIN-ONLY: this form replaces the admin's need for
   `mix cab.seed_club` (the task stays for scripting). Change head
-  and archive live here too; archiving sets the gateway
+  and archive live here too, and the heads' requests to rate an event
+  (approving sets the engine's is_ranked); archiving sets the gateway
   `archived_at` flag only - the engine stays untouched.
 
   Admin is HTML-only by design: no API twins.
@@ -12,7 +13,7 @@ defmodule CabWeb.AdminController do
 
   use CabWeb, :controller
 
-  alias Cab.{Accounts, Clubs, HeadInvitations}
+  alias Cab.{Accounts, Clubs, Events, HeadInvitations}
   alias Cab.Clubs.{Club, HeadInvitation}
   alias CabWeb.Emails
 
@@ -168,6 +169,35 @@ defmodule CabWeb.AdminController do
     end
   end
 
+  # POST /admin/events/:uuid/rated/approve - the event counts toward
+  # ratings from now on (the engine first, then cab's row)
+  def approve_rated(conn, %{"uuid" => uuid}) do
+    with %Events.Event{} = event <- Events.get_by_uuid(uuid),
+         {:ok, event} <- Events.approve_rated(conn.assigns.current_user, event) do
+      conn
+      |> put_flash(:info, gettext("%{event} is rated.", event: event.name))
+      |> redirect(to: ~p"/admin")
+    else
+      nil -> conn |> CabWeb.ErrorHTML.respond(404)
+      {:error, :not_requested} -> bounce(conn, gettext("That event no longer asks to be rated."))
+      {:error, _} -> bounce(conn, gettext("Could not rate the event. Try again."))
+    end
+  end
+
+  # POST /admin/events/:uuid/rated/decline - it stays unrated
+  def decline_rated(conn, %{"uuid" => uuid}) do
+    with %Events.Event{} = event <- Events.get_by_uuid(uuid),
+         {:ok, event} <- Events.decline_rated(event) do
+      conn
+      |> put_flash(:info, gettext("%{event} stays unrated.", event: event.name))
+      |> redirect(to: ~p"/admin")
+    else
+      nil -> conn |> CabWeb.ErrorHTML.respond(404)
+      {:error, :not_requested} -> bounce(conn, gettext("That event no longer asks to be rated."))
+      {:error, _} -> bounce(conn, gettext("Could not decline. Try again."))
+    end
+  end
+
   # a refused new club comes back as typed, its errors on the fields
   defp refused_club(conn, params, changeset) do
     conn
@@ -193,6 +223,7 @@ defmodule CabWeb.AdminController do
         member_counts: Clubs.member_counts(Enum.map(clubs, & &1.id)),
         accounts: Accounts.list_accounts(),
         head_invitations: HeadInvitations.list_pending(),
+        rated_requests: Events.rated_requests(),
         page_title: gettext("Admin")
       ]
       |> Keyword.merge(assigns)

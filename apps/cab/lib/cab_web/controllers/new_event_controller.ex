@@ -1,9 +1,10 @@
 defmodule CabWeb.NewEventController do
   @moduledoc """
-  `/events/new` - a head opens a spar: the club first (any they head; an
-  admin any club), then its name, format, start and limit; the button
-  under the fields. Registration opens at once and the head lands on
-  the spar's Run.
+  `/events/new` - a head opens an event: the club first (any they head;
+  an admin any club), then its name, format, start and limit, and how
+  it runs - rated (a platform admin approves it; then no guests) or not,
+  and whether guests may register. The button under the fields.
+  Registration opens at once and the head lands on the event's Run.
   """
   use CabWeb, :controller
 
@@ -31,7 +32,8 @@ defmodule CabWeb.NewEventController do
          {:ok, scheduled_at} <- parse_schedule(conn, params),
          {:ok, name, limit} <- opening_fields(params),
          {:ok, format} <- opening_format(params["format"], head),
-         {:ok, event} <- Events.open(head, club, name, scheduled_at, limit, format) do
+         {:ok, event} <-
+           Events.open(head, club, name, scheduled_at, limit, format, settings(params)) do
       conn
       |> put_flash(:info, gettext("Event opened. Registration is open."))
       |> redirect(to: event_run_path(event.uuid))
@@ -52,7 +54,14 @@ defmodule CabWeb.NewEventController do
     end
   end
 
-  # the clubs this person may open a spar in
+  # rated asks an admin; a rated event takes no guests (the box is
+  # hidden then, and ignored here)
+  defp settings(params) do
+    rated = params["rated"] == "yes"
+    %{rated: rated, guests: not rated and params["guests"] == "yes"}
+  end
+
+  # the clubs this person may open an event in
   defp clubs(%{is_admin: true}), do: Clubs.list_clubs()
 
   defp clubs(user) do
@@ -86,13 +95,26 @@ defmodule CabWeb.NewEventController do
 
     render(conn, :new,
       clubs: clubs,
+      # a head of one club opens events in it: no choice to make
+      only_club:
+        case clubs do
+          [only] -> only
+          _several -> nil
+        end,
       formats: formats,
-      values: Map.put_new(values, "format", club_format(club, formats)),
+      values:
+        values
+        |> Map.put_new("format", club_format(club, formats))
+        |> default_settings(),
       club: if(club, do: club.uuid),
       errors: errors,
       page_title: gettext("New event")
     )
   end
+
+  # a new form: unrated, guests welcome; a refused one keeps what was sent
+  defp default_settings(%{"rated" => _} = values), do: values
+  defp default_settings(values), do: Map.merge(values, %{"rated" => "no", "guests" => "yes"})
 
   # the club's own format when it can be chosen now, else BP
   defp club_format(nil, _formats), do: "bp"

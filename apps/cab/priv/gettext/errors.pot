@@ -27,7 +27,7 @@ msgstr ""
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "A finished spar cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
+msgid "A finished event cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
 msgstr ""
 
 #: lib/cab/events/rooms.ex
@@ -35,14 +35,9 @@ msgstr ""
 msgid "A full ballot is %{count} scores: %{seats} for each team position 1 to %{teams}."
 msgstr ""
 
-#: lib/cab/links.ex
-#, elixir-autogen, elixir-format
-msgid "A tournament is rated: only people who sign in take part."
-msgstr ""
-
 #: lib/cab/accounts.ex
 #, elixir-autogen, elixir-format
-msgid "Both accounts took part in the same spar. Ask the club head to remove one of them from it first."
+msgid "Both accounts took part in the same event. Ask the club head to remove one of them from it first."
 msgstr ""
 
 #: lib/cab/links.ex
@@ -112,7 +107,7 @@ msgstr ""
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "Only a finished spar can be reopened."
+msgid "Only a finished event can be reopened."
 msgstr ""
 
 #: lib/cab/events/people.ex
@@ -122,7 +117,7 @@ msgstr ""
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "People signed up for this spar, so it cannot be deleted. Only a spar nobody signed up for can be."
+msgid "People signed up for this event, so it cannot be deleted. Only an event nobody signed up for can be."
 msgstr ""
 
 #: lib/cab/events/rooms.ex
@@ -192,7 +187,7 @@ msgstr ""
 
 #: lib/cab/events/draw.ex
 #, elixir-autogen, elixir-format
-msgid "Someone placed in a room isn't in this spar."
+msgid "Someone placed in a room isn't in this event."
 msgstr ""
 
 #: lib/cab/accounts.ex
@@ -234,12 +229,12 @@ msgstr ""
 
 #: lib/cab/events/support.ex
 #, elixir-autogen, elixir-format
-msgid "That person isn't in this spar."
+msgid "That person isn't in this event."
 msgstr ""
 
 #: lib/cab/events/rooms.ex
 #, elixir-autogen, elixir-format
-msgid "That room is not part of this spar."
+msgid "That room is not part of this event."
 msgstr ""
 
 #: lib/cab/events/draw.ex
@@ -279,12 +274,12 @@ msgstr ""
 
 #: lib/cab/events/draw.ex
 #, elixir-autogen, elixir-format
-msgid "The rooms are fixed once the spar runs."
+msgid "The rooms are fixed once the event runs."
 msgstr ""
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "The start time can only change before the spar starts."
+msgid "The start time can only change before the event starts."
 msgstr ""
 
 #: lib/cab/accounts.ex
@@ -297,6 +292,32 @@ msgstr ""
 msgid "This ballot doesn't match the room's draw."
 msgstr ""
 
+#: lib/cab/events/draw.ex
+#, elixir-autogen, elixir-format
+msgid "This event has no rooms to delete."
+msgstr ""
+
+#: lib/cab/events/lifecycle.ex
+#, elixir-autogen, elixir-format
+msgid "This event has rooms, so it cannot be deleted. Only an event nobody signed up for can be."
+msgstr ""
+
+#: lib/cab/events/people.ex
+#, elixir-autogen, elixir-format
+msgid "This event is finished, so its people stay on record."
+msgstr ""
+
+#: lib/cab/events/lifecycle.ex
+#: lib/cab/links.ex
+#, elixir-autogen, elixir-format
+msgid "This event is rated: only people who sign in take part."
+msgstr ""
+
+#: lib/cab/links.ex
+#, elixir-autogen, elixir-format
+msgid "This event takes only people who sign in."
+msgstr ""
+
 #: lib/cab/clubs.ex
 #, elixir-autogen, elixir-format
 msgid "This join request was already answered."
@@ -305,21 +326,6 @@ msgstr ""
 #: lib/cab/links.ex
 #, elixir-autogen, elixir-format
 msgid "This personal link cannot be claimed."
-msgstr ""
-
-#: lib/cab/events/draw.ex
-#, elixir-autogen, elixir-format
-msgid "This spar has no rooms to delete."
-msgstr ""
-
-#: lib/cab/events/lifecycle.ex
-#, elixir-autogen, elixir-format
-msgid "This spar has rooms, so it cannot be deleted. Only a spar nobody signed up for can be."
-msgstr ""
-
-#: lib/cab/events/people.ex
-#, elixir-autogen, elixir-format
-msgid "This spar is finished, so its people stay on record."
 msgstr ""
 
 #: lib/cab/events/rooms.ex
@@ -359,12 +365,7 @@ msgstr ""
 
 #: lib/cab/events/query.ex
 #, elixir-autogen, elixir-format
-msgid "Unknown kind: spar or tournament."
-msgstr ""
-
-#: lib/cab/events/query.ex
-#, elixir-autogen, elixir-format
-msgid "Unknown status: open, full, closed, running or finished."
+msgid "Unknown status: upcoming, open, full, closed, running or finished."
 msgstr ""
 
 #: lib/cab/text.ex
@@ -395,6 +396,11 @@ msgstr ""
 
 ## From Ecto.Changeset.validate_confirmation/3
 msgid "does not match confirmation"
+msgstr ""
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "guests is yes or no."
 msgstr ""
 
 ## From Ecto.Changeset.unique_constraint/3
@@ -444,6 +450,11 @@ msgid "must be less than %{number}"
 msgstr ""
 
 msgid "must be less than or equal to %{number}"
+msgstr ""
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "rated is yes or no."
 msgstr ""
 
 msgid "should be %{count} byte(s)"

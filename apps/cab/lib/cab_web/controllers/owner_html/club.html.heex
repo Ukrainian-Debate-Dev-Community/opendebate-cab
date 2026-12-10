@@ -9,7 +9,7 @@
     <:seg href={~p"/c/#{@club.uuid}"} quiet>{gettext("View as public")}</:seg>
     <:seg href={~p"/c/#{@club.uuid}/owner/form"}>{gettext("Registration form")}</:seg>
     <:seg href={~p"/events/new?#{[club: @club.uuid]}"} primary>
-      {gettext("Open new spar")}
+      {gettext("Open new event")}
     </:seg>
   </.chrome>
 
@@ -28,7 +28,7 @@
       href={event_run_path(@live.uuid)}
       link={gettext("Open")}
     >
-      {gettext("The current spar lives under Spars.")}
+      {gettext("The current event lives under Events.")}
     </.banner>
 
     <%!-- the profile and the club's spars beside it; a new spar opens on /events/new --%>

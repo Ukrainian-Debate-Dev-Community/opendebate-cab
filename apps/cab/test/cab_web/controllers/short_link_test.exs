@@ -70,7 +70,7 @@ defmodule CabWeb.ShortLinkTest do
     assert get(conn, "/signin") |> html_response(200)
   end
 
-  test "the spar page shows its short link", %{conn: conn, club: _club, event: event} do
+  test "the event page shows its short link", %{conn: conn, club: _club, event: event} do
     html = conn |> get(~p"/events/#{event.uuid}") |> html_response(200)
     assert html =~ ~s(id="event-short-link")
     assert html =~ "/#{code(event)}"

@@ -175,7 +175,7 @@ defmodule CabWeb.GuestLinksTest do
       stub_stage([])
 
       html = conn |> get(~p"/c/#{club.uuid}") |> html_response(200)
-      assert html =~ "No spars are open for registration right now."
+      assert html =~ "No events are open for registration right now."
       refute html =~ ~s(id="guest-register-form")
     end
 
@@ -288,7 +288,7 @@ defmodule CabWeb.GuestLinksTest do
       %{guest: guest, event: event, link: link}
     end
 
-    test "lands on the spar's You with the guest identity; removed and unknown codes are 404",
+    test "lands on the event's You with the guest identity; removed and unknown codes are 404",
          %{conn: conn, club: club, event: event, link: link} do
       stub_stage([guest_signup(41, nil)])
 
@@ -300,7 +300,7 @@ defmodule CabWeb.GuestLinksTest do
       # the spar's You: the personal-link note, registered, with Cancel
       html = conn |> get(you) |> html_response(200)
       assert html =~ ~s(id="you-personal-link")
-      assert html =~ "You are registered for this spar."
+      assert html =~ "You are registered for this event."
       assert html =~ club.name
 
       assert html =~
@@ -315,7 +315,7 @@ defmodule CabWeb.GuestLinksTest do
 
       # the spar page points the guest to their You
       page = conn |> get(~p"/events/#{event.uuid}") |> html_response(200)
-      assert page =~ "You are registered for this spar."
+      assert page =~ "You are registered for this event."
       assert page =~ ~s(href="/events/#{event.uuid}/you")
       refute page =~ "Cancel my registration"
 
@@ -660,7 +660,7 @@ defmodule CabWeb.GuestLinksTest do
       %{guest: guest, event: event, link: link}
     end
 
-    test "the chair guest's link opens the spar's You with the ballot; the form's post stays",
+    test "the chair guest's link opens the event's You with the ballot; the form's post stays",
          %{conn: conn, club: club, event: event, link: link} do
       test_pid = self()
 

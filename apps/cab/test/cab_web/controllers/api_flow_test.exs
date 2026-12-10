@@ -727,7 +727,7 @@ defmodule CabWeb.ApiFlowTest do
       |> delete(~p"/api/cab/v1/events/#{event.uuid}")
       |> json_response(409)
 
-    assert refused["error"] =~ "People signed up for this spar"
+    assert refused["error"] =~ "People signed up for this event"
 
     Agent.update(signups, fn _ -> [] end)
 

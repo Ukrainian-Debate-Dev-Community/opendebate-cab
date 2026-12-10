@@ -205,12 +205,14 @@ defmodule CabWeb.EventRows do
   def events_table(assigns) do
     ~H"""
     <.section id={@id} title={@title}>
+      <:action :if={@more} href={@more}>{@more_label}</:action>
       <div :if={@filter != []} class="pad">{render_slot(@filter)}</div>
       <.table id={@id <> "-list"} rows={@rows} empty={@empty}>
         <:col :let={row} label={gettext("Event")}>
           <.link navigate={event_path(row.event)}>{row.event.name || row.club.name}</.link>
           <.sub>
             {row.club.name} · {format_name(Cab.Format.of(row.event).key)}
+            <span :if={row.event.rated == "yes"}>&middot; {gettext("rated")}</span>
             <span :if={row.event.scheduled_at}>
               · <.local_time at={row.event.scheduled_at} as={:short} />
             </span>
@@ -246,9 +248,6 @@ defmodule CabWeb.EventRows do
           </button>
         </:col>
       </.table>
-      <div :if={@more} class="pad">
-        <.link navigate={@more}>{@more_label}</.link>
-      </div>
     </.section>
     """
   end
@@ -274,9 +273,9 @@ defmodule CabWeb.EventRows do
         if @registering.kind == :member,
           do:
             gettext(
-              "Your saved answers are filled in. Changes here are for this spar only; your defaults change on My page."
+              "Your saved answers are filled in. Changes here are for this event only; your defaults change on My page."
             ),
-          else: gettext("You register with your account; one registration per spar.")
+          else: gettext("You register with your account; one registration per event.")
       }
       errors={@registering.errors}
     >
@@ -296,7 +295,7 @@ defmodule CabWeb.EventRows do
       />
       <:submit note={
         gettext(
-          "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
+          "You appear in this event's list right away; the club head seats you as a speaker or the adjudicator."
         )
       }>
         {gettext("Register")}

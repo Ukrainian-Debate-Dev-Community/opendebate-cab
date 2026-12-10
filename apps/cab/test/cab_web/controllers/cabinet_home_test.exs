@@ -47,7 +47,7 @@ defmodule CabWeb.CabinetHomeTest do
     # the directory is /clubs: name, city, members, Next event words
     html = conn |> get(~p"/clubs") |> html_response(200)
     assert html =~ ~s(id="clubs-directory")
-    assert html =~ "Next spar"
+    assert html =~ "Next event"
     assert html =~ "Kyiv Debate Club"
     assert html =~ ~s(href="/c/#{club.uuid}")
     assert html =~ "not planned yet"
@@ -181,7 +181,7 @@ defmodule CabWeb.CabinetHomeTest do
 
     html = conn |> log_in(user) |> get(~p"/clubs") |> html_response(200)
 
-    assert html =~ "a spar is open"
+    assert html =~ "an event is open"
     assert html =~ ~s(href="/c/#{club.uuid}")
     # the club list: a Register button, no "registration open" words
     assert html =~
@@ -190,7 +190,7 @@ defmodule CabWeb.CabinetHomeTest do
     refute html =~ "registration open"
   end
 
-  test "My page lists past participations, rows linking to the spar page",
+  test "My page lists past participations, rows linking to the event page",
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 339})
     user = user_fixture(%{username: "bo", node_user_id: 344})
@@ -230,7 +230,7 @@ defmodule CabWeb.CabinetHomeTest do
     html = conn |> log_in(user) |> get(~p"/me") |> html_response(200)
 
     assert html =~ ~s(id="me-history")
-    refute html =~ "No spars debated yet."
+    refute html =~ "No events debated yet."
     assert html =~ "Kyiv Debate Club"
     assert html =~ "speaker"
     assert html =~ "won"
@@ -259,7 +259,7 @@ defmodule CabWeb.CabinetHomeTest do
     end)
   end
 
-  test "home's spars list the person's sign-ups across clubs, marked", %{conn: conn} do
+  test "home's events list the person's sign-ups across clubs, marked", %{conn: conn} do
     user = user_fixture(%{username: "vera", node_user_id: 344})
     head_a = user_fixture(%{node_user_id: 9})
     head_b = user_fixture(%{node_user_id: 10})

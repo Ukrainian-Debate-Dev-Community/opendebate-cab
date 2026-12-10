@@ -34,13 +34,13 @@ defmodule CabWeb.Ui do
 
   def spar_tabs(assigns) do
     ~H"""
-    <nav :if={@you or @run} class="spar-tabs" aria-label={gettext("Spar sections")}>
+    <nav :if={@you or @run} class="spar-tabs" aria-label={gettext("Event sections")}>
       <.link
         navigate={event_path(@spar)}
         aria-current={@active == :spar && "page"}
         id="spar-tab-spar"
       >
-        {gettext("Spar")}
+        {gettext("Event")}
       </.link>
       <.link
         :if={@you}

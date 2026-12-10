@@ -223,7 +223,7 @@ defmodule CabWeb.EightPagesTest do
       assert html =~ "Team points"
     end
 
-    test "an unknown spar is 404", %{conn: conn} do
+    test "an unknown event is 404", %{conn: conn} do
       assert_error_sent 404, fn -> get(conn, ~p"/events/#{Ecto.UUID.generate()}") end
       assert_error_sent 404, fn -> get(conn, ~p"/events/not-a-uuid") end
     end
@@ -334,7 +334,7 @@ defmodule CabWeb.EightPagesTest do
       assert html =~ "Total points"
       assert html =~ "Avg points"
       # every finished event at once, no event stepper
-      assert html =~ "All finished spars of"
+      assert html =~ "All finished events of"
       refute html =~ ~s(class="stepper")
 
       # NO wins/winrate/played strings anywhere on standings pages
@@ -466,7 +466,7 @@ defmodule CabWeb.EightPagesTest do
       refute old_html =~ "Newer Winner"
       # from the earlier one, > steps back to the latest
       assert old_html =~
-               ~r/<a[^>]*href="\/standings\/teams\?club=#{club.uuid}&amp;event=[^"]+"[^>]*aria-label="Later spar"/
+               ~r/<a[^>]*href="\/standings\/teams\?club=#{club.uuid}&amp;event=[^"]+"[^>]*aria-label="Later event"/
 
       # only teams go event by event
       speakers = conn |> get(~p"/standings/speakers?club=#{club.uuid}") |> html_response(200)
@@ -479,12 +479,12 @@ defmodule CabWeb.EightPagesTest do
       _open = event_fixture(fresh, engine_event_id: 50)
 
       html = conn |> get(~p"/standings/teams?club=#{fresh.uuid}") |> html_response(200)
-      assert html =~ "No finished spar yet."
+      assert html =~ "No finished event yet."
 
       stub(fn conn, _params -> Plug.Conn.send_resp(conn, 500, "boom") end)
 
       html = conn |> get(~p"/standings/teams?club=#{club.uuid}") |> html_response(200)
-      assert html =~ "No results for this spar yet."
+      assert html =~ "No results for this event yet."
     end
 
     test "an unknown tab is 404", %{conn: conn, club: club} do

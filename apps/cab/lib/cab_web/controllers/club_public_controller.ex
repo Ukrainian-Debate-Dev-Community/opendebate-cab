@@ -30,7 +30,7 @@ defmodule CabWeb.ClubPublicController do
       case {account(conn.assigns.current_user), state.stage} do
         {_viewer, stage} when stage != :signup ->
           conn
-          |> put_flash(:error, gettext("Registration is closed for this spar."))
+          |> put_flash(:error, gettext("Registration is closed for this event."))
           |> redirect(to: ~p"/c/#{club.uuid}")
 
         {nil, :signup} ->
@@ -261,8 +261,8 @@ defmodule CabWeb.ClubPublicController do
       Events.full?(event) ->
         %{base | kind: :full}
 
-      # a tournament is rated: signing in is the only way in
-      is_nil(user) and event.kind == "tournament" ->
+      # no guests here (always so when rated): signing in is the only way in
+      is_nil(user) and not event.guests ->
         %{base | kind: :signin}
 
       is_nil(user) ->

@@ -71,7 +71,7 @@ defmodule CabWeb.RoomLive do
 
       {:error, _message} ->
         socket
-        |> put_flash(:error, gettext("This spar is unavailable right now."))
+        |> put_flash(:error, gettext("This event is unavailable right now."))
         |> redirect(to: ~p"/c/#{club.uuid}")
     end
   end
@@ -81,7 +81,7 @@ defmodule CabWeb.RoomLive do
     %{event: event} = socket.assigns
 
     socket
-    |> put_flash(:info, gettext("The rooms were deleted. Back to the spar."))
+    |> put_flash(:info, gettext("The rooms were deleted. Back to the event."))
     |> redirect(to: event_path(event.uuid))
   end
 

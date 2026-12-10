@@ -343,7 +343,7 @@ defmodule CabWeb.ShellPagesTest do
       event |> Ecto.Changeset.change(finished_at: nil) |> Cab.Repo.update!()
 
       html = conn |> get(~p"/standings/teams") |> html_response(200)
-      assert html =~ "No finished spar yet."
+      assert html =~ "No finished event yet."
     end
   end
 end

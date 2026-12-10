@@ -18,9 +18,9 @@ defmodule CabWeb.EventsLiveTest do
     private =
       club_fixture(head, %{name: "Closed Club", is_private: true, engine_organisation_id: 4})
 
-    spar = event_fixture(club, name: "Thursday spar", engine_event_id: 11)
+    spar = event_fixture(club, name: "Thursday event", engine_event_id: 11)
     event_fixture(other, name: "Aussie night", format: "aus", engine_event_id: 17)
-    event_fixture(club, name: "Winter Cup", kind: "tournament", engine_event_id: 12)
+    event_fixture(club, name: "Winter Cup", rated: "yes", engine_event_id: 12)
     event_fixture(private, name: "Members night", engine_event_id: 13)
 
     event_fixture(club,
@@ -53,24 +53,39 @@ defmodule CabWeb.EventsLiveTest do
        %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/events")
 
-    for name <- ["Live night", "Thursday spar", "Aussie night", "Winter Cup", "Old night"],
+    for name <- ["Live night", "Thursday event", "Aussie night", "Winter Cup", "Old night"],
         do: assert(has_element?(view, "#events", name))
 
-    assert html =~ ~r/Live night.*Thursday spar.*Old night/s
+    assert html =~ ~r/Live night.*Thursday event.*Old night/s
     refute html =~ "Members night"
     refute html =~ ~s(id="events-running")
     assert has_element?(view, ~s(#sidenav a[href="/events"]))
     refute has_element?(view, ~s(#sidenav a[href="/tournaments"]))
   end
 
+  test "rated and guests filter the list, in the URL", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/events?rated=yes")
+    assert has_element?(view, "#events", "Winter Cup")
+    refute has_element?(view, "#events", "Thursday event")
+    assert has_element?(view, "#events", "rated")
+
+    {:ok, view, _html} = live(conn, ~p"/events?guests=no")
+    assert has_element?(view, "#events", "Winter Cup")
+    refute has_element?(view, "#events", "Thursday event")
+
+    {:ok, view, _html} = live(conn, ~p"/events?rated=no&guests=yes")
+    assert has_element?(view, "#events", "Thursday event")
+    refute has_element?(view, "#events", "Winter Cup")
+  end
+
   test "the search finds the event's or the club's name as one types, no reload",
        %{conn: conn, other: other} do
-    {:ok, view, _html} = live(conn, ~p"/events?status=open")
+    {:ok, view, _html} = live(conn, ~p"/events?status=upcoming")
 
     view |> element("#events-filters") |> render_change(%{"q" => "aussie", "club" => ""})
-    assert_patch(view, "/events?q=aussie&status=open")
+    assert_patch(view, "/events?q=aussie&status=upcoming")
     assert has_element?(view, "#events", "Aussie night")
-    refute has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Thursday event")
     assert has_element?(view, ~s(#events-filter-q[value="aussie"]))
 
     # picking a club keeps the search and the status
@@ -78,19 +93,19 @@ defmodule CabWeb.EventsLiveTest do
     |> element("#events-filters")
     |> render_change(%{"q" => "aussie", "club" => other.uuid})
 
-    assert_patch(view, "/events?club=#{other.uuid}&q=aussie&status=open")
+    assert_patch(view, "/events?club=#{other.uuid}&q=aussie&status=upcoming")
 
     # a pill patches the same page
     view |> element(~s(#events-filter-format a[href*="format=aus"])) |> render_click()
-    assert_patch(view, "/events?club=#{other.uuid}&format=aus&q=aussie&status=open")
+    assert_patch(view, "/events?club=#{other.uuid}&format=aus&q=aussie&status=upcoming")
 
     {:ok, view, _html} = live(conn, ~p"/events?q=other+club")
     assert has_element?(view, "#events", "Aussie night")
-    refute has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Thursday event")
 
     # LIKE's own characters are only text
     {:ok, view, _html} = live(conn, ~p"/events?q=%25")
-    refute has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Thursday event")
     assert render(view) =~ "Nothing matches these filters."
   end
 
@@ -98,22 +113,22 @@ defmodule CabWeb.EventsLiveTest do
        %{conn: conn, other: other} do
     {:ok, view, _html} = live(conn, ~p"/events?club=#{other.uuid}")
     assert has_element?(view, "#events", "Aussie night")
-    refute has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Thursday event")
     # a status link keeps the club; All drops only the status
     assert has_element?(
              view,
-             ~s(#events-filter-status a[href="/events?club=#{other.uuid}&status=open"])
+             ~s(#events-filter-status a[href="/events?club=#{other.uuid}&status=upcoming"])
            )
 
     assert has_element?(view, ~s(#events-filter-status a.on[href="/events?club=#{other.uuid}"]))
 
     {:ok, view, _html} = live(conn, ~p"/events?format=aus")
     assert has_element?(view, "#events", "Aussie night")
-    refute has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Thursday event")
 
     {:ok, view, _html} = live(conn, ~p"/events?status=finished")
     assert has_element?(view, "#events", "Old night")
-    refute has_element?(view, "#events", "Thursday spar")
+    refute has_element?(view, "#events", "Thursday event")
   end
 
   test "mine: only the events the person runs or attends", %{conn: conn, head: head} do
@@ -122,12 +137,12 @@ defmodule CabWeb.EventsLiveTest do
     {:ok, _view, html} =
       conn |> init_test_session(%{user_id: stranger.id}) |> live(~p"/events?mine=true")
 
-    refute html =~ "Thursday spar"
+    refute html =~ "Thursday event"
 
     {:ok, _view, html} =
       conn |> init_test_session(%{user_id: head.id}) |> live(~p"/events?mine=true")
 
-    assert html =~ "Thursday spar"
+    assert html =~ "Thursday event"
   end
 
   test "anyone with an account sees Register, member or not; visitors do not",
