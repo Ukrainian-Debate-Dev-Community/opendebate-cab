@@ -185,12 +185,12 @@ defmodule Cab.EngineApiTest do
       |> Plug.Conn.send_resp(403, ~s({"status":"fail","message":"nope"}))
     end)
 
-    assert {:error, "nope"} = EngineApi.get_event(9, 11)
+    assert {:error, "nope"} = EngineApi.list_rounds(9, 11)
   end
 
   test "transport errors become readable messages" do
     stub(fn conn, _params -> Req.Test.transport_error(conn, :econnrefused) end)
 
-    assert {:error, "Something went wrong, try again."} = EngineApi.get_event(9, 11)
+    assert {:error, "Something went wrong, try again."} = EngineApi.list_rounds(9, 11)
   end
 end
