@@ -248,7 +248,7 @@ defmodule CabWeb.EventRows do
         </:col>
       </.table>
       <div :if={@more} class="pad">
-        <.link navigate={@more}>{@more_label}</.link>
+        <.link navigate={@more} class="more">{@more_label}</.link>
       </div>
     </.section>
     """
