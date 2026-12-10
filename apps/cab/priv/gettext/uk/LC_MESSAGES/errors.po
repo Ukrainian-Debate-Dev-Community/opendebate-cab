@@ -379,8 +379,8 @@ msgstr "Невідомий формат."
 
 #: lib/cab/events/query.ex
 #, elixir-autogen, elixir-format
-msgid "Unknown status: open, full, closed, running or finished."
-msgstr "Невідомий стан: open, full, closed, running або finished."
+msgid "Unknown status: upcoming, open, full, closed, running or finished."
+msgstr "Невідомий стан: upcoming, open, full, closed, running або finished."
 
 #: lib/cab/text.ex
 #, elixir-autogen, elixir-format

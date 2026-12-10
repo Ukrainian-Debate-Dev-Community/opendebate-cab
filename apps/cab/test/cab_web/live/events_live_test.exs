@@ -80,10 +80,10 @@ defmodule CabWeb.EventsLiveTest do
 
   test "the search finds the event's or the club's name as one types, no reload",
        %{conn: conn, other: other} do
-    {:ok, view, _html} = live(conn, ~p"/events?status=open")
+    {:ok, view, _html} = live(conn, ~p"/events?status=upcoming")
 
     view |> element("#events-filters") |> render_change(%{"q" => "aussie", "club" => ""})
-    assert_patch(view, "/events?q=aussie&status=open")
+    assert_patch(view, "/events?q=aussie&status=upcoming")
     assert has_element?(view, "#events", "Aussie night")
     refute has_element?(view, "#events", "Thursday spar")
     assert has_element?(view, ~s(#events-filter-q[value="aussie"]))
@@ -93,11 +93,11 @@ defmodule CabWeb.EventsLiveTest do
     |> element("#events-filters")
     |> render_change(%{"q" => "aussie", "club" => other.uuid})
 
-    assert_patch(view, "/events?club=#{other.uuid}&q=aussie&status=open")
+    assert_patch(view, "/events?club=#{other.uuid}&q=aussie&status=upcoming")
 
     # a pill patches the same page
     view |> element(~s(#events-filter-format a[href*="format=aus"])) |> render_click()
-    assert_patch(view, "/events?club=#{other.uuid}&format=aus&q=aussie&status=open")
+    assert_patch(view, "/events?club=#{other.uuid}&format=aus&q=aussie&status=upcoming")
 
     {:ok, view, _html} = live(conn, ~p"/events?q=other+club")
     assert has_element?(view, "#events", "Aussie night")
@@ -117,7 +117,7 @@ defmodule CabWeb.EventsLiveTest do
     # a status link keeps the club; All drops only the status
     assert has_element?(
              view,
-             ~s(#events-filter-status a[href="/events?club=#{other.uuid}&status=open"])
+             ~s(#events-filter-status a[href="/events?club=#{other.uuid}&status=upcoming"])
            )
 
     assert has_element?(view, ~s(#events-filter-status a.on[href="/events?club=#{other.uuid}"]))

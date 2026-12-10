@@ -15,7 +15,7 @@ defmodule CabWeb.EventsLive do
 
   alias Cab.{Clubs, Events}
 
-  @statuses ~w(open full closed running finished)
+  @statuses ~w(upcoming running finished)
 
   @impl true
   def mount(_params, _session, socket) do

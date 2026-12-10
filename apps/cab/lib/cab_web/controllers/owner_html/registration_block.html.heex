@@ -105,24 +105,21 @@
   </.section>
 
   <.section title={gettext("Guests")}>
-    <p :if={Cab.Events.Event.rated?(@current)} class="pad mut" id="guests-rated">
-      {Cab.Links.no_guests_message(@current)}
-    </p>
-    <.form_for
-      :if={not Cab.Events.Event.rated?(@current)}
-      id="guests-form"
-      action={~p"/events/#{@current.uuid}/run/guests"}
-    >
+    <.form_for id="guests-form" action={~p"/events/#{@current.uuid}/run/guests"}>
       <:block
         name={:guests}
-        type={:check}
-        label={gettext("Guests may register")}
-        value={@current.guests}
+        type={:select}
+        disabled={Cab.Events.Event.rated?(@current)}
+        label={gettext("Who may register")}
+        value={if @current.guests, do: "yes", else: "no"}
+        options={[{gettext("Guests welcome"), "yes"}, {gettext("Sign-in only"), "no"}]}
         hint={
-          gettext("People without an account register by name; their results are not recorded.")
+          if Cab.Events.Event.rated?(@current),
+            do: Cab.Links.no_guests_message(@current),
+            else: gettext("Guests register by name; their results are not recorded.")
         }
       />
-      <:submit quiet>{gettext("Save")}</:submit>
+      <:submit quiet disabled={Cab.Events.Event.rated?(@current)}>{gettext("Save")}</:submit>
     </.form_for>
   </.section>
 <% end %>

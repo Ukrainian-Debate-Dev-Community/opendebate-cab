@@ -95,6 +95,12 @@ defmodule CabWeb.NewEventController do
 
     render(conn, :new,
       clubs: clubs,
+      # a head of one club opens events in it: no choice to make
+      only_club:
+        case clubs do
+          [only] -> only
+          _several -> nil
+        end,
       formats: formats,
       values:
         values

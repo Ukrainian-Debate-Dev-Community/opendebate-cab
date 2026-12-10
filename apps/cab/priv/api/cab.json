@@ -2646,6 +2646,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "upcoming",
                 "open",
                 "full",
                 "closed",
@@ -2653,7 +2654,7 @@
                 "finished"
               ]
             },
-            "description": "open and full take sign-ups (full: the limit is reached); closed: sign-ups closed, not started; running: rooms made; finished."
+            "description": "upcoming: not started yet (open, full or closed). open and full take sign-ups (full: the limit is reached); closed: sign-ups closed, not started; running: rooms made; finished."
           },
           {
             "name": "mine",

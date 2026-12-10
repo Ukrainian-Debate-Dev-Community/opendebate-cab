@@ -77,15 +77,20 @@ defmodule CabWeb.EventSettingsTest do
   defp only_event(club), do: Repo.get_by!(Event, club_id: club.id)
 
   describe "opening an event" do
-    test "the form offers rated or not, and the guests box for the unrated",
-         %{conn: conn, head: head} do
+    test "the form offers rated or not, and guests as pills that rated locks",
+         %{conn: conn, head: head, club: club} do
       html = conn |> log_in(head) |> get(~p"/events/new") |> html_response(200)
 
       assert html =~ ~s(data-switch="rated")
       assert html =~ ~s(name="rated" value="yes")
-      # the guests box belongs to the unrated group, ticked by default
-      assert html =~ ~s(data-group="no")
+      # guests welcome by default; rated switches the pills off on sign-in only
       assert html =~ ~r/name="guests" value="yes" checked/
+      assert html =~ ~s(data-off="yes")
+      assert html =~ ~s(data-off-value="no")
+      # one club headed: no club to choose, it is named instead
+      refute html =~ ~s(<select name="club")
+      assert html =~ ~s(name="club" value="#{club.uuid}")
+      assert html =~ "In #{club.name}."
     end
 
     test "unrated with guests, or unrated without", %{conn: conn, head: head, club: club} do
@@ -173,7 +178,7 @@ defmodule CabWeb.EventSettingsTest do
       assert Phoenix.Flash.get(saved.assigns.flash, :info) == "Guests may register."
       assert Repo.get!(Event, event.id).guests
 
-      post(conn, ~p"/events/#{event.uuid}/run/guests", %{})
+      post(conn, ~p"/events/#{event.uuid}/run/guests", %{"guests" => "no"})
       refute Repo.get!(Event, event.id).guests
     end
 
@@ -183,8 +188,10 @@ defmodule CabWeb.EventSettingsTest do
       conn = log_in(conn, head)
 
       page = conn |> get(~p"/events/#{event.uuid}/run") |> html_response(200)
-      refute page =~ ~s(id="guests-form")
-      assert page =~ ~s(id="guests-rated")
+      # in sight, muted and locked on sign-in only
+      assert page =~ ~s(id="guests-form")
+      assert page =~ ~r/<fieldset class="f-set" disabled/
+      assert page =~ "only people who sign in take part"
 
       refused = post(conn, ~p"/events/#{event.uuid}/run/guests", %{"guests" => "yes"})
       assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "only people who sign in"

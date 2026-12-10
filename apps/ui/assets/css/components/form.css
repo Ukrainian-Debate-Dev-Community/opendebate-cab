@@ -64,6 +64,10 @@
 .pills label:has(input:checked), .pills > a.on { background:var(--brand-fill); color:var(--on-brand); }
 /* a pills choice can open a text field for its own words while chosen */
 .pills-field { display:flex; flex-direction:column; gap:var(--sp-2); }
+/* a block switched off (form_for's `off`/`disabled`): in sight, muted, locked */
+.f-set { border:0; padding:0; margin:0; min-width:0; }
+.f-block.off .f-set { opacity:.5; }
+.f-block.off .f-set label, .f-block.off .f-set input { cursor:not-allowed; }
 .pills-other { display:none; max-width:22rem; }
 .pills-field:has(.pills input[value=other]:checked) .pills-other { display:block; }
 /* stacked checks */

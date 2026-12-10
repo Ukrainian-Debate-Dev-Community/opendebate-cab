@@ -1522,6 +1522,7 @@ msgid "Guest history"
 msgstr ""
 
 #: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
 #: lib/cab_web/controllers/owner_html/registration_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "Guests"
@@ -1530,12 +1531,6 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html.ex
 #, elixir-autogen, elixir-format
 msgid "Guests and members"
-msgstr ""
-
-#: lib/cab_web/controllers/new_event_html/new.html.heex
-#: lib/cab_web/controllers/owner_html/registration_block.html.heex
-#, elixir-autogen, elixir-format
-msgid "Guests may register"
 msgstr ""
 
 #: lib/cab_web/controllers/event_run_controller.ex
@@ -1553,7 +1548,19 @@ msgstr ""
 msgid "Guests only"
 msgstr ""
 
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Guests register by name; their results are not recorded."
+msgstr ""
+
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Guests register by name; their results are not recorded. A rated event takes only people who sign in."
+msgstr ""
+
 #: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "Guests welcome"
 msgstr ""
@@ -1640,6 +1647,11 @@ msgstr ""
 #: lib/cab_web/controllers/guest_link_html/claim.html.heex
 #, elixir-autogen, elixir-format
 msgid "If that guest was you, add their results to your account. They show on My page under your name, and this link stops working."
+msgstr ""
+
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "In %{club}. Registration opens as soon as you open the event."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/schedule_block.html.heex
@@ -2268,6 +2280,12 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgctxt "event state"
+msgid "Open"
+msgstr ""
+
 #: lib/cab_web/controllers/new_event_html/new.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open an event"
@@ -2393,12 +2411,6 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html/signups_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "People (%{count})"
-msgstr ""
-
-#: lib/cab_web/controllers/new_event_html/new.html.heex
-#: lib/cab_web/controllers/owner_html/registration_block.html.heex
-#, elixir-autogen, elixir-format
-msgid "People without an account register by name; their results are not recorded."
 msgstr ""
 
 #: lib/cab_web/controllers/account_html/show.html.heex
@@ -2627,11 +2639,6 @@ msgstr ""
 msgid "Registration cancelled."
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Registration closed"
-msgstr ""
-
 #: lib/cab_web/controllers/event_run_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Registration closed. Drag people into the rooms when ready."
@@ -2650,11 +2657,6 @@ msgstr ""
 msgid "Registration form preview"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Registration full"
-msgstr ""
-
 #: lib/cab_web/controllers/club_public_controller.ex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
 #: lib/cab_web/controllers/owner_html/event.html.heex
@@ -2665,11 +2667,6 @@ msgstr ""
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is full."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Registration open"
 msgstr ""
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
@@ -3076,6 +3073,8 @@ msgid "Sign-in methods"
 msgstr ""
 
 #: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "Sign-in only"
 msgstr ""
@@ -3221,13 +3220,13 @@ msgid "Starts at {time}"
 msgstr ""
 
 #: lib/cab_web/controllers/admin_html/show.html.heex
+#: lib/cab_web/controllers/events_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr ""
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
-#: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
@@ -3823,6 +3822,11 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html/members.html.heex
 #, elixir-autogen, elixir-format
 msgid "Who"
+msgstr ""
+
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Who may register"
 msgstr ""
 
 #: lib/cab_web/controllers/event_page_html/show.html.heex

@@ -8,11 +8,20 @@
       id="new-event-form"
       action={~p"/events"}
       title={gettext("Open an event")}
-      description={gettext("Registration opens as soon as you open the event.")}
+      description={
+        if @only_club,
+          do:
+            gettext("In %{club}. Registration opens as soon as you open the event.",
+              club: @only_club.name
+            ),
+          else: gettext("Registration opens as soon as you open the event.")
+      }
       errors={@errors}
       switch="rated"
+      hidden={if @only_club, do: [{"club", @only_club.uuid}], else: []}
     >
       <:block
+        :if={!@only_club}
         name={:club}
         type={:select}
         label={gettext("Club")}
@@ -67,12 +76,16 @@
       />
       <:block
         name={:guests}
-        type={:check}
-        group="no"
-        label={gettext("Guests may register")}
-        value={@values["guests"]}
+        type={:select}
+        off="yes"
+        off_value="no"
+        label={gettext("Guests")}
+        value={if @values["rated"] == "yes", do: "no", else: @values["guests"]}
+        options={[{gettext("Guests welcome"), "yes"}, {gettext("Sign-in only"), "no"}]}
         hint={
-          gettext("People without an account register by name; their results are not recorded.")
+          gettext(
+            "Guests register by name; their results are not recorded. A rated event takes only people who sign in."
+          )
         }
       />
       <:submit>{gettext("Open the event")}</:submit>

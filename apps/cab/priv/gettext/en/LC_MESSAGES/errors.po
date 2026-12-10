@@ -377,7 +377,7 @@ msgstr ""
 
 #: lib/cab/events/query.ex
 #, elixir-autogen, elixir-format
-msgid "Unknown status: open, full, closed, running or finished."
+msgid "Unknown status: upcoming, open, full, closed, running or finished."
 msgstr ""
 
 #: lib/cab/text.ex
