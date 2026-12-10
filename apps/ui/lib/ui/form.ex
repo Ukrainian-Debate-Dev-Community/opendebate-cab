@@ -68,6 +68,10 @@ defmodule Ui.Form do
   attr :enctype, :string, default: nil, doc: "multipart/form-data for a :file block"
   attr :logo, :string, default: nil, doc: "an image beside the head block (a logo)"
 
+  attr :remember, :string,
+    default: nil,
+    doc: "this browser remembers what was typed under this key and fills it in next time (ui.js)"
+
   attr :submit_event, :string,
     default: nil,
     doc: "a LiveView's phx-submit event instead of the POST"
@@ -138,6 +142,7 @@ defmodule Ui.Form do
       method={@verb}
       enctype={@enctype}
       data-switch={@switch}
+      data-remember={@remember}
       phx-submit={@submit_event}
     >
       <input type="hidden" name="_csrf_token" value={get_csrf_token()} />

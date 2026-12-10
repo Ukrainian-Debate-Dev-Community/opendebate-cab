@@ -388,6 +388,11 @@ msgstr "У кімнаті %{seats} місць (%{speakers} спікерів і �
 msgid "A spar moves through Check-in, Draw, Debates and Finished. Everyone is checked in: Daria goes to the Draw."
 msgstr "Засідання проходить етапи Чек-ін, Сітка, Дебати й Завершено. Усі на місці: Дарія переходить до сітки."
 
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "A tournament is rated: only people who sign in take part."
+msgstr "Турнір рейтинговий: у ньому беруть участь лише ті, хто увійшов в акаунт."
+
 #: lib/cab_web/controllers/seat_html/now.html.heex
 #, elixir-autogen, elixir-format
 msgid "A whole number from 1 to 10."

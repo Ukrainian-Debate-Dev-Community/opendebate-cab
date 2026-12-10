@@ -261,6 +261,7 @@ defmodule CabWeb.EventRows do
     ~H"""
     <.form_for
       id={@id}
+      remember={"club:" <> @registering.event.club.uuid}
       action={~p"/c/#{@registering.event.club.uuid}/register"}
       submit_event="register"
       hidden={[{"event", @registering.event.uuid}]}

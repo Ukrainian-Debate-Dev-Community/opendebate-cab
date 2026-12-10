@@ -195,6 +195,22 @@ defmodule CabWeb.ClubPublicHTML do
                 <.link href={~p"/l/#{done.link.code}"}>{gettext("Open your page for this spar")}</.link>
               </p>
             </div>
+          <% {:signin, nil} -> %>
+            <%!-- a tournament is rated: no guest option --%>
+            <div class="pad register-choice" id="register-signin">
+              <.link
+                class="btn-go"
+                id="register-signin-button"
+                href={
+                  ~p"/signin?#{[return_to: "/c/#{@club.uuid}?event=#{@registration.event.uuid}#register"]}"
+                }
+              >
+                {gettext("Sign in and register")}
+              </.link>
+              <p class="mut">
+                {gettext("A tournament is rated: only people who sign in take part.")}
+              </p>
+            </div>
           <% {:guest, nil} -> %>
             <%!-- signing in is the way in; one line below offers the spar as a
                  guest, its form opening from the highlighted words (open again
@@ -221,6 +237,7 @@ defmodule CabWeb.ClubPublicHTML do
                 {gettext("- your stats and rating won't be recorded.")}
               </summary>
               <CabWeb.RegistrationHTML.guest_form
+                remember={"club:" <> @club.uuid}
                 action={~p"/c/#{@club.uuid}/register"}
                 hidden={[{"event", @registration.event.uuid}]}
                 title={gettext("Register for %{event}", event: event_title(@registration.event))}
@@ -235,6 +252,7 @@ defmodule CabWeb.ClubPublicHTML do
           <% {kind, _done} when kind in [:member, :account] -> %>
             <.form_for
               id="register-form"
+              remember={"club:" <> @club.uuid}
               action={~p"/c/#{@club.uuid}/register"}
               hidden={[{"event", @registration.event.uuid}]}
               title={gettext("Register for %{event}", event: event_title(@registration.event))}

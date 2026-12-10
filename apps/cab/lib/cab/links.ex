@@ -234,7 +234,13 @@ defmodule Cab.Links do
   `{:answer, field_id} => message` for each refused answer), or
   `{:error, message}`.
   """
-  def register_guest(%Event{} = event, name, answer_params \\ nil) do
+  def register_guest(event, name, answer_params \\ nil)
+
+  # a tournament is rated: only signed-in debaters take part in it
+  def register_guest(%Event{kind: "tournament"}, _name, _answer_params),
+    do: {:error, dgettext("errors", "A tournament is rated: only people who sign in take part.")}
+
+  def register_guest(%Event{} = event, name, answer_params) do
     with {:ok, name, answers} <- validate_guest(event, name, answer_params),
          {:ok, guest} <- create_guest_user(name) do
       case Events.add_guest(event, name) do

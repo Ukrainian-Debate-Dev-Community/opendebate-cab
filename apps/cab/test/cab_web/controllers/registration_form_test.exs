@@ -421,6 +421,55 @@ defmodule CabWeb.RegistrationFormTest do
       refute signed_in =~ ~s(id="register-guest")
     end
 
+    test "a tournament is rated: signing in is the only way in, no guest", %{
+      conn: conn,
+      club: club,
+      member: member
+    } do
+      cup = event_fixture(club, engine_event_id: 11, kind: "tournament", name: "Winter Cup")
+      stub_stage([])
+
+      html = conn |> get(~p"/c/#{club.uuid}?event=#{cup.uuid}") |> html_response(200)
+      assert html =~ ~s(id="register-signin-button")
+      refute html =~ ~s(id="register-guest")
+      refute html =~ ~s(id="guest-register-form")
+      assert html =~ "only people who sign in take part"
+
+      # a guest form sent anyway is refused; nobody is made
+      refused =
+        conn
+        |> anon()
+        |> post(~p"/c/#{club.uuid}/register", %{
+          "event" => cup.uuid,
+          "name" => "Greta Guest",
+          "answers" => %{"email" => "greta@example.com"}
+        })
+        |> html_response(422)
+
+      assert refused =~ "only people who sign in take part"
+      assert Repo.all(Link) == []
+
+      # nor can the head add a guest by name
+      assert {:error, message} = Cab.Links.register_guest(cup, "Walk In")
+      assert message =~ "only people who sign in"
+
+      # an account registers as for any event
+      signed_in =
+        conn |> log_in(member) |> get(~p"/c/#{club.uuid}?event=#{cup.uuid}") |> html_response(200)
+
+      assert signed_in =~ ~s(id="register-form")
+    end
+
+    test "the browser remembers a club's registration answers (the forms carry its key)",
+         %{conn: conn, club: club, member: member} do
+      event_fixture(club, engine_event_id: 11)
+      stub_stage([])
+      key = ~s(data-remember="club:#{club.uuid}")
+
+      assert conn |> get(~p"/c/#{club.uuid}") |> html_response(200) =~ key
+      assert conn |> log_in(member) |> get(~p"/c/#{club.uuid}") |> html_response(200) =~ key
+    end
+
     test "guests see the club's fields after the name; members theirs, without e-mail",
          %{conn: conn, club: club, member: member} do
       {club, ids} = with_form(club)

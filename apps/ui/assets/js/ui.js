@@ -54,6 +54,49 @@ document.addEventListener("change", e => {
   form.querySelectorAll(".f-block[data-group]").forEach(b => { b.hidden = b.dataset.group !== e.target.value })
 })
 
+// remembered forms (form_for remember=key): what a person types stays in
+// THEIR browser only and fills the same form's empty fields next time - a
+// club asks the same questions at every spar. Never kept: hidden fields,
+// files, passwords, the CSRF and bot-check tokens.
+const REMEMBER = "ui-form:"
+const kept = el =>
+  el.name && !el.disabled && !/^(_|cf-)/.test(el.name) &&
+  !["hidden", "file", "password", "submit", "button"].includes(el.type) &&
+  !el.closest("[data-no-remember]")
+const saveForm = form => {
+  const data = {}
+  for (const el of form.elements) {
+    if (!kept(el)) continue
+    if (el.type === "checkbox" || el.type === "radio") {
+      if (el.checked) (data[el.name] ||= []).push(el.value)
+    } else if (el.value !== "") data[el.name] = [el.value]
+  }
+  try { localStorage.setItem(REMEMBER + form.dataset.remember, JSON.stringify(data)) } catch (_e) {}
+}
+const restoreForm = form => {
+  let data
+  try { data = JSON.parse(localStorage.getItem(REMEMBER + form.dataset.remember) || "null") } catch (_e) {}
+  if (!data) return
+  const groups = new Set()
+  for (const el of form.elements) {
+    if (!kept(el) || !(el.name in data)) continue
+    if (el.type === "checkbox" || el.type === "radio") {
+      // a group someone already chose in (the page's own values) stays
+      if (groups.has(el.name)) continue
+      const named = [...form.elements].filter(o => o.name === el.name)
+      if (named.some(o => o.checked)) { groups.add(el.name); continue }
+      named.forEach(o => { o.checked = data[el.name].includes(o.value) })
+      groups.add(el.name)
+    } else if (el.value === "") el.value = data[el.name][0]
+  }
+}
+const restoreForms = () => document.querySelectorAll("form[data-remember]").forEach(restoreForm)
+document.addEventListener("input", e => { if (e.target.form?.dataset.remember) saveForm(e.target.form) })
+document.addEventListener("change", e => { if (e.target.form?.dataset.remember) saveForm(e.target.form) })
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restoreForms)
+else restoreForms()
+window.addEventListener("phx:page-loading-stop", restoreForms)
+
 // image fields (Ui.Form :file): a chosen or dropped file shows at once,
 // before the form is saved; Remove dims the image it will take away
 const uploadOf = el => el.closest?.("[data-upload]")
