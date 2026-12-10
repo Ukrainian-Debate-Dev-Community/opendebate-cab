@@ -205,6 +205,7 @@ defmodule CabWeb.EventRows do
   def events_table(assigns) do
     ~H"""
     <.section id={@id} title={@title}>
+      <:action :if={@more} href={@more}>{@more_label}</:action>
       <div :if={@filter != []} class="pad">{render_slot(@filter)}</div>
       <.table id={@id <> "-list"} rows={@rows} empty={@empty}>
         <:col :let={row} label={gettext("Event")}>
@@ -247,9 +248,6 @@ defmodule CabWeb.EventRows do
           </button>
         </:col>
       </.table>
-      <div :if={@more} class="pad">
-        <.link navigate={@more} class="more">{@more_label}</.link>
-      </div>
     </.section>
     """
   end
