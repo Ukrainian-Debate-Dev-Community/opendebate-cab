@@ -49,6 +49,11 @@ msgstr "Завершене засідання не можна видалити: 
 msgid "A full ballot is %{count} scores: %{seats} for each team position 1 to %{teams}."
 msgstr "Повний бюлетень - це %{count} балів: по %{seats} на кожну позицію команди від 1 до %{teams}."
 
+#: lib/cab/links.ex
+#, elixir-autogen, elixir-format
+msgid "A tournament is rated: only people who sign in take part."
+msgstr "Турнір рейтинговий: у ньому беруть участь лише ті, хто увійшов в акаунт."
+
 #: lib/cab/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "Both accounts took part in the same spar. Ask the club head to remove one of them from it first."

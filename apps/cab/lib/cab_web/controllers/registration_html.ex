@@ -30,11 +30,13 @@ defmodule CabWeb.RegistrationHTML do
   attr :logo, :string, default: nil, doc: "the club's logo beside the title"
   attr :hidden, :list, default: [], doc: "extra hidden inputs as {name, value}"
   attr :menu, :list, default: [], doc: "other choices beside Register (dropdown_button/1 items)"
+  attr :remember, :string, default: nil, doc: "the browser remembers the answers under this key"
 
   def guest_form(assigns) do
     ~H"""
     <.form_for
       id="guest-register-form"
+      remember={@remember}
       action={@action}
       hidden={@hidden}
       title={@title}

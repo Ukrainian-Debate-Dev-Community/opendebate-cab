@@ -261,6 +261,10 @@ defmodule CabWeb.ClubPublicController do
       Events.full?(event) ->
         %{base | kind: :full}
 
+      # a tournament is rated: signing in is the only way in
+      is_nil(user) and event.kind == "tournament" ->
+        %{base | kind: :signin}
+
       is_nil(user) ->
         %{
           base
