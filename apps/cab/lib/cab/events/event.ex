@@ -2,16 +2,21 @@ defmodule Cab.Events.Event do
   use Ecto.Schema
   import Ecto.Changeset
 
-  # what the event is: a club's spar (one round) or a tournament
-  @kinds ~w(spar tournament)
+  # an event is an event: no kinds; its settings say how it runs
+  @rated ~w(no requested yes)
 
-  @doc "The kinds an event may be: spar, tournament."
-  def kinds, do: @kinds
+  @doc "An event's rating states: no, requested (a head asked), yes (an admin approved)."
+  def rated_states, do: @rated
 
   schema "events" do
     field :uuid, Ecto.UUID
-    # spar | tournament (the kind_known check); spars only, for now
-    field :kind, :string, default: "spar"
+    # counts toward ratings: no | requested | yes (the rated_known
+    # check). A head asks, a platform admin approves - then the
+    # engine's is_ranked is set (Cab.Events.approve_rated/2)
+    field :rated, :string, default: "no"
+    # guests may register; never while rated or asking to be (the
+    # guests_not_rated check)
+    field :guests, :boolean, default: true
     # engine owns the debate data; the gateway owns the registration
     # window (scheduled_at, signups_closed_at) and the lifecycle facts
     # it performs itself (below).
@@ -54,8 +59,10 @@ defmodule Cab.Events.Event do
     |> validate_required([:engine_event_id])
     |> validate_inclusion(:format, Cab.Format.keys())
     |> check_constraint(:format, name: :format_known)
-    |> validate_inclusion(:kind, @kinds)
-    |> check_constraint(:kind, name: :kind_known)
+    |> validate_inclusion(:rated, @rated)
+    |> check_constraint(:rated, name: :rated_known)
+    |> no_guests_when_rated()
+    |> check_constraint(:guests, name: :guests_not_rated)
     |> validate_limit()
     |> put_uuid()
     |> unique_constraint(:uuid)
@@ -66,6 +73,32 @@ defmodule Cab.Events.Event do
     event
     |> change(max_participants: max_participants)
     |> validate_limit()
+  end
+
+  @doc "A rating request decided by a platform admin: `rated` becomes yes or no."
+  def rated_changeset(event, rated) when rated in ~w(yes no) do
+    event
+    |> change(rated: rated)
+    |> validate_inclusion(:rated, @rated)
+    |> check_constraint(:rated, name: :rated_known)
+  end
+
+  @doc "The head lets guests register or not; a rated event never takes them."
+  def guests_changeset(event, guests?) when is_boolean(guests?) do
+    event
+    |> change(guests: guests?)
+    |> no_guests_when_rated()
+    |> check_constraint(:guests, name: :guests_not_rated)
+  end
+
+  @doc "Whether the event counts toward ratings or asks to (either way: no guests)."
+  def rated?(%{rated: rated}), do: rated in ~w(requested yes)
+
+  # a rated event (or one asking to be) takes signed-in people only
+  defp no_guests_when_rated(changeset) do
+    if get_field(changeset, :rated) in ~w(requested yes),
+      do: put_change(changeset, :guests, false),
+      else: changeset
   end
 
   # the field's value, changed or not: changeset/1 casts nothing

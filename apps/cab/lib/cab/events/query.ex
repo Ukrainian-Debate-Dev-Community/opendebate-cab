@@ -17,7 +17,7 @@ defmodule Cab.Events.Query do
   alias Cab.Links.Link
   alias Cab.Registrations.Registration
 
-  @statuses ~w(open full closed running finished)
+  @statuses ~w(upcoming open full closed running finished)
   @limit 50
   @limit_max 200
 
@@ -176,9 +176,11 @@ defmodule Cab.Events.Query do
   Events across clubs as `viewer` may see them (anonymous: nil) - a
   public club's events, and a private club's for its members (an admin
   sees all) - latest date first, each with its club and `status`.
-  Filters, all optional: `kind` (spar | tournament), `club` (a club
+  Filters, all optional: `rated` (yes: rated by an admin; no: not, a
+  request still pending included), `guests` (yes | no: whether guests
+  may register), `club` (a club
   uuid), `q` (words in the event's or the club's name), `format` (a
-  `Cab.Format` key: bp | aus), `status` (open | full | closed | running | finished, as
+  `Cab.Format` key: bp | aus), `status` (upcoming - not started -, or open | full | closed | running | finished, as
   `stage_of/1` and `full?/1` read the row), `mine` (true: events the
   viewer attends - registered, invited, on a personal link - or runs,
   as an approved head of the club), `limit` (1-#{@limit_max}, default
@@ -248,11 +250,20 @@ defmodule Cab.Events.Query do
 
   defp narrow(query, _key, value, _viewer) when value in [nil, ""], do: {:ok, query}
 
-  defp narrow(query, "kind", kind, _viewer) do
-    if kind in Event.kinds(),
-      do: {:ok, where(query, [event: e], e.kind == ^kind)},
-      else: {:error, dgettext("errors", "Unknown kind: spar or tournament.")}
-  end
+  defp narrow(query, "rated", "yes", _viewer),
+    do: {:ok, where(query, [event: e], e.rated == "yes")}
+
+  defp narrow(query, "rated", "no", _viewer),
+    do: {:ok, where(query, [event: e], e.rated != "yes")}
+
+  defp narrow(_query, "rated", _rated, _viewer),
+    do: {:error, dgettext("errors", "rated is yes or no.")}
+
+  defp narrow(query, "guests", yes_no, _viewer) when yes_no in ["yes", "no"],
+    do: {:ok, where(query, [event: e], e.guests == ^(yes_no == "yes"))}
+
+  defp narrow(_query, "guests", _guests, _viewer),
+    do: {:error, dgettext("errors", "guests is yes or no.")}
 
   defp narrow(query, "q", text, _viewer) when is_binary(text) do
     pattern = Core.Text.contains(text)
@@ -276,7 +287,9 @@ defmodule Cab.Events.Query do
     do: {:ok, where_status(query, status)}
 
   defp narrow(_query, "status", _status, _viewer),
-    do: {:error, dgettext("errors", "Unknown status: open, full, closed, running or finished.")}
+    do:
+      {:error,
+       dgettext("errors", "Unknown status: upcoming, open, full, closed, running or finished.")}
 
   defp narrow(query, "mine", mine, viewer) when mine in [true, "true"] do
     case viewer do
@@ -304,6 +317,10 @@ defmodule Cab.Events.Query do
     do: {:error, dgettext("errors", "Unknown filter: %{key}.", key: key)}
 
   # the same reading as status/1, in SQL, so limit counts the right rows
+  # not started yet: registration open, full or closed
+  defp where_status(query, "upcoming"),
+    do: where(query, [event: e], is_nil(e.started_at) and is_nil(e.finished_at))
+
   defp where_status(query, "finished"), do: where(query, [event: e], not is_nil(e.finished_at))
 
   defp where_status(query, "running"),

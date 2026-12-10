@@ -50,7 +50,7 @@
       <.filter_pills
         id="events-filter-status"
         name="status"
-        label={gettext("Status")}
+        label={gettext("State")}
         values={statuses()}
         filters={@filters}
         path={~p"/events"}
@@ -61,6 +61,24 @@
         name="format"
         label={gettext("Format")}
         values={formats()}
+        filters={@filters}
+        path={~p"/events"}
+        patch
+      />
+      <.filter_pills
+        id="events-filter-rated"
+        name="rated"
+        label={gettext("Rating")}
+        values={[{"yes", gettext("Rated")}, {"no", gettext("Not rated")}]}
+        filters={@filters}
+        path={~p"/events"}
+        patch
+      />
+      <.filter_pills
+        id="events-filter-guests"
+        name="guests"
+        label={gettext("Guests")}
+        values={[{"yes", gettext("Guests welcome")}, {"no", gettext("Sign-in only")}]}
         filters={@filters}
         path={~p"/events"}
         patch

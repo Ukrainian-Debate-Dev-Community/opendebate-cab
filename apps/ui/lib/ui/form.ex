@@ -43,7 +43,10 @@ defmodule Ui.Form do
   give each such block a `group` and name, as `switch`, the `:select`
   block that chooses between them; only the chosen group's blocks show,
   and choosing another pill swaps them in place (ui.js) - every field
-  is still sent.
+  is still sent. A block can instead be switched `off` by that choice:
+  while the switch has its `off` value it stays in sight, muted, its
+  choices locked on `off_value` and not sent; `disabled` keeps a block
+  off whatever the switch says.
 
   Server errors render per block: pass `errors` as a map of
   block-name => message; the failing block gets the amber border +
@@ -115,6 +118,9 @@ defmodule Ui.Form do
     attr :rows, :integer, doc: "a :longtext or :rich block's height in lines"
     attr :upload, :string, doc: "a :rich block's image upload address (none: no Image button)"
     attr :group, :string, doc: "shown only while the form's `switch` block has this value"
+    attr :off, :string, doc: "muted and locked while the form's `switch` block has this value"
+    attr :off_value, :string, doc: "the choice an `off` block shows while locked"
+    attr :disabled, :boolean, doc: "muted and locked, whatever the switch says"
   end
 
   slot :submit do
@@ -157,14 +163,21 @@ defmodule Ui.Form do
       </div>
       <div
         :for={block <- @block}
-        class={["f-block", @errors[block[:name]] && "err"]}
+        class={["f-block", @errors[block[:name]] && "err", off?(block, @shown) && "off"]}
         data-group={block[:group]}
+        data-off={block[:off]}
+        data-off-value={block[:off_value]}
         hidden={block[:group] && to_string(block[:group]) != @shown}
       >
         <label :if={block[:label]} class="q">
           {block[:label]} <span :if={block[:required]} class="req">*</span>
         </label>
-        {if block[:type] == :custom, do: render_slot(block), else: control(block)}
+        <fieldset :if={lockable?(block)} class="f-set" disabled={off?(block, @shown)}>
+          {if block[:type] == :custom, do: render_slot(block), else: control(block)}
+        </fieldset>
+        <%= if !lockable?(block) do %>
+          {if block[:type] == :custom, do: render_slot(block), else: control(block)}
+        <% end %>
         <div :if={@errors[block[:name]]} class="error">{@errors[block[:name]]}</div>
         <div :if={block[:hint] && !@errors[block[:name]]} class="hint">{block[:hint]}</div>
       </div>
@@ -191,6 +204,13 @@ defmodule Ui.Form do
     </form>
     """
   end
+
+  # a block that can be switched off renders its control in a fieldset,
+  # which the browser disables (and leaves unsent) as one
+  defp lockable?(block), do: block[:off] != nil or block[:disabled] == true
+
+  defp off?(block, shown),
+    do: block[:disabled] == true or (block[:off] != nil and to_string(block[:off]) == shown)
 
   # the value of the block named by `switch`: the group shown first
   defp switched(%{switch: nil}), do: nil

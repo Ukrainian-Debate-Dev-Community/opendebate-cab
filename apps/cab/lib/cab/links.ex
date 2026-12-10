@@ -218,6 +218,13 @@ defmodule Cab.Links do
   # Registration (the shared URL's POST and the head's issue-by-hand)
   # ---------------------------------------------------------------
 
+  @doc "Why an event takes no guests, for the person turned away."
+  def no_guests_message(event) do
+    if Event.rated?(event),
+      do: dgettext("errors", "This event is rated: only people who sign in take part."),
+      else: dgettext("errors", "This event takes only people who sign in.")
+  end
+
   @doc """
   Registers a guest for the event: a guest gateway user (generated
   username, the form's name as display name, NO oauth identity), an
@@ -236,9 +243,9 @@ defmodule Cab.Links do
   """
   def register_guest(event, name, answer_params \\ nil)
 
-  # a tournament is rated: only signed-in debaters take part in it
-  def register_guest(%Event{kind: "tournament"}, _name, _answer_params),
-    do: {:error, dgettext("errors", "A tournament is rated: only people who sign in take part.")}
+  # guests only where the event takes them (never in a rated one)
+  def register_guest(%Event{guests: false} = event, _name, _answer_params),
+    do: {:error, no_guests_message(event)}
 
   def register_guest(%Event{} = event, name, answer_params) do
     with {:ok, name, answers} <- validate_guest(event, name, answer_params),

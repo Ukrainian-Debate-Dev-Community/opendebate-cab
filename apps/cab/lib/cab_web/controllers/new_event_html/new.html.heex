@@ -8,10 +8,20 @@
       id="new-event-form"
       action={~p"/events"}
       title={gettext("Open an event")}
-      description={gettext("Registration opens as soon as you open the event.")}
+      description={
+        if @only_club,
+          do:
+            gettext("In %{club}. Registration opens as soon as you open the event.",
+              club: @only_club.name
+            ),
+          else: gettext("Registration opens as soon as you open the event.")
+      }
       errors={@errors}
+      switch="rated"
+      hidden={if @only_club, do: [{"club", @only_club.uuid}], else: []}
     >
       <:block
+        :if={!@only_club}
         name={:club}
         type={:select}
         label={gettext("Club")}
@@ -23,7 +33,7 @@
       <:block
         name={:name}
         type={:text}
-        label={gettext("Spar name")}
+        label={gettext("Event name")}
         maxlength={Cab.Events.max_lengths().name}
         value={@values["name"]}
         hint={gettext("Shown to members on the club page; defaults to the date.")}
@@ -40,7 +50,7 @@
         names={[:date, :time]}
         type={:datetime}
         label={gettext("Date and start time")}
-        hint={gettext("Optional — when the spar is planned to start, in your time zone.")}
+        hint={gettext("Optional — when the event is planned to start, in your time zone.")}
       />
       <:block
         name={:max_participants}
@@ -50,6 +60,32 @@
         value={@values["max_participants"]}
         hint={
           gettext("Optional — registration stops once this many people are in. Empty = no limit.")
+        }
+      />
+      <:block
+        name={:rated}
+        type={:select}
+        label={gettext("Rating")}
+        value={@values["rated"]}
+        options={[{gettext("Not rated"), "no"}, {gettext("Rated"), "yes"}]}
+        hint={
+          gettext(
+            "A rated event counts toward ratings once a platform admin approves it. Only people who sign in take part."
+          )
+        }
+      />
+      <:block
+        name={:guests}
+        type={:select}
+        off="yes"
+        off_value="no"
+        label={gettext("Guests")}
+        value={if @values["rated"] == "yes", do: "no", else: @values["guests"]}
+        options={[{gettext("Guests welcome"), "yes"}, {gettext("Sign-in only"), "no"}]}
+        hint={
+          gettext(
+            "Guests register by name; their results are not recorded. A rated event takes only people who sign in."
+          )
         }
       />
       <:submit>{gettext("Open the event")}</:submit>

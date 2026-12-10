@@ -742,6 +742,16 @@
                   "time": {
                     "type": "string",
                     "description": "HH:MM"
+                  },
+                  "rated": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "true asks a platform admin to rate the event; a rated event takes no guests."
+                  },
+                  "guests": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Guests may register (ignored when rated)."
                   }
                 }
               }
@@ -2569,20 +2579,33 @@
           "Events"
         ],
         "summary": "List events",
-        "description": "Events across clubs as the caller may see them: a public club's events, and a members-only club's for its members (anonymous callers see public clubs only). Latest date first. Reads cab's own records, never the engine; the Spars and Tournaments lists use it.",
+        "description": "Events across clubs as the caller may see them: a public club's events, and a members-only club's for its members (anonymous callers see public clubs only). Latest date first. Reads cab's own records, never the engine; the Events list uses it.",
         "parameters": [
           {
-            "name": "kind",
+            "name": "rated",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
               "enum": [
-                "spar",
-                "tournament"
+                "yes",
+                "no"
               ]
             },
-            "description": "Only spars or only tournaments."
+            "description": "yes: rated events (approved by a platform admin); no: the rest, a pending request included."
+          },
+          {
+            "name": "guests",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "description": "Whether guests may register."
           },
           {
             "name": "club",
@@ -2623,6 +2646,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "upcoming",
                 "open",
                 "full",
                 "closed",
@@ -2630,7 +2654,7 @@
                 "finished"
               ]
             },
-            "description": "open and full take sign-ups (full: the limit is reached); closed: sign-ups closed, not started; running: rooms made; finished."
+            "description": "upcoming: not started yet (open, full or closed). open and full take sign-ups (full: the limit is reached); closed: sign-ups closed, not started; running: rooms made; finished."
           },
           {
             "name": "mine",
@@ -4674,13 +4698,18 @@
             "type": "string",
             "format": "uuid"
           },
-          "kind": {
+          "rated": {
             "type": "string",
             "enum": [
-              "spar",
-              "tournament"
+              "no",
+              "requested",
+              "yes"
             ],
-            "description": "spar: a club's practice night, one round; tournament: several rounds."
+            "description": "Counts toward ratings: no; requested (the head asked, a platform admin decides); yes (approved)."
+          },
+          "guests": {
+            "type": "boolean",
+            "description": "Guests may register; never in a rated event (or one asking to be)."
           },
           "club_uuid": {
             "type": "string",
@@ -5067,12 +5096,18 @@
             "type": "string",
             "format": "uuid"
           },
-          "kind": {
+          "rated": {
             "type": "string",
             "enum": [
-              "spar",
-              "tournament"
-            ]
+              "no",
+              "requested",
+              "yes"
+            ],
+            "description": "Counts toward ratings: no; requested (the head asked, a platform admin decides); yes (approved)."
+          },
+          "guests": {
+            "type": "boolean",
+            "description": "Guests may register; never in a rated event (or one asking to be)."
           },
           "name": {
             "type": [

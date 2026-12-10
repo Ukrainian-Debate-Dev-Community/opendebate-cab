@@ -43,7 +43,7 @@
           {person_name(user)}
           <span>{gettext("registered user, will accept on their home page")}</span>
         </button>
-        <div :if={@suggestions.guest} class="guest-offer">
+        <div :if={@suggestions.guest && @current.guests} class="guest-offer">
           <button type="button" phx-click="add_guest" phx-value-name={@suggestions.guest}>
             {gettext("Add \"%{name}\" as a guest", name: @suggestions.guest)}
             <span>{gettext("not in cab")}</span>
@@ -51,7 +51,7 @@
           <p>{gettext("Send them their personal link from People.")}</p>
         </div>
         <.form
-          :if={email_only?(@query, @suggestions)}
+          :if={@current.guests && email_only?(@query, @suggestions)}
           for={%{}}
           id="add-guest-by-email"
           class="guest-offer by-email"
@@ -101,6 +101,25 @@
         }
       />
       <:submit quiet>{gettext("Save limit")}</:submit>
+    </.form_for>
+  </.section>
+
+  <.section title={gettext("Guests")}>
+    <.form_for id="guests-form" action={~p"/events/#{@current.uuid}/run/guests"}>
+      <:block
+        name={:guests}
+        type={:select}
+        disabled={Cab.Events.Event.rated?(@current)}
+        label={gettext("Who may register")}
+        value={if @current.guests, do: "yes", else: "no"}
+        options={[{gettext("Guests welcome"), "yes"}, {gettext("Sign-in only"), "no"}]}
+        hint={
+          if Cab.Events.Event.rated?(@current),
+            do: Cab.Links.no_guests_message(@current),
+            else: gettext("Guests register by name; their results are not recorded.")
+        }
+      />
+      <:submit quiet disabled={Cab.Events.Event.rated?(@current)}>{gettext("Save")}</:submit>
     </.form_for>
   </.section>
 <% end %>

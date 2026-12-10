@@ -23,7 +23,11 @@ defmodule Cab.Events.Lifecycle do
   `scheduled_at` is the optional planned start (UTC) - see
   `parse_schedule/2` for the form's date/time pair; `max_participants`
   the optional limit on sign-ups (`parse_participant_limit/1`);
-  `format` the debate format (a Cab.Format key, BP by default).
+  `format` the debate format (a Cab.Format key, BP by default);
+  `settings` how it runs: `:rated` (true asks a platform admin to rate
+  it - the engine's is_ranked waits for the approval) and `:guests`
+  (guests may register; never in a rated event). By default unrated,
+  guests welcome.
   """
   def open(
         %User{} = head,
@@ -31,7 +35,8 @@ defmodule Cab.Events.Lifecycle do
         name,
         scheduled_at \\ nil,
         max_participants \\ nil,
-        format \\ "bp"
+        format \\ "bp",
+        settings \\ %{}
       ) do
     with {:ok, name} <- check_name(name),
          name = name || "Club spar #{Date.utc_today()}",
@@ -46,7 +51,9 @@ defmodule Cab.Events.Lifecycle do
         name: engine_event["name"] || name,
         scheduled_at: scheduled_at,
         max_participants: max_participants,
-        format: format
+        format: format,
+        rated: if(settings[:rated], do: "requested", else: "no"),
+        guests: Map.get(settings, :guests, true)
       }
       |> Event.changeset()
       |> Repo.insert()
@@ -54,6 +61,53 @@ defmodule Cab.Events.Lifecycle do
       |> with_feedback_form(club)
     end
   end
+
+  @doc """
+  The head lets guests register, or stops new ones (those already in
+  stay). A rated event, or one asking to be, takes no guests:
+  `{:error, message}`.
+  """
+  def set_guests(%Event{} = event, guests?) when is_boolean(guests?) do
+    if guests? and Event.rated?(event) do
+      {:error, dgettext("errors", "This event is rated: only people who sign in take part.")}
+    else
+      event |> Event.guests_changeset(guests?) |> Repo.update() |> Support.notify(event)
+    end
+  end
+
+  @doc "Events whose heads asked for them to be rated, the oldest request first."
+  def rated_requests do
+    Repo.all(
+      from e in Event,
+        join: c in assoc(e, :club),
+        where: e.rated == "requested" and is_nil(c.archived_at),
+        order_by: [asc: e.inserted_at, asc: e.id],
+        preload: [club: c]
+    )
+  end
+
+  @doc """
+  A platform admin rates an event that asked to be: the engine's
+  is_ranked is set first, then cab's row says yes. `{:error, message}`
+  when the engine refuses, or `{:error, :not_requested}`.
+  """
+  def approve_rated(%User{} = admin, %Event{rated: "requested"} = event) do
+    with {:ok, actor} <- Support.actor_for(admin),
+         {:ok, _engine_event} <- EngineApi.rate_event(actor, event.engine_event_id, true) do
+      event |> Event.rated_changeset("yes") |> Repo.update()
+    end
+  end
+
+  def approve_rated(_admin, _event), do: {:error, :not_requested}
+
+  @doc """
+  A platform admin declines a request: the event stays unrated (guests
+  stay off until the head opens them again). The engine was never told.
+  """
+  def decline_rated(%Event{rated: "requested"} = event),
+    do: event |> Event.rated_changeset("no") |> Repo.update()
+
+  def decline_rated(_event), do: {:error, :not_requested}
 
   @doc """
   A typed event name, cleaned: `{:ok, name}`, `{:ok, nil}` when

@@ -49,11 +49,6 @@ msgstr "Завершене засідання не можна видалити: 
 msgid "A full ballot is %{count} scores: %{seats} for each team position 1 to %{teams}."
 msgstr "Повний бюлетень - це %{count} балів: по %{seats} на кожну позицію команди від 1 до %{teams}."
 
-#: lib/cab/links.ex
-#, elixir-autogen, elixir-format
-msgid "A tournament is rated: only people who sign in take part."
-msgstr "Турнір рейтинговий: у ньому беруть участь лише ті, хто увійшов в акаунт."
-
 #: lib/cab/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "Both accounts took part in the same spar. Ask the club head to remove one of them from it first."
@@ -311,6 +306,17 @@ msgstr "До цього акаунта вже прив'язано інший в�
 msgid "This ballot doesn't match the room's draw."
 msgstr "Цей белот не відповідає сітці кімнати."
 
+#: lib/cab/events/lifecycle.ex
+#: lib/cab/links.ex
+#, elixir-autogen, elixir-format
+msgid "This event is rated: only people who sign in take part."
+msgstr "Це подія з рейтингом: беруть участь лише ті, хто увійшов."
+
+#: lib/cab/links.ex
+#, elixir-autogen, elixir-format
+msgid "This event takes only people who sign in."
+msgstr "На цю подію реєструються лише ті, хто увійшов."
+
 #: lib/cab/clubs.ex
 #, elixir-autogen, elixir-format
 msgid "This join request was already answered."
@@ -373,13 +379,8 @@ msgstr "Невідомий формат."
 
 #: lib/cab/events/query.ex
 #, elixir-autogen, elixir-format
-msgid "Unknown kind: spar or tournament."
-msgstr "Невідомий вид: засідання або турнір."
-
-#: lib/cab/events/query.ex
-#, elixir-autogen, elixir-format
-msgid "Unknown status: open, full, closed, running or finished."
-msgstr "Невідомий стан: open, full, closed, running або finished."
+msgid "Unknown status: upcoming, open, full, closed, running or finished."
+msgstr "Невідомий стан: upcoming, open, full, closed, running або finished."
 
 #: lib/cab/text.ex
 #, elixir-autogen, elixir-format
@@ -399,6 +400,11 @@ msgstr "не може бути порожнім"
 
 msgid "does not match confirmation"
 msgstr "не збігається з підтвердженням"
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "guests is yes or no."
+msgstr "guests - це yes або no."
 
 msgid "has already been taken"
 msgstr "вже зайнято"
@@ -440,6 +446,11 @@ msgstr "має бути меншим за %{number}"
 
 msgid "must be less than or equal to %{number}"
 msgstr "має бути не більшим за %{number}"
+
+#: lib/cab/events/query.ex
+#, elixir-autogen, elixir-format
+msgid "rated is yes or no."
+msgstr "rated - це yes або no."
 
 msgid "should be %{count} byte(s)"
 msgid_plural "should be %{count} byte(s)"

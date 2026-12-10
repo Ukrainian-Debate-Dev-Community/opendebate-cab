@@ -174,6 +174,16 @@ msgstr[1] ""
 msgid "%{done} The e-mail could not be sent: send %{name} this link yourself: %{url}"
 msgstr ""
 
+#: lib/cab_web/controllers/admin_controller.ex
+#, elixir-autogen, elixir-format
+msgid "%{event} is rated."
+msgstr ""
+
+#: lib/cab_web/controllers/admin_controller.ex
+#, elixir-autogen, elixir-format
+msgid "%{event} stays unrated."
+msgstr ""
+
 #: lib/cab_web/club_profile.ex
 #: lib/cab_web/controllers/account_controller.ex
 #, elixir-autogen, elixir-format
@@ -365,6 +375,11 @@ msgstr ""
 msgid "A personal link"
 msgstr ""
 
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "A rated event counts toward ratings once a platform admin approves it. Only people who sign in take part."
+msgstr ""
+
 #: lib/cab_web/controllers/owner_html/rooms_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "A room seats %{seats} (%{speakers} speakers and an adjudicator), so the room count follows the sign-ups;"
@@ -373,11 +388,6 @@ msgstr ""
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format
 msgid "A spar moves through Check-in, Draw, Debates and Finished. Everyone is checked in: Daria goes to the Draw."
-msgstr ""
-
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "A tournament is rated: only people who sign in take part."
 msgstr ""
 
 #: lib/cab_web/controllers/seat_html/now.html.heex
@@ -615,6 +625,11 @@ msgstr ""
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "Ask the club head about the next spar."
+msgstr ""
+
+#: lib/cab_web/controllers/admin_html/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "Asked"
 msgstr ""
 
 #: lib/cab_web/tour.ex
@@ -1023,6 +1038,16 @@ msgstr ""
 msgid "Could not cancel the invitation. Try again."
 msgstr ""
 
+#: lib/cab_web/controllers/admin_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not decline. Try again."
+msgstr ""
+
+#: lib/cab_web/controllers/admin_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not rate the event. Try again."
+msgstr ""
+
 #: lib/cab_web/controllers/account_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not save the name."
@@ -1267,9 +1292,15 @@ msgstr ""
 msgid "Enter an e-mail address."
 msgstr ""
 
+#: lib/cab_web/controllers/admin_html/show.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
 msgid "Event"
+msgstr ""
+
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Event name"
 msgstr ""
 
 #: lib/cab_web/controllers/new_event_controller.ex
@@ -1490,9 +1521,21 @@ msgstr ""
 msgid "Guest history"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Guests"
+msgstr ""
+
 #: lib/cab_web/controllers/owner_html.ex
 #, elixir-autogen, elixir-format
 msgid "Guests and members"
+msgstr ""
+
+#: lib/cab_web/controllers/event_run_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Guests may register."
 msgstr ""
 
 #: lib/cab_web/tour.ex
@@ -1503,6 +1546,23 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html.ex
 #, elixir-autogen, elixir-format
 msgid "Guests only"
+msgstr ""
+
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Guests register by name; their results are not recorded."
+msgstr ""
+
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Guests register by name; their results are not recorded. A rated event takes only people who sign in."
+msgstr ""
+
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Guests welcome"
 msgstr ""
 
 #: lib/cab_web/components/layouts/app.html.heex
@@ -1587,6 +1647,11 @@ msgstr ""
 #: lib/cab_web/controllers/guest_link_html/claim.html.heex
 #, elixir-autogen, elixir-format
 msgid "If that guest was you, add their results to your account. They show on My page under your name, and this link stops working."
+msgstr ""
+
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "In %{club}. Registration opens as soon as you open the event."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/schedule_block.html.heex
@@ -2014,6 +2079,11 @@ msgstr ""
 msgid "No pending requests."
 msgstr ""
 
+#: lib/cab_web/controllers/home_html.ex
+#, elixir-autogen, elixir-format
+msgid "No rated events open for registration."
+msgstr ""
+
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
 msgid "No results for this spar yet."
@@ -2034,11 +2104,6 @@ msgstr ""
 msgid "No spars debated yet."
 msgstr ""
 
-#: lib/cab_web/controllers/home_html.ex
-#, elixir-autogen, elixir-format
-msgid "No spars open for registration."
-msgstr ""
-
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #, elixir-autogen, elixir-format
 msgid "No spars yet."
@@ -2046,7 +2111,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/home_html.ex
 #, elixir-autogen, elixir-format
-msgid "No tournaments open for registration."
+msgid "No unrated events open for registration."
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/responses.html.heex
@@ -2088,6 +2153,13 @@ msgstr ""
 #: lib/cab_web/controllers/guest_link_html/claim.html.heex
 #, elixir-autogen, elixir-format
 msgid "Not now"
+msgstr ""
+
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/home_html.ex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Not rated"
 msgstr ""
 
 #: lib/cab_web/controllers/event_page_html/room.html.heex
@@ -2185,6 +2257,11 @@ msgstr ""
 msgid "Only for an invitation: the name the e-mail greets."
 msgstr ""
 
+#: lib/cab_web/controllers/event_run_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Only people who sign in may register now."
+msgstr ""
+
 #: lib/cab_web/controllers/me_html/answers.html.heex
 #, elixir-autogen, elixir-format
 msgid "Only the club head sees your answers."
@@ -2200,6 +2277,12 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html/club.html.heex
 #: lib/cab_web/controllers/page_html/clubs.html.heex
 #, elixir-autogen, elixir-format
+msgid "Open"
+msgstr ""
+
+#: lib/cab_web/controllers/events_html.ex
+#, elixir-autogen, elixir-format
+msgctxt "event state"
 msgid "Open"
 msgstr ""
 
@@ -2255,7 +2338,7 @@ msgstr ""
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
 #, elixir-autogen, elixir-format
-msgid "Optional — when the spar is planned to start, in your time zone."
+msgid "Optional — when the event is planned to start, in your time zone."
 msgstr ""
 
 #: lib/cab_web/components/ui.ex
@@ -2465,6 +2548,24 @@ msgstr ""
 msgid "Ranked debates"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/home_html.ex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Rated"
+msgstr ""
+
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#, elixir-autogen, elixir-format
+msgid "Rating"
+msgstr ""
+
+#: lib/cab_web/controllers/admin_html/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "Rating requests"
+msgstr ""
+
 #: lib/cab_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Ready to submit."
@@ -2538,11 +2639,6 @@ msgstr ""
 msgid "Registration cancelled."
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Registration closed"
-msgstr ""
-
 #: lib/cab_web/controllers/event_run_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Registration closed. Drag people into the rooms when ready."
@@ -2561,11 +2657,6 @@ msgstr ""
 msgid "Registration form preview"
 msgstr ""
 
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Registration full"
-msgstr ""
-
 #: lib/cab_web/controllers/club_public_controller.ex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
 #: lib/cab_web/controllers/owner_html/event.html.heex
@@ -2576,11 +2667,6 @@ msgstr ""
 #: lib/cab_web/controllers/club_public_html.ex
 #, elixir-autogen, elixir-format
 msgid "Registration is full."
-msgstr ""
-
-#: lib/cab_web/controllers/events_html.ex
-#, elixir-autogen, elixir-format
-msgid "Registration open"
 msgstr ""
 
 #: lib/cab_web/controllers/new_event_html/new.html.heex
@@ -2803,6 +2889,7 @@ msgstr ""
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/me_html/answers.html.heex
 #: lib/cab_web/controllers/owner_html/club.html.heex
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
 #: lib/cab_web/controllers/owner_html/schedule_block.html.heex
 #, elixir-autogen, elixir-format
 msgid "Save"
@@ -2985,6 +3072,13 @@ msgstr ""
 msgid "Sign-in methods"
 msgstr ""
 
+#: lib/cab_web/controllers/events_html/index.html.heex
+#: lib/cab_web/controllers/new_event_html/new.html.heex
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Sign-in only"
+msgstr ""
+
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format
 msgid "Sign-ups reach Daria live - members, people she added by hand, guests with a personal link - and on the night she checks in who is here."
@@ -3039,11 +3133,6 @@ msgstr ""
 msgid "Spar finished."
 msgstr ""
 
-#: lib/cab_web/controllers/new_event_html/new.html.heex
-#, elixir-autogen, elixir-format
-msgid "Spar name"
-msgstr ""
-
 #: lib/cab_web/controllers/event_run_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Spar reopened. Finish it again when you are done."
@@ -3070,7 +3159,6 @@ msgstr ""
 msgid "Spar times show in this zone. cab keeps every time in UTC."
 msgstr ""
 
-#: lib/cab_web/controllers/home_html.ex
 #: lib/cab_web/controllers/me_html/show.html.heex
 #: lib/cab_web/controllers/standings_html/standings_body.html.heex
 #, elixir-autogen, elixir-format
@@ -3132,13 +3220,13 @@ msgid "Starts at {time}"
 msgstr ""
 
 #: lib/cab_web/controllers/admin_html/show.html.heex
+#: lib/cab_web/controllers/events_html/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr ""
 
 #: lib/cab_web/controllers/account_html/show.html.heex
 #: lib/cab_web/controllers/event_page_html/show.html.heex
-#: lib/cab_web/controllers/events_html/index.html.heex
 #: lib/cab_web/controllers/member_html/archive_section.html.heex
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
@@ -3213,6 +3301,11 @@ msgstr ""
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format
 msgid "Thanks for watching. Find a club to debate with, or sign in to see your own page."
+msgstr ""
+
+#: lib/cab_web/controllers/admin_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That event no longer asks to be rated."
 msgstr ""
 
 #: lib/cab_web/controllers/api/event_controller.ex
@@ -3585,11 +3678,6 @@ msgstr ""
 msgid "Tour"
 msgstr ""
 
-#: lib/cab_web/controllers/home_html.ex
-#, elixir-autogen, elixir-format
-msgid "Tournaments"
-msgstr ""
-
 #: lib/cab_web/tour.ex
 #, elixir-autogen, elixir-format
 msgid "Two teams have not rated their adjudicator yet. Finishing closes feedback, so Finish asks first."
@@ -3734,6 +3822,11 @@ msgstr ""
 #: lib/cab_web/controllers/owner_html/members.html.heex
 #, elixir-autogen, elixir-format
 msgid "Who"
+msgstr ""
+
+#: lib/cab_web/controllers/owner_html/registration_block.html.heex
+#, elixir-autogen, elixir-format
+msgid "Who may register"
 msgstr ""
 
 #: lib/cab_web/controllers/event_page_html/show.html.heex
@@ -4101,6 +4194,7 @@ msgstr ""
 msgid "debating — waiting for the ballot"
 msgstr ""
 
+#: lib/cab_web/controllers/admin_html/show.html.heex
 #: lib/cab_web/controllers/owner_html/members.html.heex
 #, elixir-autogen, elixir-format
 msgid "decline"
@@ -4293,6 +4387,16 @@ msgstr ""
 #: lib/cab_web/controllers/me_html.ex
 #, elixir-autogen, elixir-format
 msgid "quiet"
+msgstr ""
+
+#: lib/cab_web/controllers/admin_html/show.html.heex
+#, elixir-autogen, elixir-format
+msgid "rate"
+msgstr ""
+
+#: lib/cab_web/event_rows.ex
+#, elixir-autogen, elixir-format
+msgid "rated"
 msgstr ""
 
 #: lib/cab_web/components/ui.ex
