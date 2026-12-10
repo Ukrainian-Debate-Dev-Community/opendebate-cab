@@ -5,7 +5,7 @@ defmodule CabWeb.AdminHTML do
   embed_templates "admin_html/*"
 
   defp head_label(nil), do: "—"
-  defp head_label(user), do: user.name || user.username
+  defp head_label(user), do: person_name(user)
 
   defp club_options(clubs), do: Enum.map(clubs, &{&1.name, &1.uuid})
 

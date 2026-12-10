@@ -161,10 +161,28 @@ defmodule CabWeb.ClubProfileTest do
 
     view
     |> element("#clubs-filters")
-    |> render_change(%{"city" => "Lviv"})
+    |> render_change(%{"q" => "", "city" => "Lviv"})
 
     assert_patch(view, "/clubs?city=Lviv&format=aus")
     assert render(view) =~ "Lviv Debaters"
+
+    # the search finds the name or the city, any case, as one types
+    {:ok, view, _html} = live(conn, ~p"/clubs")
+
+    view
+    |> element("#clubs-filters")
+    |> render_change(%{"q" => " lviv ", "city" => ""})
+
+    assert_patch(view, "/clubs?q=lviv")
+    assert has_element?(view, "#clubs-directory", "Lviv Debaters")
+    refute has_element?(view, "#clubs-directory", club.name)
+    assert has_element?(view, ~s(#clubs-filter-q[value="lviv"]))
+
+    {:ok, view, _html} = live(conn, ~p"/clubs?q=debaters+lviv")
+    assert has_element?(view, "#clubs-directory", "Lviv Debaters")
+
+    {:ok, view, _html} = live(conn, ~p"/clubs?q=nowhere")
+    assert render(view) =~ "No club matches these filters."
   end
 
   test "GET /api/cab/v1/clubs lists every club that is not archived, public profile only",

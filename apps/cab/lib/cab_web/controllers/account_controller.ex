@@ -27,15 +27,17 @@ defmodule CabWeb.AccountController do
         |> redirect(to: ~p"/account")
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        case Cab.Text.first_error(changeset, [:name]) do
-          {:name, error} ->
+        case Cab.Text.first_error(changeset, [:name, :name_en]) do
+          {field, error} ->
+            label =
+              if field == :name_en,
+                do: gettext("Your name in English"),
+                else: gettext("Display name")
+
             conn
             |> put_status(422)
-            |> put_flash(
-              :error,
-              gettext("%{field}: %{error}", field: gettext("Display name"), error: error)
-            )
-            |> render_account(%{"name" => params["name"]}, %{name: error})
+            |> put_flash(:error, gettext("%{field}: %{error}", field: label, error: error))
+            |> render_account(Map.take(params, ["name", "name_en"]), %{field => error})
 
           nil ->
             conn
@@ -43,6 +45,47 @@ defmodule CabWeb.AccountController do
             |> render_account()
         end
     end
+  end
+
+  # POST /account/name - the name question answered; back where it was asked
+  def confirm_name(conn, params) do
+    case Accounts.confirm_name(conn.assigns.current_user, params) do
+      {:ok, _user} ->
+        conn |> put_flash(:info, gettext("Thank you - your name is saved.")) |> back()
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {field, error} =
+          Cab.Text.first_error(changeset, [:name, :name_en]) ||
+            {:name, gettext("Could not save the name.")}
+
+        label =
+          if field == :name_en, do: gettext("Your name in English"), else: gettext("Your name")
+
+        conn
+        |> put_flash(:error, gettext("%{field}: %{error}", field: label, error: error))
+        |> back()
+    end
+  end
+
+  # POST /account/name/keep - the name stays as it is, not asked again
+  def keep_name(conn, _params) do
+    {:ok, _user} = Accounts.keep_name(conn.assigns.current_user)
+    back(conn)
+  end
+
+  # the page the dialog was answered on (this site only), else home
+  defp back(conn) do
+    to =
+      with [referer | _] <- get_req_header(conn, "referer"),
+           %URI{host: host, path: "/" <> _ = path, query: query} <- URI.parse(referer),
+           true <- host in [nil, conn.host],
+           false <- String.starts_with?(path, "//") do
+        if query, do: path <> "?" <> query, else: path
+      else
+        _ -> ~p"/"
+      end
+
+    redirect(conn, to: to)
   end
 
   @providers ~w(github google)

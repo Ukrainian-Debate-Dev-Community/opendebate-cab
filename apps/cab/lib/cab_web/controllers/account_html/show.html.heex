@@ -18,6 +18,14 @@
           hint={gettext("Shown instead of your username on rosters and draws.")}
         />
         <:block
+          name={:name_en}
+          type={:text}
+          label={gettext("Your name in English")}
+          maxlength={Cab.Accounts.name_max()}
+          value={Map.get(@values, "name_en", @current_user.name_en)}
+          hint={gettext("Optional, in Latin letters - shown on pages in English.")}
+        />
+        <:block
           name={:time_zone}
           type={:select}
           label={gettext("Time zone")}

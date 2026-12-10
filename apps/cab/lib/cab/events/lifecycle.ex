@@ -312,7 +312,12 @@ defmodule Cab.Events.Lifecycle do
 
   # a finished event is the club's history: it stays
   defp require_unfinished(%Event{finished_at: %DateTime{}}),
-    do: {:error, :conflict, dgettext("errors", "A finished spar cannot be cancelled.")}
+    do:
+      {:error, :conflict,
+       dgettext(
+         "errors",
+         "A finished spar cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
+       )}
 
   defp require_unfinished(_session), do: :ok
 
@@ -325,7 +330,11 @@ defmodule Cab.Events.Lifecycle do
   an event with rooms (so maybe ballots) or sign-ups stays too.
   """
   def deletion_refusal(%{stage: :done}),
-    do: dgettext("errors", "A finished spar cannot be cancelled.")
+    do:
+      dgettext(
+        "errors",
+        "A finished spar cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
+      )
 
   def deletion_refusal(%{rooms: [_ | _]}),
     do:
@@ -358,7 +367,7 @@ defmodule Cab.Events.Lifecycle do
     result =
       with {:ok, actor} <- Support.owner_actor(head, Support.event_club(event)),
            {:ok, state} <- Live.state(event),
-           {:ok, _} <- EngineApi.update_round(actor, state.round["id"], %{status: "completed"}),
+           {:ok, _} <- complete_round(actor, state.round),
            {:ok, _} <-
              EngineApi.update_event(actor, event.engine_event_id, %{status: "completed"}) do
         Support.record(event,
@@ -372,6 +381,13 @@ defmodule Cab.Events.Lifecycle do
 
     Support.notify(result, event)
   end
+
+  # a reopened event's round stayed completed (see reopen_event/2): the
+  # engine refuses to complete it twice, so finishing again leaves it be
+  defp complete_round(_actor, %{"status" => "completed"} = round), do: {:ok, round}
+
+  defp complete_round(actor, round),
+    do: EngineApi.update_round(actor, round["id"], %{status: "completed"})
 
   @doc """
   REOPENS a finished event: the engine's event runs again and cab

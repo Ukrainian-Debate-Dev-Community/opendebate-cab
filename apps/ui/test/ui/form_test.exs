@@ -5,6 +5,45 @@ defmodule Ui.FormTest do
   import Phoenix.LiveViewTest
   import Ui.Form
 
+  test "an image field: the image or a placeholder, Choose or Change, Remove" do
+    assigns = %{}
+
+    empty =
+      rendered_to_string(~H"""
+      <.form_for action="/c" enctype="multipart/form-data">
+        <:block name={:logo} type={:file} label="Logo" />
+      </.form_for>
+      """)
+
+    assert empty =~ ~s(data-upload)
+    assert empty =~ ~r/<img[^>]*hidden[^>]*data-upload-img/
+    assert empty =~ "No image"
+    assert empty =~ "Choose image"
+    assert empty =~ ~s(accept="image/jpeg,image/png,image/webp")
+    assert empty =~ ~r/<input[^>]*type="file"[^>]*name="logo"/
+    refute empty =~ "data-upload-remove"
+
+    shown =
+      rendered_to_string(~H"""
+      <.form_for action="/c" enctype="multipart/form-data">
+        <:block
+          name={:logo}
+          type={:file}
+          label="Logo"
+          preview="/uploads/a.png"
+          preview_alt="The current logo"
+          remove="remove_logo"
+        />
+      </.form_for>
+      """)
+
+    assert shown =~ ~s(src="/uploads/a.png")
+    refute shown =~ ~r/<img[^>]*hidden/
+    assert shown =~ "Change image"
+    assert shown =~ ~r/<input[^>]*name="remove_logo"[^>]*data-upload-remove/
+    assert shown =~ "Remove image"
+  end
+
   test "form_for renders head, the block type inventory and the tinted submit" do
     assigns = %{}
 

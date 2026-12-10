@@ -98,13 +98,20 @@ defmodule CabWeb.HtmlTreesTest do
 
     html = conn |> log_in(head) |> get(~p"/c/#{club.uuid}/owner") |> html_response(200)
 
-    # the profile form with Save in the chrome
+    # the profile form with Save under it, not in the chrome (F6)
     assert html =~ ~s(id="club-profile-form")
     assert html =~ ~s(name="meeting_info")
     assert html =~ ~s(name="description")
     assert html =~ ~s(name="contacts")
-    assert html =~ ~s(form="club-profile-form")
-    assert html =~ "Save"
+    refute html =~ ~s(form="club-profile-form")
+
+    save =
+      html
+      |> LazyHTML.from_document()
+      |> LazyHTML.query(~s(#club-profile-form button[type="submit"]))
+      |> LazyHTML.text()
+
+    assert save =~ "Save"
 
     saved =
       conn
@@ -1757,7 +1764,7 @@ defmodule CabWeb.HtmlTreesTest do
       |> post(~p"/spars/#{event.uuid}/run/cancel")
 
     assert redirected_to(refused) == "/spars/#{event.uuid}/run"
-    assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "cannot be cancelled"
+    assert Phoenix.Flash.get(refused.assigns.flash, :error) =~ "cannot be deleted"
 
     # the empty spare: the page offers Delete (quiet), the confirm
     # step asks, the delete goes through

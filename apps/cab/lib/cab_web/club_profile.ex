@@ -46,7 +46,7 @@ defmodule CabWeb.ClubProfile do
   def audience_options, do: Enum.map(Club.audiences(), &{audience(&1), &1})
 
   @doc "The logo's path on cab, nil without one."
-  def logo_path(%{logo: logo}) when is_binary(logo), do: Cab.Uploads.path(logo)
+  def logo_path(%{logo: logo}) when is_binary(logo), do: Cab.Uploads.url(logo)
   def logo_path(_club), do: nil
 
   @doc "The logo's absolute address on cab (the API's logo_url), nil without one."
