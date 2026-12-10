@@ -545,14 +545,15 @@ input.pick { width:0.9375rem; height:0.9375rem; margin:0 var(--sp-2) 0 0; vertic
    sections by the viewer's part in it ---- */
 .pbody > .filters { margin-bottom:var(--stack); }
 /* registration: Sign in and register first; under it one line of
-   text offers the spar as a guest - only "as a guest" is highlighted */
+   text offers the spar as a guest - only "as a guest" stands out */
 .register-choice { display:flex; flex-direction:column; align-items:flex-start; gap:var(--sp-2); }
 .guest-option > summary { list-style:none; cursor:pointer; padding:0 var(--sp-5) var(--sp-4);
                           font-size:var(--step-m1); color:var(--muted); }
 .guest-option > summary::-webkit-details-marker { display:none; }
-.guest-option > summary mark { background:var(--brand-50); color:var(--brand-700); font-weight:750;
-                               padding:0 .3em; border-radius:var(--r-xs); }
-.guest-option > summary:hover mark { background:var(--brand-fill); color:var(--on-brand); }
+/* "as a guest" looks exactly like the section links (All the club's
+   spars): the brand colour, bold, underlined on hover */
+.guest-option > summary mark { background:none; color:var(--brand); font-weight:650; text-decoration:none; }
+.guest-option > summary:hover mark { text-decoration:underline; }
 .guest-option > summary:focus-visible { outline:var(--focus-ring); outline-offset:2px; }
 /* the once-only name question, over the page */
 .name-dialog { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:var(--sp-4);
