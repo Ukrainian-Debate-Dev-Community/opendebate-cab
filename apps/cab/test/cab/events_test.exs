@@ -364,7 +364,7 @@ defmodule Cab.EventsTest do
       event = event_fixture(club, engine_event_id: 11)
       stub(fn conn, _params -> state_stub(conn, [], [%{"id" => 71, "status" => "pending"}]) end)
 
-      assert {:error, :conflict, "The rooms are fixed once the spar runs."} =
+      assert {:error, :conflict, "The rooms are fixed once the event runs."} =
                Events.set_draft_rooms(event, 2)
     end
   end
@@ -582,7 +582,7 @@ defmodule Cab.EventsTest do
     assert {:error, %{rooms: message}} =
              Events.make_rooms(head, event, compose.(99, [[1, 2], [3, 4], [5, 6], [7, 999]]))
 
-    assert message =~ "isn't in this spar"
+    assert message =~ "isn't in this event"
 
     assert {:error, %{rooms: message}} =
              Events.make_rooms(head, event, compose.(99, [[1, 2], [3, 4], [5, 6], [7, 1]]))
@@ -710,7 +710,7 @@ defmodule Cab.EventsTest do
     assert :ok = Events.remove_signup(head, event, 42)
     assert_received {:deleted, "42", %{"id" => 9}}
 
-    assert {:error, "That person isn't in this spar."} =
+    assert {:error, "That person isn't in this event."} =
              Events.remove_signup(head, event, 77)
   end
 
@@ -801,7 +801,7 @@ defmodule Cab.EventsTest do
              Events.remove_signups(head, event, [42, 43, 43, 77])
 
     assert seated =~ "Seated is seated in a room"
-    assert missing == "That person isn't in this spar."
+    assert missing == "That person isn't in this event."
     assert_received {:deleted, "43"}
     refute_received {:deleted, _}
   end
@@ -844,7 +844,7 @@ defmodule Cab.EventsTest do
     refute_received {:deleted_room, _id}
 
     rooms_stub.([])
-    assert {:error, "This spar has no rooms to delete."} = Events.delete_rooms(head, event)
+    assert {:error, "This event has no rooms to delete."} = Events.delete_rooms(head, event)
   end
 
   test "editing a confirmed ballot: head only, unconfirm + replace + reconfirm, never wiped",
@@ -930,12 +930,12 @@ defmodule Cab.EventsTest do
     # one sign-up is enough to keep it
     Agent.update(world, fn _ -> {[signup], []} end)
     assert {:error, :conflict, message} = Events.cancel(head, event)
-    assert message =~ "People signed up for this spar"
+    assert message =~ "People signed up for this event"
 
     # rooms (and with them any ballot) keep it too
     Agent.update(world, fn _ -> {[signup], [%{"id" => 71, "status" => "confirmed"}]} end)
     assert {:error, :conflict, message} = Events.cancel(head, event)
-    assert message =~ "This spar has rooms"
+    assert message =~ "This event has rooms"
 
     refute_received :event_deleted
     assert Events.get_by_uuid(event.uuid)
@@ -1302,7 +1302,7 @@ defmodule Cab.EventsTest do
     assert {:error, %{scores: message}} = Events.submit_ballot(judge, event, 71, scores)
     assert message =~ "doesn't match the room's draw"
 
-    assert {:error, "That room is not part of this spar."} =
+    assert {:error, "That room is not part of this event."} =
              Events.submit_ballot(
                judge,
                event,
@@ -1415,7 +1415,7 @@ defmodule Cab.EventsTest do
     end)
 
     assert {:error, :conflict, message} = Events.reopen_event(head, reopened)
-    assert message =~ "Only a finished spar"
+    assert message =~ "Only a finished event"
   end
 
   test "finish completes round and event and records the winner verbatim",
@@ -1478,7 +1478,7 @@ defmodule Cab.EventsTest do
     assert Events.stage_of(recorded) == :done
   end
 
-  test "a reopened spar finishes again: its round stays completed, untouched",
+  test "a reopened event finishes again: its round stays completed, untouched",
        %{head: head, club: club} do
     event =
       event_fixture(club,

@@ -45,7 +45,7 @@ defmodule CabWeb.HomeHTML do
   defp inbox_text(%{kind: :make_draw}), do: gettext("Check people in and make the draw")
 
   defp inbox_text(%{kind: :finish}),
-    do: gettext("Every ballot and feedback is in - finish the spar")
+    do: gettext("Every ballot and feedback is in - finish the event")
 
   defp inbox_text(%{kind: :owed, counts: %{ballots: ballots, feedback: feedback}}) do
     [
@@ -54,8 +54,8 @@ defmodule CabWeb.HomeHTML do
     ]
     |> Enum.filter(& &1)
     |> case do
-      [] -> gettext("The spar is running")
-      owed -> gettext("The spar is running: %{owed}", owed: Enum.join(owed, ", "))
+      [] -> gettext("The event is running")
+      owed -> gettext("The event is running: %{owed}", owed: Enum.join(owed, ", "))
     end
   end
 

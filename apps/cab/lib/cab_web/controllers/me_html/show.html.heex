@@ -66,7 +66,7 @@
         {fixed(@stats["placements"]["win_rate_percentage"], 1)}%
       </:stat>
       <:stat label={gettext("My clubs")}>{length(@memberships)}</:stat>
-      <:stat label={gettext("Spars")}>{length(@history)}</:stat>
+      <:stat label={gettext("Events")}>{length(@history)}</:stat>
     </.stats>
     <p :if={!@stats} class="mut">
       {gettext("No logged debates yet — stats appear after your first scored round.")}
@@ -76,8 +76,8 @@
       <div class="stack">
         <.feedback_on_me blocks={@feedback_on_me} />
         <.section title={gettext("History")}>
-          <.table id="me-history" rows={@history} empty={gettext("No spars debated yet.")}>
-            <:col :let={row} label={gettext("Spar")}>
+          <.table id="me-history" rows={@history} empty={gettext("No events debated yet.")}>
+            <:col :let={row} label={gettext("Event")}>
               <.link href={event_path(row.event_uuid)}>
                 <.local_time at={row.date} as={:date} />
               </.link>
@@ -113,7 +113,7 @@
                   do: ", #{m.club.city}"}
               </.sub>
             </:col>
-            <:col :let={m} label={gettext("Next spar")} class="st">
+            <:col :let={m} label={gettext("Next event")} class="st">
               <%= cond do %>
                 <% m.status != "approved" -> %>
                   —

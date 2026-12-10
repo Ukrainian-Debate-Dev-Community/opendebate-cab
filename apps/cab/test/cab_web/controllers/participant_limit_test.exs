@@ -103,7 +103,7 @@ defmodule CabWeb.ParticipantLimitTest do
     end
   end
 
-  test "the spars list shows a full event; home, open for registration only, does not",
+  test "the events list shows a full event; home, open for registration only, does not",
        %{conn: conn, club: club} do
     event_fixture(club, name: "Packed night", max_participants: 2, signups_count: 2)
 
@@ -115,7 +115,7 @@ defmodule CabWeb.ParticipantLimitTest do
   end
 
   describe "the head" do
-    test "sets and clears the limit on the spar page", %{conn: conn, head: head, club: club} do
+    test "sets and clears the limit on the event page", %{conn: conn, head: head, club: club} do
       event = event_fixture(club)
       engine(4)
       conn = log_in(conn, head)

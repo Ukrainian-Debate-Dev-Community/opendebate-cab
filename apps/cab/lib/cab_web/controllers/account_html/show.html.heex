@@ -34,7 +34,7 @@
             {gettext("This device's time zone"), ""}
             | Enum.map(Cab.Accounts.time_zones(), &{&1, &1})
           ]}
-          hint={gettext("Spar times show in this zone. cab keeps every time in UTC.")}
+          hint={gettext("Event times show in this zone. cab keeps every time in UTC.")}
         />
       </.form_for>
       <div class="pad">
@@ -51,7 +51,7 @@
         action={~p"/account/claim"}
         description={
           gettext(
-            "Debated as a guest? Paste that spar's personal link to move its results onto this account."
+            "Debated as a guest? Paste that event's personal link to move its results onto this account."
           )
         }
       >

@@ -401,7 +401,7 @@ defmodule CabWeb.RegistrationFormTest do
 
       # what cab keeps and why, behind the ? beside the title
       help = page |> LazyHTML.query("#register-data") |> LazyHTML.text()
-      assert help =~ "only what running the spar needs"
+      assert help =~ "only what running the event needs"
       assert help =~ "No advertising, no tracking"
       assert query.(~s(#register-data a[href="/policy"])) == 1
 
@@ -654,7 +654,7 @@ defmodule CabWeb.RegistrationFormTest do
         assert email.text_body =~ "Hello Greta Guest"
 
         assert email.text_body =~
-                 "registered for Guest night at #{club.name}. The spar is on 2026-11-05."
+                 "registered for Guest night at #{club.name}. The event is on 2026-11-05."
 
         assert email.text_body =~ "/l/#{link.code}"
       end)

@@ -59,7 +59,7 @@ defmodule CabWeb.OwnerHTML do
 
     Enum.join(
       [
-        event.name || gettext("Spar"),
+        event.name || gettext("Event"),
         date,
         stage_words(Cab.Events.stage_of(event))
       ],

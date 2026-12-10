@@ -8,7 +8,7 @@
   <.chrome
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
-      {gettext("Spar"), event_path(@event.uuid)}
+      {gettext("Event"), event_path(@event.uuid)}
     ]}
     here={gettext("Ballot %{room}", room: room_label(@room))}
   >

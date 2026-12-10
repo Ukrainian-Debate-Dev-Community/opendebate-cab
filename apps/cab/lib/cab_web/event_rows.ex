@@ -273,9 +273,9 @@ defmodule CabWeb.EventRows do
         if @registering.kind == :member,
           do:
             gettext(
-              "Your saved answers are filled in. Changes here are for this spar only; your defaults change on My page."
+              "Your saved answers are filled in. Changes here are for this event only; your defaults change on My page."
             ),
-          else: gettext("You register with your account; one registration per spar.")
+          else: gettext("You register with your account; one registration per event.")
       }
       errors={@registering.errors}
     >
@@ -295,7 +295,7 @@ defmodule CabWeb.EventRows do
       />
       <:submit note={
         gettext(
-          "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
+          "You appear in this event's list right away; the club head seats you as a speaker or the adjudicator."
         )
       }>
         {gettext("Register")}

@@ -9,31 +9,31 @@
     crumbs={[
       {@club.name, ~p"/c/#{@club.uuid}"},
       {gettext("Club"), ~p"/c/#{@club.uuid}/owner"},
-      {@name || gettext("Spar"), event_run_path(@current.uuid)}
+      {@name || gettext("Event"), event_run_path(@current.uuid)}
     ]}
-    here={gettext("Delete spar")}
+    here={gettext("Delete event")}
   >
     <:seg href={event_run_path(@current.uuid)}>
-      {gettext("Keep the spar")}
+      {gettext("Keep the event")}
     </:seg>
   </.chrome>
 
   <div class="pbody">
-    <.page_head kicker={gettext("Delete spar")} title={@name || gettext("Spar")} />
+    <.page_head kicker={gettext("Delete event")} title={@name || gettext("Event")} />
 
     <div class="narrow">
-      <.section title={gettext("Delete spar")}>
+      <.section title={gettext("Delete event")}>
         <.form_for
           id="delete-event-form"
           action={~p"/events/#{@current.uuid}/run/cancel"}
-          title={gettext("Delete %{event}?", event: @name || gettext("this spar"))}
+          title={gettext("Delete %{event}?", event: @name || gettext("this event"))}
           description={
             gettext(
-              "Nobody has signed up, so the spar can go: it disappears from the club, and its registration link and short link stop working. This cannot be undone."
+              "Nobody has signed up, so the event can go: it disappears from the club, and its registration link and short link stop working. This cannot be undone."
             )
           }
         >
-          <:submit quiet>{gettext("Delete spar")}</:submit>
+          <:submit quiet>{gettext("Delete event")}</:submit>
         </.form_for>
       </.section>
     </div>

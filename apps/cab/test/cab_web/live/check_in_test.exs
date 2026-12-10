@@ -136,7 +136,7 @@ defmodule CabWeb.CheckInTest do
     assert html =~ ~s(class="chip absent")
   end
 
-  test "only the head checks in, and not once the spar is finished",
+  test "only the head checks in, and not once the event is finished",
        %{member: member, head: head, event: event} do
     assert {:error, :forbidden} = Events.check_in(member, event, [1], true)
 

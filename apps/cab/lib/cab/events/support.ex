@@ -21,7 +21,7 @@ defmodule Cab.Events.Support do
 
   def find_participant(participants, participant_id) do
     case Enum.find(participants, &(&1["id"] == participant_id)) do
-      nil -> {:error, dgettext("errors", "That person isn't in this spar.")}
+      nil -> {:error, dgettext("errors", "That person isn't in this event.")}
       participant -> {:ok, participant}
     end
   end

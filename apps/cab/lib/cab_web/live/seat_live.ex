@@ -60,7 +60,7 @@ defmodule CabWeb.SeatLive do
 
       {:error, _message} ->
         socket
-        |> put_flash(:error, gettext("This spar is unavailable right now."))
+        |> put_flash(:error, gettext("This event is unavailable right now."))
         |> redirect(to: ~p"/c/#{club.uuid}")
     end
   end

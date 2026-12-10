@@ -57,7 +57,7 @@ defmodule CabWeb.MePageTest do
     assert html =~ "First places"
     refute html =~ "27.3%"
     assert html =~ ~s(id="me-history")
-    assert html =~ "No spars debated yet."
+    assert html =~ "No events debated yet."
     # the global sidenav lights My page
     assert html =~ ">My page<"
   end

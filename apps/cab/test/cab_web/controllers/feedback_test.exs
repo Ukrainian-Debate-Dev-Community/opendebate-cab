@@ -265,7 +265,7 @@ defmodule CabWeb.FeedbackTest do
 
       Agent.update(engine, &%{&1 | status: "confirmed"})
 
-      assert {:error, :conflict, "The spar is finished, so feedback is closed."} =
+      assert {:error, :conflict, "The event is finished, so feedback is closed."} =
                Feedback.submit(anna, finish(event, engine), 71, form("8", "7", "Too late."))
 
       refute_received {:feedback_sent, _, _}
@@ -363,7 +363,7 @@ defmodule CabWeb.FeedbackTest do
                "/events/#{event.uuid}/run"
     end
 
-    test "the spar page points a team member to their You, not to a form",
+    test "the event page points a team member to their You, not to a form",
          %{conn: conn, club: _club, event: event, anna: anna, greta: greta} do
       page = ~p"/events/#{event.uuid}"
 

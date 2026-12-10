@@ -175,7 +175,7 @@ defmodule CabWeb.RequiredFieldsTest do
       conn |> post(~p"/events", %{"club" => club.uuid, "name" => " ​ "})
 
       assert [%Event{name: name}] = Repo.all(Event)
-      assert name == "Club spar #{Date.utc_today()}"
+      assert name == "Event #{Date.utc_today()}"
     end
   end
 

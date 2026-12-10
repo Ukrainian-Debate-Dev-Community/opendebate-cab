@@ -6,7 +6,7 @@
       </:col>
       <:col :let={row} label={gettext("City")}>{row.club.city || "—"}</:col>
       <:col :let={row} label={gettext("Members")} num>{row.members}</:col>
-      <:col :let={row} label={gettext("Spars")} num>{row.events}</:col>
+      <:col :let={row} label={gettext("Events")} num>{row.events}</:col>
       <:col :let={row} label={gettext("Rooms")} num>{row.rooms}</:col>
     </.table>
   </.section>
@@ -16,7 +16,7 @@
       <div class="pad scope-card">
         <%= cond do %>
           <% @whole_club -> %>
-            <p>{gettext("All finished spars of %{club}", club: @scope.club.name)}</p>
+            <p>{gettext("All finished events of %{club}", club: @scope.club.name)}</p>
             <%!-- BP and Australs never share a table: one format at a time --%>
             <nav :if={length(@formats) > 1} class="pills" aria-label={gettext("Format")}>
               <.link
@@ -34,14 +34,14 @@
               patch={@patch}
               prev={step_href(assigns, 1)}
               next={step_href(assigns, -1)}
-              prev_label={gettext("Earlier spar")}
-              next_label={gettext("Later spar")}
+              prev_label={gettext("Earlier event")}
+              next_label={gettext("Later event")}
             >
               {@scope.event.name}, <.local_time at={scope_date(@scope)} as={:day} />
             </.stepper>
           <% true -> %>
             <p>
-              {gettext("spar:")} <b>{@scope.event.name}</b>,
+              {gettext("event:")} <b>{@scope.event.name}</b>,
               <.local_time at={scope_date(@scope)} as={:day} />, {@scope.club.name}
             </p>
         <% end %>
@@ -53,7 +53,7 @@
         empty={
           if @whole_club,
             do: gettext("No results yet."),
-            else: gettext("No results for this spar yet.")
+            else: gettext("No results for this event yet.")
         }
       >
         <:col :let={row} :if={@tab == "teams"} label={gettext("Team")}>{row["name"]}</:col>
@@ -96,8 +96,8 @@
     </.section>
   <% else %>
     <.section title={tab_label(@tab)} pad>
-      {gettext("No finished spar yet.")}
-      <p>{gettext("Standings show the latest finished spar.")}</p>
+      {gettext("No finished event yet.")}
+      <p>{gettext("Standings show the latest finished event.")}</p>
     </.section>
   <% end %>
 <% end %>

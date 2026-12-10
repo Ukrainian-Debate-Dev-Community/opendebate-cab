@@ -166,7 +166,7 @@
         </p>
         <p class="mut">
           {gettext(
-            "%{adjudicator} sees it, without your team's name, once the spar is finished.",
+            "%{adjudicator} sees it, without your team's name, once the event is finished.",
             adjudicator: judge_name(@seat.room, @seat.state.signups)
           )}
         </p>
@@ -183,7 +183,7 @@
         title={gettext("Feedback on %{name}", name: judge_name(@seat.room, @seat.state.signups))}
         description={
           gettext(
-            "One feedback per team, before the club head finishes the spar; the first one sent stays. The adjudicator sees it without your team's name once the spar is finished."
+            "One feedback per team, before the club head finishes the event; the first one sent stays. The adjudicator sees it without your team's name once the event is finished."
           )
         }
         errors={errors}

@@ -48,7 +48,7 @@ defmodule CabWeb.ClubPublicHTML do
     end
   end
 
-  defp event_title(event), do: event.name || gettext("The next spar")
+  defp event_title(event), do: event.name || gettext("The next event")
 
   @doc "The club page's lead line: city, formats and when it meets."
   def club_lead(club) do
@@ -104,7 +104,7 @@ defmodule CabWeb.ClubPublicHTML do
   # beside Registration
   defp data_note(assigns) do
     ~H"""
-    <p>{gettext("cab keeps only what running the spar needs:")}</p>
+    <p>{gettext("cab keeps only what running the event needs:")}</p>
     <ul>
       <li>
         {gettext(
@@ -114,11 +114,11 @@ defmodule CabWeb.ClubPublicHTML do
       <li>
         {gettext("your answers to the club's questions, which only the club's head sees;")}
       </li>
-      <li>{gettext("your part in the spar: your seat, ballots, results and feedback.")}</li>
+      <li>{gettext("your part in the event: your seat, ballots, results and feedback.")}</li>
     </ul>
     <p>
       {gettext(
-        "We use it to put you in the draw and the results and to keep your spars together under one name - nothing else. No advertising, no tracking, no profiling; nothing is sold or shared."
+        "We use it to put you in the draw and the results and to keep your events together under one name - nothing else. No advertising, no tracking, no profiling; nothing is sold or shared."
       )}
     </p>
     <p>
@@ -188,11 +188,11 @@ defmodule CabWeb.ClubPublicHTML do
               </p>
               <p>
                 {gettext(
-                  "Keep this link — it IS your access: anyone with it acts as you. It opens your page for this spar: your registration, your seat and the motion, the ballot if you adjudicate, and feedback."
+                  "Keep this link — it IS your access: anyone with it acts as you. It opens your page for this event: your registration, your seat and the motion, the ballot if you adjudicate, and feedback."
                 )}
               </p>
               <p>
-                <.link href={~p"/l/#{done.link.code}"}>{gettext("Open your page for this spar")}</.link>
+                <.link href={~p"/l/#{done.link.code}"}>{gettext("Open your page for this event")}</.link>
               </p>
             </div>
           <% {:signin, nil} -> %>
@@ -232,7 +232,7 @@ defmodule CabWeb.ClubPublicHTML do
               open={@registration.errors != %{} or @registration.name not in [nil, ""]}
             >
               <summary>
-                {gettext("Or debate in this spar")}
+                {gettext("Or debate in this event")}
                 <mark>{gettext("as a guest")}</mark>
                 {gettext("- your stats and rating won't be recorded.")}
               </summary>
@@ -261,9 +261,9 @@ defmodule CabWeb.ClubPublicHTML do
                 if kind == :member,
                   do:
                     gettext(
-                      "Your saved answers are filled in. Changes here are for this spar only; your defaults change on My page."
+                      "Your saved answers are filled in. Changes here are for this event only; your defaults change on My page."
                     ),
-                  else: gettext("You register with your account; one registration per spar.")
+                  else: gettext("You register with your account; one registration per event.")
               }
               errors={@registration.errors}
             >
@@ -285,7 +285,7 @@ defmodule CabWeb.ClubPublicHTML do
                 menu={event_menu(@club, @registration)}
                 note={
                   gettext(
-                    "You appear in this spar's list right away; the club head seats you as a speaker or the adjudicator."
+                    "You appear in this event's list right away; the club head seats you as a speaker or the adjudicator."
                   )
                 }
               >
@@ -295,18 +295,18 @@ defmodule CabWeb.ClubPublicHTML do
           <% {:full, _done} -> %>
             <div class="pad">
               {gettext("Registration is full.")}
-              {gettext("Ask the club head about the next spar.")}
+              {gettext("Ask the club head about the next event.")}
             </div>
           <% {:registered, _done} -> %>
             <div class="pad">
               <p>
-                {gettext("You are registered for this spar.")}
-                {gettext("Cancel or open it in Club Spars below.")}
+                {gettext("You are registered for this event.")}
+                {gettext("Cancel or open it in Club events below.")}
               </p>
             </div>
           <% {:all_registered, _done} -> %>
             <div class="pad">
-              <p>{gettext("You are registered for every spar open for registration:")}</p>
+              <p>{gettext("You are registered for every event open for registration:")}</p>
               <p :for={choice <- @registration.choices}>
                 <b>{event_title(choice.event)}</b><span :if={choice.event.scheduled_at}>,
                 <.local_time
@@ -314,20 +314,20 @@ defmodule CabWeb.ClubPublicHTML do
                   as={:short}
                 /></span>
               </p>
-              <p>{gettext("Cancel or open them in Club Spars below.")}</p>
+              <p>{gettext("Cancel or open them in Club events below.")}</p>
             </div>
           <% {:closed, _done} -> %>
             <div class="pad">
-              {gettext("No spars are open for registration right now.")}
-              {gettext("Ask the club head about the next spar.")}
+              {gettext("No events are open for registration right now.")}
+              {gettext("Ask the club head about the next event.")}
             </div>
           <% {:running, _done} -> %>
             <div class="pad">
-              {gettext("The spar is running.")}
+              {gettext("The event is running.")}
               <.link href={event_path(@registration.event.uuid)}>
                 {gettext("watch rooms")}
               </.link>
-              <p>{gettext("No spars are open for registration right now.")}</p>
+              <p>{gettext("No events are open for registration right now.")}</p>
             </div>
           <% _other -> %>
         <% end %>

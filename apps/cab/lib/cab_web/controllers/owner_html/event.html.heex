@@ -41,14 +41,14 @@
       href={~p"/events/#{@current.uuid}/run/delete"}
       quiet
     >
-      {gettext("Delete spar")}
+      {gettext("Delete event")}
     </:seg>
     <:seg
       :if={@view == :rooms and @state.stage in [:signup, :closed]}
       form="allocator-form"
       primary
     >
-      {gettext("Start spar")}
+      {gettext("Start event")}
     </:seg>
     <:seg
       :if={@view == :rooms and deletable_rooms?(@state)}
@@ -78,7 +78,7 @@
       }
       primary
     >
-      {gettext("Finish spar")}
+      {gettext("Finish event")}
     </:seg>
     <:seg
       :if={@view == :finished and @state.stage == :done}
@@ -92,7 +92,7 @@
       method="post"
       quiet
     >
-      {gettext("Reopen spar")}
+      {gettext("Reopen event")}
     </:seg>
   </.chrome>
 
@@ -100,7 +100,7 @@
     <.flash_banners flash={@flash} />
     <.spar_tabs :if={assigns[:you] != nil} spar={@current} active={:run} you={@you} run />
 
-    <.page_head kicker={gettext("Run the spar")} title={@state.engine_event["name"]}>
+    <.page_head kicker={gettext("Run the event")} title={@state.engine_event["name"]}>
       <:meta>
         <.local_time :if={@current.scheduled_at} at={@current.scheduled_at} as={:datetime} />
         <.tag kind={stage_kind(@state.stage)}>{stage_words(@state.stage)}</.tag>
@@ -114,7 +114,7 @@
       class="event-picker"
       phx-change="pick_event"
     >
-      <label for="event-picker-select">{gettext("Spar")}</label>
+      <label for="event-picker-select">{gettext("Event")}</label>
       <select id="event-picker-select" name="event" class="input">
         <option
           :for={event <- @club_events}
@@ -127,7 +127,7 @@
     </form>
 
     <%!-- where the event is; each stage opens its own part of the page --%>
-    <.steps label={gettext("Spar stages")}>
+    <.steps label={gettext("Event stages")}>
       <:step
         :for={{step, name} <- step_names()}
         state={step_state(@state, step)}
@@ -151,7 +151,7 @@
           {gettext("Share to register: the club page")}
         </.copy_banner>
         <.banner :if={@state.stage != :signup} kind={:info}>
-          {gettext("Registration is closed for this spar.")}
+          {gettext("Registration is closed for this event.")}
         </.banner>
         <%!-- the people beside what changes them (on phones the forms lead) --%>
         <%= if @state.stage in [:signup, :closed] do %>
@@ -173,15 +173,15 @@
         <% else %>
           <.section title={gettext("Debates")} pad>
             {gettext(
-              "The debates start with the draw: place everyone under Draw, then Start spar."
+              "The debates start with the draw: place everyone under Draw, then Start event."
             )}
           </.section>
         <% end %>
       <% :finished -> %>
-        <.section title={gettext("Spar")} pad>
+        <.section title={gettext("Event")} pad>
           <%= if @state.stage == :done do %>
-            {gettext("This spar is finished — results live on the")}
-            <.link href={event_path(@current.uuid)}>{gettext("spar page")}</.link>.
+            {gettext("This event is finished — results live on the")}
+            <.link href={event_path(@current.uuid)}>{gettext("event page")}</.link>.
             <p>
               {gettext(
                 "Reopen it to edit a ballot or finish again: the results stay, the winners are recorded anew."
@@ -189,7 +189,7 @@
             </p>
             <p id="run-finished-stays">{Cab.Events.deletion_refusal(@state)}</p>
           <% else %>
-            {gettext("When the debates are over, Finish spar records the winners.")}
+            {gettext("When the debates are over, Finish event records the winners.")}
           <% end %>
         </.section>
     <% end %>

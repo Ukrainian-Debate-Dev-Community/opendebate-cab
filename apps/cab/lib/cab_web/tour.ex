@@ -46,12 +46,12 @@ defmodule CabWeb.Tour do
   @doc "Which page a frame is, as the tour names it beside whose screen it is."
   def where("me-" <> _rest), do: gettext("My page")
   def where("home-" <> _rest), do: gettext("the home page")
-  def where("you-" <> _rest), do: gettext("the spar's You tab")
+  def where("you-" <> _rest), do: gettext("the event's You tab")
   def where("owner-club"), do: gettext("the club settings")
-  def where("new-spar"), do: gettext("the New spar page")
+  def where("new-spar"), do: gettext("the New event page")
   def where("owner-members"), do: gettext("the members page")
   def where("owner-form"), do: gettext("the registration form")
-  def where("owner-" <> _stage), do: gettext("the spar page")
+  def where("owner-" <> _stage), do: gettext("the event page")
   def where("clubs"), do: gettext("the club list")
   def where("club-visitor"), do: gettext("the club page")
   def where("join"), do: gettext("the join form")
@@ -76,7 +76,7 @@ defmodule CabWeb.Tour do
     anna = gettext("Anna, a speaker")
     petro = gettext("Petro, an adjudicator")
     mark = gettext("Mark, a newcomer")
-    event = gettext("Debating a spar")
+    event = gettext("Debating an event")
     clubs = gettext("Clubs")
     more = gettext("And more")
 
@@ -84,13 +84,13 @@ defmodule CabWeb.Tour do
       title: gettext("cab, a guided tour"),
       lead:
         gettext(
-          "How a debate club runs on cab: a spar debated from start to finish, the club around it, and the rest."
+          "How a debate club runs on cab: an event debated from start to finish, the club around it, and the rest."
         ),
       steps: [
         card(
           gettext("Welcome"),
           gettext(
-            "Riverside Debate Club meets on Thursdays. Watch a spar through the head who runs it, a speaker and an adjudicator; then the club itself; then the rest."
+            "Riverside Debate Club meets on Thursdays. Watch an event through the head who runs it, a speaker and an adjudicator; then the club itself; then the rest."
           )
         ),
 
@@ -98,14 +98,16 @@ defmodule CabWeb.Tour do
         card(
           event,
           gettext(
-            "One Thursday night, from opening the spar to the results. Daria runs the club, Anna debates, Petro adjudicates."
+            "One Thursday night, from opening the event to the results. Daria runs the club, Anna debates, Petro adjudicates."
           )
         ),
         step(
           event,
           "new-spar",
           "#new-event-form",
-          gettext("Daria opens Thursday's spar: a name, the date, the format and a place limit."),
+          gettext(
+            "Daria opens Thursday's event: a name, the date, the format and a place limit."
+          ),
           as: daria,
           fill: [{"#new-event-form input[name=name]", "Thursday night"}],
           click: "#new-event-form button[type=submit]"
@@ -115,7 +117,7 @@ defmodule CabWeb.Tour do
           "owner-registration",
           "#shared-registration-url",
           gettext(
-            "The spar takes sign-ups. Daria shares one link in the club chat; members register on My page, guests from the club page."
+            "The event takes sign-ups. Daria shares one link in the club chat; members register on My page, guests from the club page."
           ),
           as: daria
         ),
@@ -124,7 +126,7 @@ defmodule CabWeb.Tour do
           "home-register",
           "#home-events",
           gettext(
-            "Anna is a member: Thursday's spar shows on her home page, where she does everything from here on."
+            "Anna is a member: Thursday's event shows on her home page, where she does everything from here on."
           ),
           as: anna,
           click: "#home-events button[phx-click=open_register]"
@@ -160,7 +162,7 @@ defmodule CabWeb.Tour do
           "owner-registration",
           ".steps",
           gettext(
-            "A spar moves through Check-in, Draw, Debates and Finished. Everyone is checked in: Daria goes to the Draw."
+            "An event moves through Check-in, Draw, Debates and Finished. Everyone is checked in: Daria goes to the Draw."
           ),
           as: daria,
           click: ".steps li:nth-child(2) a"
@@ -170,7 +172,7 @@ defmodule CabWeb.Tour do
           "owner-rooms",
           ".dnd",
           gettext(
-            "She makes the draw - Anna into Opening Opposition, Petro into the chair - and starts the spar."
+            "She makes the draw - Anna into Opening Opposition, Petro into the chair - and starts the event."
           ),
           as: daria,
           click: ~s(button[form="allocator-form"])
@@ -180,7 +182,7 @@ defmodule CabWeb.Tour do
           "home-now",
           "#home-now",
           gettext(
-            "Without a reload Anna's home page says it under Now: she debates in room 1. The line leads to the spar's You tab."
+            "Without a reload Anna's home page says it under Now: she debates in room 1. The line leads to the event's You tab."
           ),
           as: anna
         ),
@@ -196,7 +198,7 @@ defmodule CabWeb.Tour do
           "you-chair",
           "#now-motion-71",
           gettext(
-            "Petro's Now says he chairs room 1 and owes the motion. On the spar's You tab he types it, an infoslide and a keyword, and publishes it."
+            "Petro's Now says he chairs room 1 and owes the motion. On the event's You tab he types it, an infoslide and a keyword, and publishes it."
           ),
           as: petro,
           fill: [
@@ -251,7 +253,7 @@ defmodule CabWeb.Tour do
           event,
           "you-result",
           "#now-feedback-71",
-          gettext("Before the spar is finished, Anna's team rates the adjudicator."),
+          gettext("Before the event is finished, Anna's team rates the adjudicator."),
           as: anna,
           fill: [
             {"#now-feedback-71 input[name=accuracy]", "8"},
@@ -265,7 +267,7 @@ defmodule CabWeb.Tour do
           event,
           "you-feedback-sent",
           "#now-feedback-sent-71",
-          gettext("Sent. Petro reads it, without the team's name, once the spar is over."),
+          gettext("Sent. Petro reads it, without the team's name, once the event is over."),
           as: anna
         ),
         step(
@@ -299,7 +301,7 @@ defmodule CabWeb.Tour do
         card(
           clubs,
           gettext(
-            "The club around the spars: someone new finds it and joins, and Daria keeps it running."
+            "The club around the events: someone new finds it and joins, and Daria keeps it running."
           )
         ),
         step(
@@ -307,7 +309,7 @@ defmodule CabWeb.Tour do
           "clubs",
           "#clubs-directory tbody tr",
           gettext(
-            "Mark wants to start debating. Every club on cab is listed with its next spar; he picks Riverside."
+            "Mark wants to start debating. Every club on cab is listed with its next event; he picks Riverside."
           ),
           as: mark,
           click: "#clubs-directory tbody tr a"
@@ -380,7 +382,7 @@ defmodule CabWeb.Tour do
           "you-guest",
           "#you-personal-link",
           gettext(
-            "Guests need no account: a personal link opens the spar's You tab - the seat, the motion and, for a guest adjudicator, the ballot."
+            "Guests need no account: a personal link opens the event's You tab - the seat, the motion and, for a guest adjudicator, the ballot."
           ),
           as: gettext("Greta, a guest")
         ),
@@ -389,7 +391,7 @@ defmodule CabWeb.Tour do
           "me-on-me",
           "[id^=feedback-on-me-]",
           gettext(
-            "After the spar Petro reads each team's feedback on his call - without the team's name - and his average."
+            "After the event Petro reads each team's feedback on his call - without the team's name - and his average."
           ),
           as: petro
         ),
@@ -406,7 +408,7 @@ defmodule CabWeb.Tour do
           more,
           "me-figures",
           "#me-history",
-          gettext("And every spar she debated or adjudicated."),
+          gettext("And every event she debated or adjudicated."),
           as: anna
         ),
         step(
@@ -414,7 +416,7 @@ defmodule CabWeb.Tour do
           "owner-finished",
           "#event-picker",
           gettext(
-            "Daria picks any of the club's spars here. A finished one can be reopened to fix a ballot, then finished again."
+            "Daria picks any of the club's events here. A finished one can be reopened to fix a ballot, then finished again."
           ),
           as: daria
         ),

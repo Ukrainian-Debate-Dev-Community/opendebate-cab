@@ -38,7 +38,7 @@ defmodule CabWeb.EventLiveTest do
     agent
   end
 
-  test "the spar page updates live when someone registers", %{conn: conn} do
+  test "the event page updates live when someone registers", %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
     event = event_fixture(club, engine_event_id: 11)
@@ -101,7 +101,7 @@ defmodule CabWeb.EventLiveTest do
     assert render(view) =~ "THW go live"
   end
 
-  test "a confirmed ballot is the head's to edit; the chair is sent to the spar's You",
+  test "a confirmed ballot is the head's to edit; the chair is sent to the event's You",
        %{conn: conn} do
     head = user_fixture(%{node_user_id: 9})
     club = club_fixture(head, %{engine_organisation_id: 3})
@@ -190,7 +190,7 @@ defmodule CabWeb.EventLiveTest do
 
     # Start spar: the draft becomes exactly this room
     html = view |> element("#allocator-form") |> render_submit()
-    assert html =~ "Spar started with 1 room(s)."
+    assert html =~ "Event started with 1 room(s)."
     assert_received {:room, %{"teams" => teams}}
     assert Enum.map(teams, & &1["participant_ids"]) == [[1, 2], [3, 4], [5, 6], [7, 8]]
     assert Cab.Events.get_by_uuid(event.uuid).draft_allocation == %{}

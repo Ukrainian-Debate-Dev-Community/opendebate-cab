@@ -196,7 +196,7 @@ defmodule Cab.Events.Rooms do
 
   defp find_room(rooms, room_id) do
     case Enum.find(rooms, &(&1["id"] == room_id)) do
-      nil -> {:error, dgettext("errors", "That room is not part of this spar.")}
+      nil -> {:error, dgettext("errors", "That room is not part of this event.")}
       room -> {:ok, room}
     end
   end

@@ -134,7 +134,7 @@ defmodule Cab.Events.Query do
   end
 
   @doc """
-  The club page's "Club Spars" table: EVERY event, latest first,
+  The club page's "Club events" table: EVERY event, latest first,
   with its status from cab's records - open (registration open) |
   full (open, the limit reached) | closed | running | finished. Pure
   database, no engine call.

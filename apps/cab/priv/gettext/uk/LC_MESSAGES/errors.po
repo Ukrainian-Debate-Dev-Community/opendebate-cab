@@ -41,8 +41,8 @@ msgstr "%{name} вже сидить у кімнаті. Видалити можн
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "A finished spar cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
-msgstr "Завершене засідання не можна видалити: його результати лишаються в історії клубу. Якщо його треба прибрати, зверніться до адміністратора."
+msgid "A finished event cannot be deleted: its results stay in the club's history. If it must go, ask an admin."
+msgstr "Завершену подію не можна видалити: її результати лишаються в історії клубу. Якщо її треба прибрати, зверніться до адміністратора."
 
 #: lib/cab/events/rooms.ex
 #, elixir-autogen, elixir-format
@@ -51,8 +51,8 @@ msgstr "Повний бюлетень - це %{count} балів: по %{seats} 
 
 #: lib/cab/accounts.ex
 #, elixir-autogen, elixir-format
-msgid "Both accounts took part in the same spar. Ask the club head to remove one of them from it first."
-msgstr "Обидва акаунти брали участь в одному засіданні. Попросіть голову клубу спершу прибрати з нього один із них."
+msgid "Both accounts took part in the same event. Ask the club head to remove one of them from it first."
+msgstr "Обидва акаунти брали участь в одній події. Попросіть голову клубу спершу прибрати з нього один із них."
 
 #: lib/cab/links.ex
 #, elixir-autogen, elixir-format
@@ -121,8 +121,8 @@ msgstr "Залиште хоча б один спосіб входу."
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "Only a finished spar can be reopened."
-msgstr "Знову відкрити можна лише завершене засідання."
+msgid "Only a finished event can be reopened."
+msgstr "Знову відкрити можна лише завершену подію."
 
 #: lib/cab/events/people.ex
 #, elixir-autogen, elixir-format
@@ -131,8 +131,8 @@ msgstr "Прибирати інших людей може лише голова 
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "People signed up for this spar, so it cannot be deleted. Only a spar nobody signed up for can be."
-msgstr "На це засідання вже зареєструвалися, тож його не можна видалити. Видалити можна лише засідання, на яке ніхто не зареєструвався."
+msgid "People signed up for this event, so it cannot be deleted. Only an event nobody signed up for can be."
+msgstr "На цю подію вже зареєструвалися, тож її не можна видалити. Видалити можна лише подію, на яку ніхто не зареєструвався."
 
 #: lib/cab/events/rooms.ex
 #, elixir-autogen, elixir-format
@@ -201,8 +201,8 @@ msgstr "Когось розміщено на двох місцях."
 
 #: lib/cab/events/draw.ex
 #, elixir-autogen, elixir-format
-msgid "Someone placed in a room isn't in this spar."
-msgstr "Хтось із розміщених у кімнаті не бере участі в цьому засіданні."
+msgid "Someone placed in a room isn't in this event."
+msgstr "Хтось із розміщених у кімнаті не бере участі у цій події."
 
 #: lib/cab/accounts.ex
 #: lib/cab/clubs.ex
@@ -243,13 +243,13 @@ msgstr "Ця людина не є членом цього клубу."
 
 #: lib/cab/events/support.ex
 #, elixir-autogen, elixir-format
-msgid "That person isn't in this spar."
-msgstr "Цієї людини немає на засіданні."
+msgid "That person isn't in this event."
+msgstr "Цієї людини немає у події."
 
 #: lib/cab/events/rooms.ex
 #, elixir-autogen, elixir-format
-msgid "That room is not part of this spar."
-msgstr "Ця кімната не належить до цього засідання."
+msgid "That room is not part of this event."
+msgstr "Ця кімната не належить до цієї події."
 
 #: lib/cab/events/draw.ex
 #, elixir-autogen, elixir-format
@@ -288,13 +288,13 @@ msgstr "Обмеження учасників має бути цілим чис�
 
 #: lib/cab/events/draw.ex
 #, elixir-autogen, elixir-format
-msgid "The rooms are fixed once the spar runs."
-msgstr "Після початку засідання кімнати не змінюються."
+msgid "The rooms are fixed once the event runs."
+msgstr "Після початку події кімнати не змінюються."
 
 #: lib/cab/events/lifecycle.ex
 #, elixir-autogen, elixir-format
-msgid "The start time can only change before the spar starts."
-msgstr "Час початку можна змінити лише до початку засідання."
+msgid "The start time can only change before the event starts."
+msgstr "Час початку можна змінити лише до початку події."
 
 #: lib/cab/accounts.ex
 #, elixir-autogen, elixir-format
@@ -305,6 +305,21 @@ msgstr "До цього акаунта вже прив'язано інший в�
 #, elixir-autogen, elixir-format
 msgid "This ballot doesn't match the room's draw."
 msgstr "Цей белот не відповідає сітці кімнати."
+
+#: lib/cab/events/draw.ex
+#, elixir-autogen, elixir-format
+msgid "This event has no rooms to delete."
+msgstr "У цій події немає кімнат для видалення."
+
+#: lib/cab/events/lifecycle.ex
+#, elixir-autogen, elixir-format
+msgid "This event has rooms, so it cannot be deleted. Only an event nobody signed up for can be."
+msgstr "У цій події вже є кімнати, тож її не можна видалити. Видалити можна лише подію, на яку ніхто не зареєструвався."
+
+#: lib/cab/events/people.ex
+#, elixir-autogen, elixir-format
+msgid "This event is finished, so its people stay on record."
+msgstr "Подію завершено, тож її учасники лишаються в записах."
 
 #: lib/cab/events/lifecycle.ex
 #: lib/cab/links.ex
@@ -326,21 +341,6 @@ msgstr "На цей запит на вступ уже відповіли."
 #, elixir-autogen, elixir-format
 msgid "This personal link cannot be claimed."
 msgstr "Це персональне посилання не можна забрати."
-
-#: lib/cab/events/draw.ex
-#, elixir-autogen, elixir-format
-msgid "This spar has no rooms to delete."
-msgstr "На цьому засіданні немає кімнат для видалення."
-
-#: lib/cab/events/lifecycle.ex
-#, elixir-autogen, elixir-format
-msgid "This spar has rooms, so it cannot be deleted. Only a spar nobody signed up for can be."
-msgstr "На цьому засіданні вже є кімнати, тож його не можна видалити. Видалити можна лише засідання, на яке ніхто не зареєструвався."
-
-#: lib/cab/events/people.ex
-#, elixir-autogen, elixir-format
-msgid "This spar is finished, so its people stay on record."
-msgstr "Засідання завершено, тож його учасники лишаються в записах."
 
 #: lib/cab/events/rooms.ex
 #, elixir-autogen, elixir-format

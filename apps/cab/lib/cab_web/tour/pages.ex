@@ -123,7 +123,7 @@ defmodule CabWeb.Tour.Pages do
        values: %{"format" => "bp"},
        club: club.uuid,
        errors: %{},
-       page_title: gettext("New spar")
+       page_title: gettext("New event")
      })}
   end
 
