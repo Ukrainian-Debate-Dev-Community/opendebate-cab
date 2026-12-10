@@ -13,19 +13,15 @@ defmodule Cab.Events.Seats do
 
   @doc """
   The user's past participations, newest first - ONE engine call
-  (`GET /users/history`, self-scoped) mapped onto cab's event rows:
+  (`GET /users/events?when=past`, self-scoped) mapped onto cab's event rows:
   `%{date, club, club_uuid, event_uuid, role, won}`. `won` reads the
   winner recorded at finish; judges never "win". Events cab does
   not know (foreign events) are dropped.
   """
   def user_history(%User{node_user_id: node_user_id} = user) when is_integer(node_user_id) do
     with {:ok, actor} <- Support.actor_for(user),
-         {:ok, data} <- EngineApi.user_history(actor) do
-      by_engine_event =
-        Enum.flat_map([{"adjudicator", "as_adjudicator"}, {"speaker", "as_player"}], fn {role,
-                                                                                         key} ->
-          for engine_event <- data[key] || [], do: {engine_event["id"], role}
-        end)
+         {:ok, places} <- EngineApi.user_events(actor, :past) do
+      by_engine_event = for place <- places, do: {place["event"]["id"], place["role"]}
 
       events =
         Repo.all(
@@ -57,19 +53,15 @@ defmodule Cab.Events.Seats do
 
   @doc """
   The user's upcoming signups ACROSS CLUBS (the cabinet's schedule):
-  the engine's self-scoped schedule read mapped back onto gateway
+  the engine's self-scoped `GET /users/events?when=upcoming` mapped back onto gateway
   events - `%{event, club, role}` rows, soonest first. Events
   the gateway does not know (foreign events) are dropped. A guest's
   are the events of their live personal links.
   """
   def user_schedule(%User{node_user_id: node_user_id} = user) when is_integer(node_user_id) do
     with {:ok, actor} <- Support.actor_for(user),
-         {:ok, data} <- EngineApi.user_schedule(actor) do
-      by_role =
-        Enum.flat_map([{"adjudicator", "as_adjudicator"}, {"speaker", "as_player"}], fn {role,
-                                                                                         key} ->
-          for engine_event <- data[key] || [], do: {engine_event["id"], role}
-        end)
+         {:ok, places} <- EngineApi.user_events(actor, :upcoming) do
+      by_role = for place <- places, do: {place["event"]["id"], place["role"]}
 
       events =
         Repo.all(
