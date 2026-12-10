@@ -389,7 +389,10 @@ defmodule CabWeb.RegistrationFormTest do
 
       # the guest's form, closed until asked for, after the sign-in
       assert query.("details#register-guest:not([open]) form") == 1
-      assert html =~ "Register as a guest"
+      # one line of text, only "as a guest" highlighted - no second button
+      assert query.("details#register-guest > summary mark") == 1
+      assert html =~ "your stats and rating won&#39;t be recorded"
+      assert query.("details#register-guest > summary .btn-go") == 0
 
       [signin_at, guest_at] =
         for id <- ~w(register-signin register-guest), do: :binary.match(html, ~s(id="#{id}"))

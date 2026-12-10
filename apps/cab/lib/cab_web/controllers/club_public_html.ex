@@ -196,8 +196,9 @@ defmodule CabWeb.ClubPublicHTML do
               </p>
             </div>
           <% {:guest, nil} -> %>
-            <%!-- signing in is the way in; a guest's form waits behind
-                 its own option, open again when it comes back refused --%>
+            <%!-- signing in is the way in; one line below offers the spar as a
+                 guest, its form opening from the highlighted words (open again
+                 when it comes back refused) --%>
             <div class="pad register-choice" id="register-signin">
               <.link
                 class="btn-go"
@@ -208,16 +209,17 @@ defmodule CabWeb.ClubPublicHTML do
               >
                 {gettext("Sign in and register")}
               </.link>
-              <p class="mut">
-                {gettext("Your spars, results and feedback stay together under your name.")}
-              </p>
             </div>
             <details
               class="guest-option"
               id="register-guest"
               open={@registration.errors != %{} or @registration.name not in [nil, ""]}
             >
-              <summary>{gettext("Register as a guest")}</summary>
+              <summary>
+                {gettext("Or debate in this spar")}
+                <mark>{gettext("as a guest")}</mark>
+                {gettext("- your stats and rating won't be recorded.")}
+              </summary>
               <CabWeb.RegistrationHTML.guest_form
                 action={~p"/c/#{@club.uuid}/register"}
                 hidden={[{"event", @registration.event.uuid}]}

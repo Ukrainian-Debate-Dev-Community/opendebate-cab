@@ -305,6 +305,11 @@ msgstr ", гість засідання %{event} у клубі %{club}."
 msgid "- it plays by itself."
 msgstr "- він показується сам."
 
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "- your stats and rating won't be recorded."
+msgstr "- ваша статистика й рейтинг не зберігатимуться."
+
 #: lib/cab_web/components/layouts.ex
 #: lib/cab_web/event_format.ex
 #, elixir-autogen, elixir-format
@@ -2260,6 +2265,11 @@ msgstr "Необов'язково, латиницею - показується �
 msgid "Optional. PNG, JPEG or WebP, at most 1 MB; a square image looks best."
 msgstr "Необов'язково. PNG, JPEG або WebP, до 1 МБ; найкраще виглядає квадратне зображення."
 
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "Or debate in this spar"
+msgstr "Або візьміть участь у засіданні"
+
 #: lib/cab_web/components/layouts/app.html.heex
 #, elixir-autogen, elixir-format
 msgid "Our organisation"
@@ -2477,11 +2487,6 @@ msgstr "Неможливо, якщо обидва брали участь в о�
 #, elixir-autogen, elixir-format
 msgid "Register"
 msgstr "Зареєструватися"
-
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "Register as a guest"
-msgstr "Зареєструватися як гість"
 
 #: lib/cab_web/controllers/club_public_html.ex
 #: lib/cab_web/controllers/owner_html/guest_form_preview.html.heex
@@ -3969,11 +3974,6 @@ msgstr "Ваше місце, резолюція і белот з'являтьс�
 msgid "Your seat, the motion, the ballot and feedback are under"
 msgstr "Ваше місце, резолюція, белот і відгуки — у вкладці"
 
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "Your spars, results and feedback stay together under your name."
-msgstr "Ваші засідання, результати й відгуки зберігаються разом під вашим ім'ям."
-
 #: lib/cab/feedback.ex
 #, elixir-autogen, elixir-format
 msgid "Your team already sent feedback."
@@ -4029,6 +4029,11 @@ msgstr "архівувати"
 #, elixir-autogen, elixir-format
 msgid "archived"
 msgstr "в архіві"
+
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "as a guest"
+msgstr "як гість"
 
 #: lib/cab_web/controllers/owner_html/rooms_block.html.heex
 #, elixir-autogen, elixir-format

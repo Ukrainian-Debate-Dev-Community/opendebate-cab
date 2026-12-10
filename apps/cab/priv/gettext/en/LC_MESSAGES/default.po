@@ -292,6 +292,11 @@ msgstr ""
 msgid "- it plays by itself."
 msgstr ""
 
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "- your stats and rating won't be recorded."
+msgstr ""
+
 #: lib/cab_web/components/layouts.ex
 #: lib/cab_web/event_format.ex
 #, elixir-autogen, elixir-format
@@ -2245,6 +2250,11 @@ msgstr ""
 msgid "Optional. PNG, JPEG or WebP, at most 1 MB; a square image looks best."
 msgstr ""
 
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "Or debate in this spar"
+msgstr ""
+
 #: lib/cab_web/components/layouts/app.html.heex
 #, elixir-autogen, elixir-format
 msgid "Our organisation"
@@ -2461,11 +2471,6 @@ msgstr ""
 #: lib/cab_web/event_rows.ex
 #, elixir-autogen, elixir-format
 msgid "Register"
-msgstr ""
-
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "Register as a guest"
 msgstr ""
 
 #: lib/cab_web/controllers/club_public_html.ex
@@ -3950,11 +3955,6 @@ msgstr ""
 msgid "Your seat, the motion, the ballot and feedback are under"
 msgstr ""
 
-#: lib/cab_web/controllers/club_public_html.ex
-#, elixir-autogen, elixir-format
-msgid "Your spars, results and feedback stay together under your name."
-msgstr ""
-
 #: lib/cab/feedback.ex
 #, elixir-autogen, elixir-format
 msgid "Your team already sent feedback."
@@ -4009,6 +4009,11 @@ msgstr ""
 #: lib/cab_web/controllers/admin_html/show.html.heex
 #, elixir-autogen, elixir-format
 msgid "archived"
+msgstr ""
+
+#: lib/cab_web/controllers/club_public_html.ex
+#, elixir-autogen, elixir-format
+msgid "as a guest"
 msgstr ""
 
 #: lib/cab_web/controllers/owner_html/rooms_block.html.heex
