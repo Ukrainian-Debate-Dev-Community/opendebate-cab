@@ -11,7 +11,7 @@ defmodule Cab.EngineStub do
   """
 
   @doc "Installs `fun` as the engine stub, answering the composite reads too."
-  def stub(fun) when is_function(fun, 1), do: Cab.EngineStub.stub(compose(fun))
+  def stub(fun) when is_function(fun, 1), do: Req.Test.stub(Core.Engine, compose(fun))
 
   @doc "`fun`, answering GET /api/events/:id/state and GET /api/users/events as well."
   def compose(fun) when is_function(fun, 1) do
@@ -86,6 +86,10 @@ defmodule Cab.EngineStub do
       |> then(&%{&1 | body_params: %{}, params: &1.query_params})
       |> fun.()
 
+    # a Plug.Test conn reports its response to the calling process (here a
+    # LiveView, which would crash on it): take those two messages back
+    flush_sent(sub)
+
     with true <- sub.status in 200..299,
          {:ok, %{"status" => "success"} = body} <- Jason.decode(sub.resp_body) do
       {:ok, body["data"]}
@@ -93,6 +97,22 @@ defmodule Cab.EngineStub do
       _failed -> {:error, sub}
     end
   end
+
+  defp flush_sent(%Plug.Conn{adapter: {Plug.Adapters.Test.Conn, %{ref: ref}}}) do
+    receive do
+      {^ref, {_status, _headers, _body}} -> :ok
+    after
+      0 -> :ok
+    end
+
+    receive do
+      {:plug_conn, :sent} -> :ok
+    after
+      0 -> :ok
+    end
+  end
+
+  defp flush_sent(_conn), do: :ok
 
   defp pass_on(conn, sub) do
     conn
