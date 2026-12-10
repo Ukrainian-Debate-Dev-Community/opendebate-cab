@@ -85,7 +85,7 @@ defmodule CabWeb.BotGuardTest do
   defp ok(conn, data), do: Req.Test.json(conn, %{"status" => "success", "data" => data})
 
   defp stub_engine do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} ->
           ok(conn, %{"id" => 11, "name" => "Guest night", "status" => "scheduled"})

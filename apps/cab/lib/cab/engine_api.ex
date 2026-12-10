@@ -241,8 +241,13 @@ defmodule Cab.EngineApi do
     Engine.post(actor, "/api/events/#{org_id}", Map.merge(%{name: name}, attrs)) |> unwrap()
   end
 
-  def get_event(actor, event_id) do
-    Engine.get(actor, "/api/events/#{event_id}") |> unwrap()
+  @doc """
+  An event's whole state in one call: `%{"event", "round",
+  "participants", "rooms"}` for the round with that sequence.
+  """
+  def event_state(actor, event_id, round_sequence \\ 1) do
+    Engine.get(actor, "/api/events/#{event_id}/state", params: [round: round_sequence])
+    |> unwrap()
   end
 
   def update_event(actor, event_id, attrs) do
@@ -450,12 +455,12 @@ defmodule Cab.EngineApi do
   defp format_params(nil), do: []
   defp format_params(code), do: [format: code]
 
-  def user_history(actor, limit \\ 200) do
-    Engine.get(actor, "/api/users/history?limit=#{limit}") |> unwrap()
-  end
-
-  def user_schedule(actor) do
-    Engine.get(actor, "/api/users/schedule") |> unwrap()
+  @doc """
+  The acting user's places, `[%{"role", "event"}]`: `:upcoming` soonest
+  first, `:past` latest first; no limit.
+  """
+  def user_events(actor, which) when which in [:upcoming, :past] do
+    Engine.get(actor, "/api/users/events", params: [when: which]) |> unwrap()
   end
 
   # ---------------------------------------------------------------

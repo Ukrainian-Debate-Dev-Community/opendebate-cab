@@ -15,11 +15,11 @@ defmodule Cab.FormTextTest do
 
   # any engine call fails the test: the checks come first
   defp no_engine do
-    Req.Test.stub(Core.Engine, fn _conn -> flunk("the engine was called") end)
+    Cab.EngineStub.stub(fn _conn -> flunk("the engine was called") end)
   end
 
   defp ok_engine do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       Req.Test.json(conn, %{"status" => "success", "data" => %{"id" => 3, "name" => "x"}})
     end)
   end
@@ -77,7 +77,7 @@ defmodule Cab.FormTextTest do
     test "a new club's name and city reach the engine and the row trimmed", %{head: head} do
       test_pid = self()
 
-      Req.Test.stub(Core.Engine, fn conn ->
+      Cab.EngineStub.stub(fn conn ->
         {:ok, body, conn} = Plug.Conn.read_body(conn)
         send(test_pid, {:org_name, Jason.decode!(body)["name"]})
         Req.Test.json(conn, %{"status" => "success", "data" => %{"id" => 5}})

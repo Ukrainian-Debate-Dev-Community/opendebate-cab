@@ -37,7 +37,7 @@ defmodule CabWeb.EventsLiveTest do
       engine_event_id: 14
     )
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       data =
         case conn.request_path do
           "/api/users/schedule" -> %{"as_adjudicator" => [], "as_player" => []}

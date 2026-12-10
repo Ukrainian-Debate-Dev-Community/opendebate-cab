@@ -6,7 +6,7 @@ defmodule Cab.ClubsTest do
   alias Cab.Clubs
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       fun.(conn, params)
@@ -225,7 +225,7 @@ defmodule Cab.ClubsTest do
       head = user_fixture()
       club = club_fixture(head, %{name: "Old Name", city: "Kyiv"})
 
-      Req.Test.stub(Core.Engine, fn conn ->
+      Cab.EngineStub.stub(fn conn ->
         Req.Test.json(conn, %{"status" => "success", "data" => %{}})
       end)
 

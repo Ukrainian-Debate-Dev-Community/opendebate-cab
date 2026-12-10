@@ -8,7 +8,7 @@ defmodule Cab.EngineApiTest do
   defp signer, do: Joken.Signer.create("HS256", @secret)
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       fun.(conn, params)
@@ -185,12 +185,12 @@ defmodule Cab.EngineApiTest do
       |> Plug.Conn.send_resp(403, ~s({"status":"fail","message":"nope"}))
     end)
 
-    assert {:error, "nope"} = EngineApi.get_event(9, 11)
+    assert {:error, "nope"} = EngineApi.list_rounds(9, 11)
   end
 
   test "transport errors become readable messages" do
     stub(fn conn, _params -> Req.Test.transport_error(conn, :econnrefused) end)
 
-    assert {:error, "Something went wrong, try again."} = EngineApi.get_event(9, 11)
+    assert {:error, "Something went wrong, try again."} = EngineApi.list_rounds(9, 11)
   end
 end

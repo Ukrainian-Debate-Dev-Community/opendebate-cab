@@ -92,7 +92,7 @@ defmodule CabWeb.FeedbackTest do
   defp stub_engine(engine) do
     test_pid = self()
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       ok = fn data -> Req.Test.json(conn, %{"status" => "success", "data" => data}) end
@@ -493,7 +493,7 @@ defmodule CabWeb.FeedbackTest do
   test "opening an event puts the form on its new event", %{club: club, head: head} do
     test_pid = self()
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       ok = fn data -> Req.Test.json(conn, %{"status" => "success", "data" => data}) end
 

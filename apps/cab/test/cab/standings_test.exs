@@ -13,7 +13,7 @@ defmodule Cab.StandingsTest do
   alias Cab.{Events, Standings}
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, _body, conn} = Plug.Conn.read_body(conn)
       fun.(conn)
     end)

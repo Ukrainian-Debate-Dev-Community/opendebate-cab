@@ -6,7 +6,7 @@ defmodule CabWeb.ApiFlowTest do
   defp log_in(conn, user), do: init_test_session(conn, %{user_id: user.id})
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       fun.(conn, params)
@@ -747,7 +747,7 @@ defmodule CabWeb.ApiFlowTest do
   end
 
   test "club management: PATCH profile and member removal", %{conn: conn, club: club, head: head} do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       Req.Test.json(conn, %{"status" => "success", "data" => %{}})
     end)
 

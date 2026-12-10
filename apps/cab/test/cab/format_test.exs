@@ -60,7 +60,7 @@ defmodule Cab.FormatTest do
     test "only the formats the engine has too; BP alone before it answers" do
       assert Enum.map(Format.available(), & &1.key) == ["bp"]
 
-      Req.Test.stub(Core.Engine, fn conn ->
+      Cab.EngineStub.stub(fn conn ->
         Req.Test.json(conn, %{"status" => "success", "data" => [%{"id" => 1, "code" => "BP"}]})
       end)
 
@@ -69,7 +69,7 @@ defmodule Cab.FormatTest do
 
       :persistent_term.erase({Cab.Format, :engine_codes})
 
-      Req.Test.stub(Core.Engine, fn conn ->
+      Cab.EngineStub.stub(fn conn ->
         Req.Test.json(conn, %{
           "status" => "success",
           "data" => [

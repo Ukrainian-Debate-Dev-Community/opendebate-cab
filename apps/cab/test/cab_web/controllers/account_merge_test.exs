@@ -55,7 +55,7 @@ defmodule CabWeb.AccountMergeTest do
     club = club_fixture(head, %{engine_organisation_id: 61})
     newcomer = user_fixture(%{node_user_id: 612})
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       Req.Test.json(conn, %{"status" => "success", "data" => %{"moved" => 0}})
     end)
 
@@ -108,7 +108,7 @@ defmodule CabWeb.AccountMergeTest do
     end
 
     setup do
-      Req.Test.stub(Core.Engine, fn conn ->
+      Cab.EngineStub.stub(fn conn ->
         Req.Test.json(conn, %{"status" => "success", "data" => %{"id" => 1}})
       end)
 
@@ -162,7 +162,7 @@ defmodule CabWeb.AccountMergeTest do
     older = user_fixture(%{node_user_id: 622, username: "older-acc"})
     younger = user_fixture(%{node_user_id: 623})
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       Req.Test.json(conn, %{"status" => "success", "data" => %{"moved" => 0}})
     end)
 

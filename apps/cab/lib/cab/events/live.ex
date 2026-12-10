@@ -77,11 +77,13 @@ defmodule Cab.Events.Live do
     club = Support.event_club(event)
 
     with {:ok, actor} <- Clubs.club_actor(club),
-         [event_r, round_r, signups_r, rooms_r] <- state_reads(actor, event),
-         {:ok, engine_event} <- event_r,
-         {:ok, round} <- round_r,
-         {:ok, signups} <- signups_r,
-         {:ok, rooms} <- rooms_r do
+         {:ok,
+          %{
+            "event" => engine_event,
+            "round" => round,
+            "participants" => signups,
+            "rooms" => rooms
+          }} <- EngineApi.event_state(actor, event.engine_event_id) do
       {:ok,
        %{
          engine_event: engine_event,
@@ -112,37 +114,6 @@ defmodule Cab.Events.Live do
       room ->
         room
     end)
-  end
-
-  # the four engine reads are independent once the round id is known
-  # (stamped at open) - fan them out instead of paying their sum
-  defp state_reads(actor, %Event{engine_round_id: round_id} = event)
-       when is_integer(round_id) do
-    fan_out([
-      fn -> EngineApi.get_event(actor, event.engine_event_id) end,
-      fn -> round_by_sequence(actor, event.engine_event_id, 1) end,
-      fn -> EngineApi.list_participants(actor, event.engine_event_id) end,
-      fn -> EngineApi.list_rooms(actor, round_id) end
-    ])
-  end
-
-  # legacy row without the stamp: the rooms read waits for the round
-  defp state_reads(actor, %Event{} = event) do
-    [event_r, round_r, signups_r] =
-      fan_out([
-        fn -> EngineApi.get_event(actor, event.engine_event_id) end,
-        fn -> round_by_sequence(actor, event.engine_event_id, 1) end,
-        fn -> EngineApi.list_participants(actor, event.engine_event_id) end
-      ])
-
-    rooms_r = with {:ok, round} <- round_r, do: EngineApi.list_rooms(actor, round["id"])
-    [event_r, round_r, signups_r, rooms_r]
-  end
-
-  defp fan_out(funs) do
-    funs
-    |> Task.async_stream(& &1.(), timeout: 30_000, ordered: true)
-    |> Enum.map(fn {:ok, result} -> result end)
   end
 
   defp stage(%{"status" => "completed"}, _rooms, _session), do: :done

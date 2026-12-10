@@ -55,7 +55,7 @@ defmodule CabWeb.PeopleBatchTest do
   defp stub_engine(signups, rooms \\ []) do
     {:ok, agent} = Agent.start_link(fn -> %{signups: signups, rooms: rooms, deleted: []} end)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} ->
           ok(conn, %{"id" => 11, "name" => "Batch night", "status" => "scheduled"})

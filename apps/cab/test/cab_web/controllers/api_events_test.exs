@@ -161,7 +161,7 @@ defmodule CabWeb.ApiEventsTest do
 
   # an empty one-round event, enough for the event page
   defp stub_engine_state do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       body =
         case conn.request_path do
           "/api/events/" <> rest ->

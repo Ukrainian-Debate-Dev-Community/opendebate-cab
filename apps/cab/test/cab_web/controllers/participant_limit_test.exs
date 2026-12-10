@@ -33,7 +33,7 @@ defmodule CabWeb.ParticipantLimitTest do
   defp engine(count) do
     signups = for i <- 1..count//1, do: %{"id" => i, "display_name" => "P#{i}"}
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} -> ok(conn, %{"id" => 11, "status" => "scheduled"})
         {"GET", "/api/events/11/rounds"} -> ok(conn, [%{"id" => 21, "sequence" => 1}])

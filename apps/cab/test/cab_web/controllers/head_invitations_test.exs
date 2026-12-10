@@ -25,7 +25,7 @@ defmodule CabWeb.HeadInvitationsTest do
 
   # every engine call succeeds: organisations, owners, provisioning
   setup do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       status = if conn.method == "POST", do: 201, else: 200
 
       conn

@@ -262,7 +262,7 @@ defmodule CabWeb.ClubLookTest do
   defp stub_stage do
     ok = fn conn, data -> Req.Test.json(conn, %{"status" => "success", "data" => data}) end
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} ->
           ok.(conn, %{"id" => 11, "name" => "Guest night", "status" => "scheduled"})

@@ -35,7 +35,7 @@ defmodule CabWeb.RegistrationFormTest do
   defp stub_stage(signups) do
     test_pid = self()
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} ->
           ok(conn, %{"id" => 11, "name" => "Guest night", "status" => "scheduled"})
