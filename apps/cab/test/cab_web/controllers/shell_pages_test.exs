@@ -89,7 +89,7 @@ defmodule CabWeb.ShellPagesTest do
       assert html =~ club.name
 
       # the global items, then the club and its members
-      for item <- ~w(Home Spars Tournaments Clubs Standings Club Members) do
+      for item <- ~w(Home Events Clubs Standings Club Members) do
         assert html =~ ">#{item}<"
       end
 

@@ -137,7 +137,7 @@ defmodule CabWeb.UiTest do
 
     assert member_html =~ "Kyiv Debate Club"
 
-    for item <- ~w(Home Spars Tournaments Clubs Standings Club Members) do
+    for item <- ~w(Home Events Clubs Standings Club Members) do
       assert member_html =~ ">#{item}<"
     end
 
