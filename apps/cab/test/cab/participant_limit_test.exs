@@ -25,7 +25,7 @@ defmodule Cab.ParticipantLimitTest do
   defp engine(participants) do
     {:ok, agent} = Agent.start_link(fn -> participants end)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
 
       case {conn.method, conn.request_path} do

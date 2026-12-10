@@ -48,7 +48,7 @@ defmodule CabWeb.CheckInTest do
   defp ok(conn, data), do: Req.Test.json(conn, %{"status" => "success", "data" => data})
 
   defp stub_engine(engine, test_pid) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
 

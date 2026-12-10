@@ -16,7 +16,7 @@ defmodule CabWeb.ShellPagesTest do
   end
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       fun.(conn, params)
@@ -48,7 +48,7 @@ defmodule CabWeb.ShellPagesTest do
       assert html =~ "Sign in"
       refute html =~ ~s(href="/me")
 
-      Req.Test.stub(Core.Engine, fn req ->
+      Cab.EngineStub.stub(fn req ->
         case req.request_path do
           "/api/users/schedule" ->
             Req.Test.json(req, %{

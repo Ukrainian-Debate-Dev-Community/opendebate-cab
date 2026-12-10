@@ -139,7 +139,7 @@ defmodule CabWeb.CabinetHomeTest do
     membership_fixture(user, club)
     event = event_fixture(club, engine_event_id: 11)
 
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       case req.request_path do
         "/api/users/" <> _ = path when binary_part(path, byte_size(path) - 6, 6) == "/stats" ->
           Req.Test.json(req, %{"status" => "success", "data" => nil})
@@ -208,7 +208,7 @@ defmodule CabWeb.CabinetHomeTest do
         winner_user_ids: [344]
       )
 
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       case req.request_path do
         "/api/users/schedule" ->
           Req.Test.json(req, %{
@@ -239,7 +239,7 @@ defmodule CabWeb.CabinetHomeTest do
   end
 
   defp stub_empty_schedule do
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       case req.request_path do
         "/api/users/" <> _ = path when binary_part(path, byte_size(path) - 6, 6) == "/stats" ->
           Req.Test.json(req, %{"status" => "success", "data" => nil})
@@ -270,7 +270,7 @@ defmodule CabWeb.CabinetHomeTest do
     s1 = event_fixture(club_a, engine_event_id: 11, scheduled_at: ~U[2026-10-09 18:30:00Z])
     s2 = event_fixture(club_b, engine_event_id: 12, scheduled_at: ~U[2026-10-10 19:00:00Z])
 
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       case req.request_path do
         "/api/users/" <> _ = path when binary_part(path, byte_size(path) - 6, 6) == "/stats" ->
           Req.Test.json(req, %{"status" => "success", "data" => nil})

@@ -87,7 +87,7 @@ defmodule CabWeb.PrivacyMatrixTest do
   defp stub_engine do
     Req.Test.set_req_test_to_shared()
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} ->
           ok(conn, %{"id" => 11, "name" => "Quiet night", "status" => "completed"})

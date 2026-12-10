@@ -23,7 +23,7 @@ defmodule CabWeb.RequiredFieldsTest do
 
   # any engine call fails the test: the checks come first
   defp no_engine do
-    Req.Test.stub(Core.Engine, fn _conn -> flunk("the engine was called") end)
+    Cab.EngineStub.stub(fn _conn -> flunk("the engine was called") end)
   end
 
   # the block of the field with this label, as rendered
@@ -157,7 +157,7 @@ defmodule CabWeb.RequiredFieldsTest do
       html = conn |> get(~p"/spars/new?club=#{club.uuid}") |> html_response(200)
       assert html =~ ~s(name="name" maxlength="#{Cab.Events.max_lengths().name}")
 
-      Req.Test.stub(Core.Engine, fn conn ->
+      Cab.EngineStub.stub(fn conn ->
         {:ok, body, conn} = Plug.Conn.read_body(conn)
         params = if body == "", do: %{}, else: Jason.decode!(body)
 

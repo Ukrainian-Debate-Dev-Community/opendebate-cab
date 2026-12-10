@@ -67,7 +67,7 @@ defmodule CabWeb.MeLiveTest do
   defp stub_engine(test_pid, motion \\ nil) do
     {:ok, agent} = Agent.start_link(fn -> motion end)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/users/schedule"} ->
           ok(conn, %{"as_adjudicator" => [%{"id" => 11}], "as_player" => [%{"id" => 11}]})
@@ -122,7 +122,7 @@ defmodule CabWeb.MeLiveTest do
   defp stub_feedback_engine(test_pid) do
     {:ok, sent} = Agent.start_link(fn -> [] end)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/users/schedule"} ->
           ok(conn, %{"as_adjudicator" => [], "as_player" => [%{"id" => 11}]})
@@ -300,7 +300,7 @@ defmodule CabWeb.MeLiveTest do
     test_pid = self()
     {:ok, signed} = Agent.start_link(fn -> [] end)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/users/schedule"} ->
           played = if Agent.get(signed, & &1) == [], do: [], else: [%{"id" => 12}]

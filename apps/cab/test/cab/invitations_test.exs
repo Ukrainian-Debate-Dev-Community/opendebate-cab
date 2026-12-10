@@ -25,7 +25,7 @@ defmodule Cab.InvitationsTest do
 
   # an engine kept in an Agent: participants appear as cab adds them
   defp stub(agent) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       Agent.update(agent, &%{&1 | calls: &1.calls ++ [{conn.method, conn.request_path, params}]})

@@ -16,7 +16,7 @@ defmodule CabWeb.MePageTest do
   test "engine stats verbatim + empty history in words", %{conn: conn} do
     user = user_fixture(%{username: "vera", node_user_id: 344})
 
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       case req.request_path do
         "/api/users/schedule" ->
           Req.Test.json(req, %{
@@ -65,7 +65,7 @@ defmodule CabWeb.MePageTest do
   test "no logged debates yet - words, not an error", %{conn: conn} do
     user = user_fixture(%{node_user_id: 345})
 
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       case req.request_path do
         "/api/users/schedule" ->
           Req.Test.json(req, %{

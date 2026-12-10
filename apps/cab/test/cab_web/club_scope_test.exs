@@ -12,7 +12,7 @@ defmodule CabWeb.ClubScopeTest do
   defp log_in(conn, user), do: init_test_session(conn, %{user_id: user.id})
 
   defp stub_empty_history do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       Req.Test.json(conn, %{"status" => "success", "data" => []})
     end)
   end

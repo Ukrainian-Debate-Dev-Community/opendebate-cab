@@ -30,7 +30,7 @@ defmodule CabWeb.GuestLinksTest do
   defp anon(conn), do: Plug.Conn.put_private(conn, :plug_skip_csrf_protection, true)
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       fun.(conn, params)

@@ -66,7 +66,7 @@ defmodule CabWeb.ResponsesTest do
     )
 
     # nothing on these pages may call the engine
-    Req.Test.stub(Core.Engine, fn _conn -> raise "responses must not call the engine" end)
+    Cab.EngineStub.stub(fn _conn -> raise "responses must not call the engine" end)
 
     %{conn: conn, head: head, club: club, event: event}
   end

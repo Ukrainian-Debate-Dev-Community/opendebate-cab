@@ -19,7 +19,7 @@ defmodule CabWeb.EventLiveTest do
   defp stub_engine(signups, rooms \\ []) do
     {:ok, agent} = Agent.start_link(fn -> %{signups: signups, rooms: rooms} end)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case conn.request_path do
         "/api/events/11" ->
           ok(conn, %{"id" => 11, "name" => "Live night", "status" => "scheduled"})
@@ -142,7 +142,7 @@ defmodule CabWeb.EventLiveTest do
       [%{"id" => 99, "role" => "adjudicator", "display_name" => "Judge J"}] ++
         for(i <- 1..8, do: %{"id" => i, "role" => "speaker", "display_name" => "S#{i}"})
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case {conn.method, conn.request_path} do
         {"GET", "/api/events/11"} ->
           ok(conn, %{"id" => 11, "name" => "Live night", "status" => "scheduled"})

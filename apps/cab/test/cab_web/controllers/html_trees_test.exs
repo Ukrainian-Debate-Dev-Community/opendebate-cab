@@ -17,7 +17,7 @@ defmodule CabWeb.HtmlTreesTest do
   end
 
   defp stub(fun) do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       params = if body == "", do: %{}, else: Jason.decode!(body)
       fun.(conn, params)
@@ -92,7 +92,7 @@ defmodule CabWeb.HtmlTreesTest do
     club: club,
     head: head
   } do
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       Req.Test.json(conn, %{"status" => "success", "data" => %{}})
     end)
 
@@ -224,7 +224,7 @@ defmodule CabWeb.HtmlTreesTest do
     {:ok, request} = Cab.Clubs.request_join(user, club, %{"answers" => %{uni => "KPI"}})
     {:ok, _} = Cab.Clubs.approve_join(Cab.Clubs.get_membership(request.id))
 
-    Req.Test.stub(Core.Engine, fn req ->
+    Cab.EngineStub.stub(fn req ->
       data =
         if req.request_path in ["/api/users/schedule", "/api/users/history"],
           do: %{"as_adjudicator" => [], "as_player" => []},

@@ -18,7 +18,7 @@ defmodule CabWeb.ShortLinkTest do
     club = club_fixture(head, %{engine_organisation_id: 3})
     event = event_fixture(club, engine_event_id: 11)
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case conn.request_path do
         "/api/events/11" ->
           ok(conn, %{"id" => 11, "name" => "Short night", "status" => "ongoing"})
@@ -111,7 +111,7 @@ defmodule CabWeb.ShortLinkTest do
     event =
       event |> Ecto.Changeset.change(room_ids: [55, 56]) |> Cab.Repo.update!()
 
-    Req.Test.stub(Core.Engine, fn _conn -> raise "the engine must not be asked" end)
+    Cab.EngineStub.stub(fn _conn -> raise "the engine must not be asked" end)
 
     assert redirected_to(get(conn, "/#{code(event)}/2")) ==
              "/c/#{club.uuid}/s/#{event.uuid}/rooms/56"

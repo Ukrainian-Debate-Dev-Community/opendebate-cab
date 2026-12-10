@@ -24,7 +24,7 @@ defmodule CabWeb.StandingsFormatTest do
       finished_at: ~U[2026-10-08 20:00:00Z]
     )
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case conn.request_path do
         "/api/organisations/3/standings/speakers" ->
           name = if format_of(conn) == "AUS", do: "Ada of Australs", else: "Bo of BP"
@@ -67,7 +67,7 @@ defmodule CabWeb.StandingsFormatTest do
       }
     end
 
-    Req.Test.stub(Core.Engine, fn conn ->
+    Cab.EngineStub.stub(fn conn ->
       case conn.request_path do
         "/api/users/344/stats" ->
           if format_of(conn) == "AUS",
